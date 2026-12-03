@@ -537,11 +537,16 @@
 
     attrs: [
       { a: 'd2-scroll', v: '#selektor', el: 'Link', req: true, d: 'Klik płynnie przewija do elementu o tym ID; aktywna sekcja podświetla link klasą <code>d2-scroll-active</code>.' },
+      { a: 'd2-scroll-block', v: 'center | start', el: 'Link z d2-scroll albo sekcja docelowa', d: '<code>center</code>: środek celu staje na środku ekranu (domyślnie <code>start</code>: góra celu <code>offset</code> px pod krawędzią). Atrybut na linku wygrywa z atrybutem na celu.', n: 'Cel wyższy niż miejsce pod headerem wraca do <code>start</code>. Przy prefers-reduced-motion skok bez animacji. Składnia responsywna: <code>center;start@767</code>.' },
       { a: 'd2-scroll-top', v: '', el: 'Button', d: 'Przycisk powrotu na górę; widoczność steruje klasą <code>d2-scroll-top-visible</code>.' }
     ],
 
+    examples: [
+      { title: 'Sekcja na środku ekranu', desc: 'Przycisk przewija do sekcji, a sekcja staje pośrodku ekranu, nie pod headerem.', code: '<a d2-scroll="#native" d2-scroll-block="center">Native speaker</a>\n<section id="native">…</section>' }
+    ],
+
     api: {
-      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n});"
+      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    block: 'start',        // 'center' = cel na środku ekranu\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n  digi2.scroll.to('#cennik', { block: 'center' }); // tylko to wywołanie\n});"
     }
   };
 

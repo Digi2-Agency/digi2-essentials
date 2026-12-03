@@ -16,6 +16,26 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu; dotyczy tylko stron, które dodadzą `d2-scroll-block`
+
+Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
+przewija do sekcji, sekcja ma stanąć pośrodku ekranu).
+
+- **Nowy atrybut `d2-scroll-block="center"`** na linku z `d2-scroll` albo na
+  elemencie docelowym: po kliknięciu środek celu staje na środku ekranu
+  (zamiast góry celu `offset` px pod górną krawędzią). Atrybut na linku wygrywa
+  z atrybutem na celu, więc jeden link może zrobić wyjątek (`start`).
+  Działa składnia responsywna, np. `center;start@767` = środek na desktopie,
+  góra na telefonie.
+- **Cel wyższy niż miejsce pod headerem wraca do zwykłego przewinięcia** (góra
+  celu `offset` px pod krawędzią): górna część sekcji nie chowa się pod sticky
+  headerem.
+- **JS:** `digi2.scroll.init({ block: 'center' })` dla wszystkich linków,
+  `digi2.scroll.to('#sekcja', { block: 'center' })` dla jednego wywołania.
+- **`prefers-reduced-motion`:** przewinięcie `center` jest skokiem bez animacji.
+- **Bez zmian dla obecnych stron:** bez atrybutu i opcji przewijanie działa
+  jak dotąd (domyślnie `block: 'start'`), także animacja przy reduced motion.
+
 ## v1.11.4 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-11-20 („wydaj v1.11.4”); poprawka country-picker: flagi na Windows; dotyczy tylko stron z `d2-country-picker`
 
 Zgłoszenie sesji webflow 2026-11-20 (wielka16, /kontakt i popup „Zapytaj

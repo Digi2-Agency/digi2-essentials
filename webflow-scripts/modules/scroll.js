@@ -9,10 +9,19 @@
  *   <a d2-scroll="#pricing">Pricing</a>
  *   <button d2-scroll-top>↑</button>
  *
+ *   Land the target in the middle of the screen (opt-in, default is 'start'):
+ *   <a d2-scroll="#native" d2-scroll-block="center">Native speaker</a>
+ *   <section id="native" d2-scroll-block="center">…</section>
+ *   The link's d2-scroll-block wins over the target's, the target's over the
+ *   `block` option. A target taller than the space between `offset` and the
+ *   middle of the screen (it would slide under a fixed header) falls back to
+ *   'start'. With prefers-reduced-motion a 'center' scroll jumps, no animation.
+ *
  * API:
  *   digi2.scroll.init(options)
  *   digi2.scroll.to('#section')           — smooth scroll to selector
  *   digi2.scroll.to(element)              — smooth scroll to element
+ *   digi2.scroll.to('#s', { block: 'center' }) — target in the middle of the screen
  *   digi2.scroll.toTop()                  — scroll to top
  *   digi2.scroll.getActive()              — current active section id
  *   digi2.scroll.refresh()                — re-scan links and sections
@@ -51,6 +60,7 @@
     scrollTopSelector: '[d2-scroll-top]',
     offset: 80,                       // px offset from top (for fixed headers)
     speed: 800,                       // ms scroll duration
+    block: 'start',                   // 'start' (top - offset) | 'center' (middle of the screen)
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     activeClass: 'd2-scroll-active',
     scrollTopShow: 300,               // px from top to show scroll-to-top button
@@ -122,7 +132,7 @@
       if (!target) return;
 
       e.preventDefault();
-      scrollToTarget(target);
+      scrollToTarget(target, link);
     });
 
     // Scroll-to-top button
@@ -196,7 +206,31 @@
     }
   }
 
-  function scrollToTarget(target) {
+  function normBlock(value) {
+    var v = value == null ? '' : String(value).trim().toLowerCase();
+    return v === 'center' || v === 'start' ? v : null;
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  // Y to scroll to. 'start': element top sits `offset` px below the viewport
+  // top (unchanged behaviour). 'center': element middle on the screen middle,
+  // unless that would put its top above `offset` (taller than the room left
+  // under a fixed header) — then 'start'.
+  function targetY(el, block) {
+    var rect = el.getBoundingClientRect();
+    var top = rect.top + window.scrollY;
+    var offset = Number(_options.offset) || 0;
+    if (block === 'center') {
+      var gap = (window.innerHeight - rect.height) / 2;
+      if (gap >= offset) return Math.max(0, top - gap);
+    }
+    return top - offset;
+  }
+
+  function scrollToTarget(target, link, opts) {
     var el;
     if (typeof target === 'string') {
       if (target.charAt(0) !== '#') target = '#' + target;
@@ -210,9 +244,19 @@
       return;
     }
 
-    var top = el.getBoundingClientRect().top + window.scrollY - _options.offset;
-    smoothScrollTo(top, _options.speed);
-    _log('scrollTo → ' + (typeof target === 'string' ? target : 'element'));
+    var block = normBlock(opts && opts.block)
+      || normBlock(link && attr(link, 'd2-scroll-block'))
+      || normBlock(attr(el, 'd2-scroll-block'))
+      || normBlock(_options.block)
+      || 'start';
+
+    var top = targetY(el, block);
+    if (block === 'center' && reducedMotion()) {
+      window.scrollTo(0, top);
+    } else {
+      smoothScrollTo(top, _options.speed);
+    }
+    _log('scrollTo → ' + (typeof target === 'string' ? target : 'element') + ' (' + block + ')');
   }
 
   function scrollToTop() {
@@ -231,8 +275,8 @@
       attachListeners();
     },
 
-    to: function (target) {
-      scrollToTarget(target);
+    to: function (target, opts) {
+      scrollToTarget(target, null, opts);
     },
 
     toTop: function () {

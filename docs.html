@@ -2587,17 +2587,38 @@ digi2.toasts.<span class="fn">dismissAll</span>()</code></pre>
   <section id="scroll">
     <h2>Smooth Scroll</h2>
     <pre><code>&lt;a <span class="prop">d2-scroll</span>=<span class="string">"#features"</span>&gt;Features&lt;/a&gt;
-&lt;button <span class="prop">d2-scroll-top</span>&gt;&uarr; Top&lt;/button&gt;</code></pre>
+&lt;button <span class="prop">d2-scroll-top</span>&gt;&uarr; Top&lt;/button&gt;
+<span class="comment">&lt;!-- target lands in the middle of the screen --&gt;</span>
+&lt;a <span class="prop">d2-scroll</span>=<span class="string">"#native"</span> <span class="prop">d2-scroll-block</span>=<span class="string">"center"</span>&gt;Native speaker&lt;/a&gt;</code></pre>
     <pre><code>digi2.scroll.<span class="fn">init</span>({ <span class="prop">offset</span>: <span class="string">80</span> })
 digi2.scroll.<span class="fn">to</span>(<span class="string">'#section'</span>)
+digi2.scroll.<span class="fn">to</span>(<span class="string">'#section'</span>, { <span class="prop">block</span>: <span class="string">'center'</span> })  <span class="comment">// this call only</span>
 digi2.scroll.<span class="fn">toTop</span>()
 digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// current section id</span></code></pre>
     <table>
       <tr><th>Option</th><th>Default</th><th>Description</th></tr>
       <tr><td><code>offset</code></td><td><code>80</code></td><td>px for fixed headers</td></tr>
       <tr><td><code>speed</code></td><td><code>800</code></td><td>Scroll duration ms</td></tr>
+      <tr><td><code>block</code></td><td><code>'start'</code></td><td><code>'start'</code>: target top <code>offset</code> px below the viewport top. <code>'center'</code>: target middle on the screen middle</td></tr>
       <tr><td><code>activeClass</code></td><td><code>'d2-scroll-active'</code></td><td>Class on active link</td></tr>
     </table>
+    <h3 id="scroll-center">Center the target — <code>d2-scroll-block</code></h3>
+    <div class="wf-map">
+      <div class="wf-el">
+        <span class="wf-elname">Link / Button with d2-scroll <span class="muted">(or the target section)</span></span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-block</span>
+        <span class="chip chip--attr"><span class="k">Value</span> center</span>
+      </div>
+    </div>
+    <table>
+      <tr><th>Where</th><th>Value</th><th>Effect</th></tr>
+      <tr><td>Link with <code>d2-scroll</code></td><td><code>center</code> | <code>start</code></td><td>This link only; wins over the target's attribute</td></tr>
+      <tr><td>Target element</td><td><code>center</code> | <code>start</code></td><td>Every link that scrolls to it</td></tr>
+      <tr><td><code>init({ block })</code> / <code>to(t, { block })</code></td><td><code>'center'</code> | <code>'start'</code></td><td>Default for all links / this call (wins over attributes)</td></tr>
+      <tr><td>Target taller than the room under the header</td><td></td><td>Falls back to <code>start</code>, so its top never hides under a fixed header</td></tr>
+      <tr><td><code>prefers-reduced-motion</code></td><td></td><td>A <code>center</code> scroll jumps, no animation</td></tr>
+    </table>
+    <p class="muted">Responsive values work: <code>center;start@767</code> centres on desktop, aligns to the top on phones. Without the attribute or option nothing changes.</p>
   </section>
 
   <!-- ── LAZY ── -->

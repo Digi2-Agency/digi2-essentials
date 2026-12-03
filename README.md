@@ -3764,11 +3764,15 @@ Re-binding is batched into one `ix2.init()` per scan, and triggers added later
 <a d2-scroll="#features">Features</a>
 <a d2-scroll="#pricing">Pricing</a>
 <button d2-scroll-top>↑ Top</button>
+
+<!-- target lands in the middle of the screen -->
+<a d2-scroll="#native" d2-scroll-block="center">Native speaker</a>
 ```
 
 ```js
 digi2.scroll.init({ offset: 80 })
 digi2.scroll.to('#section')
+digi2.scroll.to('#section', { block: 'center' })   // per call
 digi2.scroll.toTop()
 digi2.scroll.getActive()    // current section id
 digi2.scroll.refresh()
@@ -3780,10 +3784,37 @@ digi2.scroll.refresh()
 |---|---|---|
 | `offset` | `80` | px for fixed headers |
 | `speed` | `800` | Scroll duration ms |
+| `block` | `'start'` | `'start'`: target top `offset` px below the viewport top. `'center'`: target middle on the screen middle |
 | `activeClass` | `'d2-scroll-active'` | Class on active nav link |
 | `scrollTopShow` | `300` | px to show back-to-top |
 | `scrollTopClass` | `'d2-scroll-top-visible'` | Class on visible button |
 | `onChange` | `null` | Callback(sectionId) |
+
+### Centering — `d2-scroll-block` (v1.12.0)
+
+| Where | Value | Effect |
+|---|---|---|
+| Link with `d2-scroll` | `center` \| `start` | For clicks on this link. Wins over the target's attribute |
+| Target element | `center` \| `start` | For every link that scrolls to it |
+| `init({ block })` / `to(t, { block })` | `'center'` \| `'start'` | Default for all links / this one call. `to()` options win over both attributes |
+
+Precedence: `to()` option → link attribute → target attribute → `block` option → `'start'`.
+Unknown values are ignored (next source is used). Read through `digi2.attr`, so
+the responsive syntax works: `center;start@767` centres on desktop, aligns to the
+top on phones.
+
+`center` scrolls to `top + scrollY - (innerHeight - height) / 2` — the true
+middle of the window, not of the area under the header, because that is what
+the visitor sees as "the middle". Edge cases:
+
+- **Target taller than the room under the header** — when `(innerHeight - height) / 2 < offset`
+  the top of the target would slide under a fixed header, so it falls back to
+  `start` (top - `offset`). This covers targets taller than the screen.
+- **Target near the page top** — the Y is clamped to `0`; the bottom of the page
+  is clamped by the browser.
+- **`prefers-reduced-motion: reduce`** — a `center` scroll jumps (`window.scrollTo`)
+  instead of animating. `start` scrolls keep animating as before: the default
+  behaviour is unchanged on every site on `@latest`.
 
 ---
 
