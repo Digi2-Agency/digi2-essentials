@@ -5991,14 +5991,33 @@ jsDelivr serves after the tag. It checks, in a real browser:
   with `d2-booking-lang`, and the widget, the calendar's spoken labels, the
   amounts and the dates all come out German — plus all four tables really
   shipping in `dist/`, Cyrillic through minification and the server included.
-- **screenshots** — compared with `tests/browser/__screenshots__/` (at most
-  30 differing pixels). A missing baseline fails; it is never written by the
-  gate. After a deliberate visual change:
-  `npm run test:browser -- --update-snapshots`, look at the new PNGs, commit
-  them. Baselines exist for Linux (`-linux.png`) and Windows (`-win32.png`,
-  added 2026-11-20 for releases from the Windows machine) and use the system
-  font, so each platform compares only with its own. After a deliberate visual
-  change, update both.
+- **layout, without pixels** — what the screenshots used to guard is asserted
+  through the DOM and computed styles on every machine: an empty submit marks
+  both fields `.d2-error` and shows a non-empty error text for each, inside the
+  form card and not overlapping; a filled form shows none; after success the
+  form is hidden and `.w-form-done` has text; an open popup's overlay covers
+  the whole viewport, its dialog is centred (±1 px) and inside it, the body
+  does not scroll; after closing it scrolls again.
+- **screenshots** — taken in every run and attached to the report
+  (`tests/browser/.results/`), but compared with
+  `tests/browser/__screenshots__/` (at most 30 differing pixels) only with
+  `D2_GATE_PIXELS=strict`. Pixels depend on the OS, the Chromium build and the
+  fonts (2026-12-03: no darwin baselines on the Mac; a Linux container rendered
+  the fonts differently from the `-linux.png` files), so on an arbitrary
+  machine a picture alone does not fail the gate. In strict mode a missing
+  baseline fails; it is never written by the gate. After a deliberate visual
+  change, on the machine that runs strict:
+  `D2_GATE_PIXELS=strict npm run test:browser -- --update-snapshots`, look at
+  the new PNGs, commit them. Baselines exist for Linux (`-linux.png`) and
+  Windows (`-win32.png`).
+- **any Chromium** — `tests/browser/browser.js` picks the browser, first that
+  exists: `D2_GATE_BROWSER` (a path, or a channel: `chrome`, `msedge`,
+  `chromium`) → the build pinned by `@playwright/test` → the newest other
+  Chromium in the Playwright cache (any version) → installed Google Chrome or
+  Edge. The run prints `release gate browser: …`. Checked 2026-12-03 on macOS
+  with the pinned build, an older cached headless shell (1243), the system
+  Chrome and `channel chrome`. None at all: the gate fails with the install
+  hint (`npx playwright install chromium`).
 - **every test** — fails on any `pageerror` / `console.error`, any HTTP ≥ 400
   (a module missing from `dist/`) and any request outside localhost.
 

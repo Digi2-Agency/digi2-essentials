@@ -605,3 +605,74 @@ test('anchors: flag on the loader <script> works too; no flag = plain anchors un
   u.click(plain);
   assert.equal(u.webflow.runs, 1);
 });
+
+// --- Variant matrix gaps (tests/VARIANTS.md, scroll) ---------------------------
+
+// digi2.attr stand-in: "desktop;mobile@767" → the value for the current width,
+// as the loader resolves it (max-width breakpoints).
+function responsiveAttr(win) {
+  return (el, name, fallback) => {
+    const raw = el.getAttribute(name);
+    if (raw == null) return fallback;
+    const parts = String(raw).split(';');
+    let value = parts[0];
+    parts.slice(1).forEach((p) => {
+      const m = p.match(/^(.*)@(\d+)$/);
+      if (m && win.innerWidth <= Number(m[2])) value = m[1];
+    });
+    return value;
+  };
+}
+
+test('offset auto: a sticky <header> counts like a fixed one', () => {
+  const t = setup();
+  const header = t.add({}, { top: 0, height: 72 }, 'header');
+  t.doc.querySelectorAll = (sel) => (sel.indexOf('header') !== -1 ? [header] : []);
+  t.win.getComputedStyle = (el) => ({ position: el === header ? 'sticky' : 'static' });
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': 'auto' }, null, 'button');
+  t.scroll.init();
+  t.click(link);
+  assert.equal(t.lastY(), 2000 - 72);
+});
+
+test('offset auto: a header that scrolls away (position static) adds nothing', () => {
+  const t = setup();
+  const header = t.add({ 'd2-scroll-header': '' }, { top: 0, height: 72 }, 'header');
+  t.win.getComputedStyle = () => ({ position: 'static' });
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': 'auto' }, null, 'button');
+  t.scroll.init();
+  t.click(link);
+  assert.ok(header);
+  assert.equal(t.lastY(), 2000);
+});
+
+test('responsive values: offset 100;56@767 and block center;start@767 on desktop and phone', () => {
+  for (const [width, height, expected] of [
+    [1280, 800, 3000 - 100 - (700 - 300) / 2],   // desktop: centre under 100 px
+    [390, 844, 3000 - 56],                         // phone: start under 56 px
+  ]) {
+    const t = setup({ innerHeight: height });
+    t.win.innerWidth = width;
+    t.win.digi2.attr = responsiveAttr(t.win);
+    t.add({ id: 'a' }, { top: 3000, height: 300 });
+    const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': '100;56@767', 'd2-scroll-block': 'center;start@767' }, null, 'button');
+    t.scroll.init();
+    t.click(link);
+    assert.equal(t.lastY(), expected, 'width ' + width);
+  }
+});
+
+test('anchors + reduced motion: one instant jump, the click still propagates', () => {
+  const t = setup({ reduced: true, webflowFirst: true, before(add) {
+    add({ 'd2-scroll-anchors': 'center' }, null, 'body');
+    add({ id: 'map' }, { top: 2000, height: 300 });
+  } });
+  const link = t.add({ href: '#map' }, null, 'a');
+  const e = t.click(link);
+  assert.equal(e.stopped, false);
+  assert.equal(t.webflow.runs, 0);
+  assert.equal(t.calls.filter((y) => y !== -1).length, 1);
+  assert.equal(t.lastY(), 2000 - 80 - (720 - 300) / 2);
+});

@@ -98,6 +98,33 @@ v1.8.3). Szczegóły: README → Build → Release gate.
 - Czerwona bramka to stop, nie przeszkoda: popraw kod albo wzorzec zrzutu
   (po obejrzeniu PNG), zacommituj i uruchom ponownie.
 
+Bramka działa na każdej maszynie i każdym Chromium (decyzja Filipa
+2026-12-03): bierze przypiętą wersję Playwright, a gdy jej nie ma — dowolny
+Chromium z cache Playwright albo zainstalowanego Chrome (`D2_GATE_BROWSER`
+wymusza wybór). Zrzuty porównuje pikselowo tylko `D2_GATE_PIXELS=strict`; bez
+tego układ sprawdzają twarde asercje DOM i stylów, a zrzuty idą do raportu.
+Brak wzorców dla platformy nie jest powodem do ominięcia bramki.
+
+### Wersje na stronach klientów — tylko semver
+
+Decyzja Filipa 2026-12-03: agent, który publikuje bibliotekę albo podpina ją
+na stronie klienta (Webflow, WordPress, Shopify, GTM, Webstudio), wpisuje
+**wyłącznie numer wersji**:
+
+- `@latest` — kanał stabilny (domyślnie), albo
+- `@1.12.0` / `@v1.12.0` — przypięta wersja, gdy strona musi dostać zmianę od
+  razu albo nie może jej dostać jeszcze.
+
+**Nigdy** hash commita (`@58ec5e0`), nazwa gałęzi (`@main`,
+`@feat/...`) ani tag przedpremierowy na produkcji. Hash do testu wolno tylko
+na stagingu (`*.webflow.io`) albo we własnej przeglądarce testowej, i wraca do
+semver przed publikacją. Nowa wersja = tag `vX.Y.Z` wyłącznie przez
+`scripts/release.sh` (wyżej); nie ma tagu, nie ma czego podpinać.
+
+Wyjątek zapisany: **mapeciaki.pl** stoi od 2026-12-03 na `@58ec5e0`
+(zatwierdził Filip, zadanie CRM f77cea39) do czasu wydania v1.12.0; potem wraca
+na `@latest`. Nowe wyjątki tylko za zgodą Filipa i z wpisem tutaj.
+
 Trzy pułapki jsDelivr, sprawdzone 2026-10-21:
 
 - **Plik, którego nie ma w najnowszym stabilnym tagu, `@latest` bierze z
@@ -134,6 +161,14 @@ Strona, która musi dostać zmianę od razu, wskazuje przypiętą wersję
   zawierać `;` lub `@` (np. parametry kampanii) czytaj surowym `getAttribute`.
 - Nowa funkcja = nowe testy. Sprawdź, że test pada bez poprawki — test, który
   przechodzi zawsze, niczego nie pilnuje.
+- **Najpierw macierz wariantów, potem testy** (decyzja Filipa 2026-12-03).
+  Zanim napiszesz test, spisz wszystkie warianty, w jakich moduł działa na
+  stronie klienta: atrybuty i ich miejsca, opcje JS, wartości responsywne,
+  kolejność ładowania, obecność `webflow.js` i jQuery, brak elementów, inne
+  moduły i nakładki (baner zgód, popup), układ (header fixed/sticky),
+  reduced-motion, telefon i desktop. Lista osi i szablon:
+  [`tests/VARIANTS.md`](tests/VARIANTS.md). Macierz idzie do opisu PR, a każdy
+  wiersz ma test albo zapisany powód, dlaczego go nie ma.
 - Cookies czytaj po jednej, dekodując tylko wartość dopasowanego ciasteczka.
   `decodeURIComponent(document.cookie)` na całym nagłówku wybucha na jednym
   obcym `%` i skleja pary po zakodowanym `;`.

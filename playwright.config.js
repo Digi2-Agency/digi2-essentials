@@ -1,6 +1,7 @@
 // Browser gate before a release (`npm run release:check`). Loads dist/ — the
 // exact files jsDelivr will serve after the tag — on sandbox/gate-*.html.
-// Kept small on purpose: one headless Chromium, two workers, < 2 minutes.
+// Kept small on purpose: one headless Chromium (any installed build, see
+// tests/browser/browser.js), two workers, < 2 minutes.
 const { defineConfig } = require('@playwright/test');
 
 const { execFileSync } = require('child_process');
@@ -22,6 +23,16 @@ function pickPort() {
 }
 const PORT = pickPort();
 
+// Any installed Chromium, not only the build pinned by @playwright/test
+// (tests/browser/browser.js). Picked once, shown once.
+const { chromium } = require('@playwright/test');
+const { pickBrowser } = require('./tests/browser/browser.js');
+const BROWSER = pickBrowser(chromium);
+if (!process.env.TEST_WORKER_INDEX && !process.env.D2_GATE_BROWSER_SHOWN) {
+  process.env.D2_GATE_BROWSER_SHOWN = '1';
+  console.log('release gate browser: ' + BROWSER.label);
+}
+
 module.exports = defineConfig({
   testDir: 'tests/browser',
   timeout: 30000,
@@ -31,7 +42,8 @@ module.exports = defineConfig({
     // Generous for a loaded machine (a 4 s budget flaked once at load avg 70);
     // a broken module still fails well inside globalTimeout.
     timeout: 10000,
-    // Same machine, same Chromium: renders are pixel-identical run to run. An
+    // Used only with D2_GATE_PIXELS=strict (tests/browser/visual.js). Same
+    // machine, same Chromium: renders are pixel-identical run to run. An
     // absolute budget, not a ratio — a recoloured error line is < 1% of the
     // frame and must still fail.
     toHaveScreenshot: { maxDiffPixels: 30, animations: 'disabled', caret: 'hide' },
@@ -41,14 +53,17 @@ module.exports = defineConfig({
   retries: 0,
   forbidOnly: true,
   reporter: [['list']],
-  // Baselines are per OS (…-linux.png); regenerate with
-  // `npm run test:browser -- --update-snapshots` after a deliberate visual change.
+  // Baselines are per OS (…-linux.png) and compared only with
+  // D2_GATE_PIXELS=strict; regenerate with
+  // `D2_GATE_PIXELS=strict npm run test:browser -- --update-snapshots` after a
+  // deliberate visual change, on the machine that runs strict.
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}-{platform}{ext}',
   outputDir: 'tests/browser/.results',
   use: {
     baseURL: 'http://127.0.0.1:' + PORT,
     browserName: 'chromium',
     headless: true,
+    ...(BROWSER.use.channel ? { channel: BROWSER.use.channel } : {}),
     viewport: { width: 800, height: 640 },
     locale: 'pl-PL',
     timezoneId: 'Europe/Warsaw',
@@ -64,6 +79,7 @@ module.exports = defineConfig({
     //    MAP * to IP literals as well, hence the explicit EXCLUDE 127.0.0.1.
     serviceWorkers: 'block',
     launchOptions: {
+      ...(BROWSER.use.executablePath ? { executablePath: BROWSER.use.executablePath } : {}),
       args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost'],
     },
     trace: 'off',
