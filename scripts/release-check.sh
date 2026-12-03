@@ -95,6 +95,6 @@ else
   MARKS="$(git rev-parse --git-common-dir)/release-gate"
   mkdir -p "$MARKS"
   SHA=$(git rev-parse HEAD)
-  printf '%s green %s\n' "$(date -Is)" "$VERSION" >> "$MARKS/$SHA"
+  printf '%s green %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$VERSION" >> "$MARKS/$SHA"
   green "$MSG — ${SHA:0:7} may be tagged as $VERSION"
 fi
