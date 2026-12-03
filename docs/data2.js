@@ -520,8 +520,8 @@
     icon: 'scroll',
     size: '2,5 KB min',
     auto: true,
-    tagline: 'Płynny scroll do sekcji, scroll-spy w nawigacji i przycisk „do góry”.',
-    desc: 'Linki płynnie przewijają do sekcji (z offsetem na sticky header), aktywny link w nawigacji dostaje klasę (scroll-spy), a przycisk „do góry” pojawia się po zjechaniu w dół.',
+    tagline: 'Płynny scroll do sekcji, scroll-spy w nawigacji i przycisk „do góry”. Startuje sam, gdy na stronie jest d2-scroll.',
+    desc: 'Linki płynnie przewijają do sekcji (z offsetem na sticky header), aktywny link w nawigacji dostaje klasę (scroll-spy), a przycisk „do góry” pojawia się po zjechaniu w dół. Moduł startuje sam, gdy na stronie jest <code>d2-scroll</code> albo <code>d2-scroll-top</code>. Klik w link <code>&lt;a href="#…" d2-scroll&gt;</code> przejmuje przed wbudowanym przewijaniem Webflow (jedno przewinięcie, hash w adresie jak u Webflow); takiego kliknięcia nie widzą nasłuchy kliknięć w fazie bubble na document (np. wyzwalacze GTM tam słuchające).',
 
     structures: [
       { title: 'Nawigacja + sekcje', tree: [
@@ -537,16 +537,17 @@
 
     attrs: [
       { a: 'd2-scroll', v: '#selektor', el: 'Link', req: true, d: 'Klik płynnie przewija do elementu o tym ID; aktywna sekcja podświetla link klasą <code>d2-scroll-active</code>.' },
-      { a: 'd2-scroll-block', v: 'center | start', el: 'Link z d2-scroll albo sekcja docelowa', d: '<code>center</code>: środek celu staje na środku ekranu (domyślnie <code>start</code>: góra celu <code>offset</code> px pod krawędzią). Atrybut na linku wygrywa z atrybutem na celu.', n: 'Cel wyższy niż miejsce pod headerem wraca do <code>start</code>. Przy prefers-reduced-motion skok bez animacji. Składnia responsywna: <code>center;start@767</code>.' },
+      { a: 'd2-scroll-block', v: 'center | start', el: 'Link z d2-scroll albo sekcja docelowa', d: '<code>center</code>: cel staje na środku obszaru widocznego pod stałym headerem (domyślnie <code>start</code>: góra celu <code>offset</code> px pod krawędzią). Atrybut na linku wygrywa z atrybutem na celu.', n: 'Cel, który nie mieści się pod headerem (wysokość ≥ ekran − offset), wraca do <code>start</code>. Przy prefers-reduced-motion skok bez animacji. Składnia responsywna: <code>center;start@767</code>.' },
+      { a: 'd2-scroll-offset', v: 'px | auto', el: 'Link z d2-scroll albo sekcja docelowa', d: 'Odstęp od góry ekranu dla tego linku albo celu (np. <code>100</code> przy navie 100 px). <code>auto</code> = wysokość stałego headera (<code>[d2-scroll-header]</code>, <code>header</code>, <code>.w-nav</code>).', n: 'Link wygrywa z celem, cel z opcją <code>offset</code> (domyślnie 80).' },
       { a: 'd2-scroll-top', v: '', el: 'Button', d: 'Przycisk powrotu na górę; widoczność steruje klasą <code>d2-scroll-top-visible</code>.' }
     ],
 
     examples: [
-      { title: 'Sekcja na środku ekranu', desc: 'Przycisk przewija do sekcji, a sekcja staje pośrodku ekranu, nie pod headerem.', code: '<a d2-scroll="#native" d2-scroll-block="center">Native speaker</a>\n<section id="native">…</section>' }
+      { title: 'Sekcja na środku ekranu', desc: 'Przycisk przewija do sekcji, a sekcja staje pośrodku ekranu, nie pod headerem.', code: '<a href="#native" d2-scroll="#native" d2-scroll-block="center" d2-scroll-offset="100">Native speaker</a>\n<section id="native">…</section>' }
     ],
 
     api: {
-      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    block: 'start',        // 'center' = cel na środku ekranu\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n  digi2.scroll.to('#cennik', { block: 'center' }); // tylko to wywołanie\n});"
+      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    block: 'start',        // 'center' = cel na środku obszaru pod headerem\n    updateHash: true,      // link <a href=\"#…\">: hash do adresu, jak Webflow\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n  digi2.scroll.to('#cennik', { block: 'center' }); // tylko to wywołanie\n});"
     }
   };
 

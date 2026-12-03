@@ -3782,15 +3782,37 @@ digi2.scroll.refresh()
 
 | Option | Default | Description |
 |---|---|---|
-| `offset` | `80` | px for fixed headers |
+| `offset` | `80` | px for fixed headers, or `'auto'` (fixed header height) |
 | `speed` | `800` | Scroll duration ms |
-| `block` | `'start'` | `'start'`: target top `offset` px below the viewport top. `'center'`: target middle on the screen middle |
+| `block` | `'start'` | `'start'`: target top `offset` px below the viewport top. `'center'`: target in the middle of the area under the offset |
+| `updateHash` | `true` | `<a href="#…">` links push the hash to the URL (like Webflow) |
 | `activeClass` | `'d2-scroll-active'` | Class on active nav link |
 | `scrollTopShow` | `300` | px to show back-to-top |
 | `scrollTopClass` | `'d2-scroll-top-visible'` | Class on visible button |
 | `onChange` | `null` | Callback(sectionId) |
 
-### Centering — `d2-scroll-block` (v1.12.0)
+### Start, Webflow and offset (v1.12.0)
+
+**Auto-init.** On DOM ready the module calls `init()` itself when the page has
+`[d2-scroll]` or `[d2-scroll-top]` (the loader only loads the file). A page's
+own `init(options)` before or after that replaces the options and re-scans; the
+click listeners are attached once. `to()` works before any `init()` (defaults).
+
+**Webflow anchor scroll.** webflow.js delegates `click.wf-scroll` on `document`
+(jQuery, bubble phase) for `a[href*="#"]`: it `preventDefault`s, pushes the hash
+and, a tick later, animates to the section top — so it ran alongside ours and
+won. It does not check `defaultPrevented`, so the only way to keep it out is to
+stop the event before it bubbles to `document`. The module listens on
+`document` in the **capture** phase and, for an `<a>` whose `href` contains `#`,
+calls `stopPropagation()`. The hash is pushed like Webflow does
+(`history.pushState({hash}, '', hash)`, skipped when already current;
+`updateHash: false` turns it off). Other elements with `d2-scroll` are not
+stopped. Trade-off: bubble-phase click listeners on `document`/`window` (own
+scripts, GTM click triggers listening there) do not see clicks on those links.
+When the target is not found the click is left alone (no `preventDefault`), so
+the `href` / Webflow still work.
+
+### Centering — `d2-scroll-block`
 
 | Where | Value | Effect |
 |---|---|---|
@@ -3800,21 +3822,27 @@ digi2.scroll.refresh()
 
 Precedence: `to()` option → link attribute → target attribute → `block` option → `'start'`.
 Unknown values are ignored (next source is used). Read through `digi2.attr`, so
-the responsive syntax works: `center;start@767` centres on desktop, aligns to the
-top on phones.
+the responsive syntax works: `center;start@767`.
 
-`center` scrolls to `top + scrollY - (innerHeight - height) / 2` — the true
-middle of the window, not of the area under the header, because that is what
-the visitor sees as "the middle". Edge cases:
+`center` centres the target in the area **visible under the offset** (the fixed
+header): with `room = innerHeight - offset`, when `height < room` the page
+scrolls to `top + scrollY - offset - (room - height) / 2`, otherwise to
+`top + scrollY - offset` (`start`), so a target that does not fit never has its
+top under the header. The Y is clamped to `0`; the browser clamps the bottom.
+With `prefers-reduced-motion: reduce` a `center` scroll jumps
+(`window.scrollTo`); `start` scrolls keep their animation.
 
-- **Target taller than the room under the header** — when `(innerHeight - height) / 2 < offset`
-  the top of the target would slide under a fixed header, so it falls back to
-  `start` (top - `offset`). This covers targets taller than the screen.
-- **Target near the page top** — the Y is clamped to `0`; the bottom of the page
-  is clamped by the browser.
-- **`prefers-reduced-motion: reduce`** — a `center` scroll jumps (`window.scrollTo`)
-  instead of animating. `start` scrolls keep animating as before: the default
-  behaviour is unchanged on every site on `@latest`.
+### Offset — `d2-scroll-offset`
+
+| Where | Value | Effect |
+|---|---|---|
+| Link with `d2-scroll` | px number \| `auto` | This link. Wins over the target |
+| Target element | px number \| `auto` | Every link to it |
+| `offset` option | number \| `'auto'` | Default (`80`) |
+
+`auto` = height of the first `[d2-scroll-header]`, `header` or `.w-nav` whose
+computed `position` is `fixed` or `sticky` (0 when none). Scroll-spy uses the
+`offset` option (including `'auto'`).
 
 ---
 

@@ -16,25 +16,45 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu; dotyczy tylko stron, które dodadzą `d2-scroll-block`
+## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu, auto-start, współpraca z Webflow; dotyczy stron z `d2-scroll`
 
 Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
-przewija do sekcji, sekcja ma stanąć pośrodku ekranu).
+przewija do sekcji, sekcja ma stanąć pośrodku ekranu). Poprawki po pomiarach
+sesji webflow na stagingu Mapeciaków.
 
+- **Moduł startuje sam.** Dotąd loader ładował `scroll.min.js`, ale nic nie
+  wołało `digi2.scroll.init()`, więc atrybuty `d2-scroll` bez własnego skryptu
+  nic nie robiły. Teraz moduł rusza sam po załadowaniu DOM, gdy na stronie jest
+  `[d2-scroll]` albo `[d2-scroll-top]`. **Uwaga przy podbijaniu wersji:** strona,
+  która ma te atrybuty „uśpione”, zacznie przewijać po nich. Własne
+  `digi2.scroll.init({...})` dalej działa, przed i po auto-starcie, bez
+  podwójnych nasłuchów. `digi2.scroll.to()` działa też przed `init()`.
+- **Jeden klik = jedno przewinięcie na Webflow.** Webflow ma własne przewijanie
+  do kotwic (`a[href*="#"]`), które dotąd biegło równolegle i wygrywało (sekcja
+  lądowała u góry). Klik w `<a href="#…" d2-scroll>` moduł przejmuje teraz w
+  fazie capture i nie puszcza go dalej. Hash trafia do adresu tak jak u Webflow
+  (`history.pushState`), chyba że `updateHash: false`. `href` zostaje, więc
+  link działa bez JS. Inne elementy z `d2-scroll` (button, div) nie są
+  zatrzymywane.
+  **Skutek uboczny:** dla takich linków nasłuchy kliknięć na `document`/`window`
+  w fazie bubble nie dostaną kliknięcia (dotyczy np. własnych skryptów i
+  wyzwalaczy kliknięć GTM, jeśli słuchają w tej fazie). Sprawdź pomiar kliknięć
+  tych przycisków po podbiciu wersji.
+- **Brak celu = klik zostaje bez zmian.** Gdy element z `d2-scroll` nie
+  istnieje, moduł nie blokuje kliknięcia: działa zwykły `href` (dotąd klik
+  ginął).
 - **Nowy atrybut `d2-scroll-block="center"`** na linku z `d2-scroll` albo na
-  elemencie docelowym: po kliknięciu środek celu staje na środku ekranu
-  (zamiast góry celu `offset` px pod górną krawędzią). Atrybut na linku wygrywa
-  z atrybutem na celu, więc jeden link może zrobić wyjątek (`start`).
-  Działa składnia responsywna, np. `center;start@767` = środek na desktopie,
-  góra na telefonie.
-- **Cel wyższy niż miejsce pod headerem wraca do zwykłego przewinięcia** (góra
-  celu `offset` px pod krawędzią): górna część sekcji nie chowa się pod sticky
-  headerem.
-- **JS:** `digi2.scroll.init({ block: 'center' })` dla wszystkich linków,
-  `digi2.scroll.to('#sekcja', { block: 'center' })` dla jednego wywołania.
+  celu: cel staje na środku obszaru widocznego pod stałym headerem (`offset`).
+  Cel, który się tam nie mieści (wyższy niż ekran minus offset), przewija się
+  jak dotąd do góry z offsetem. Atrybut na linku wygrywa z atrybutem na celu.
+  Działa składnia responsywna, np. `center;start@767`.
+- **Nowy atrybut `d2-scroll-offset`** na linku albo celu: liczba px (np. `100`)
+  albo `auto` = wysokość stałego/przyklejonego headera (`[d2-scroll-header]`,
+  `header` albo `.w-nav` z `position: fixed|sticky`). Opcja `offset` przyjmuje
+  też `'auto'`. Bez atrybutu: jak dotąd 80 px.
+- **JS:** `init({ block: 'center', offset: 'auto' })`,
+  `digi2.scroll.to('#sekcja', { block: 'center' })`.
 - **`prefers-reduced-motion`:** przewinięcie `center` jest skokiem bez animacji.
-- **Bez zmian dla obecnych stron:** bez atrybutu i opcji przewijanie działa
-  jak dotąd (domyślnie `block: 'start'`), także animacja przy reduced motion.
 
 ## v1.11.4 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-11-20 („wydaj v1.11.4”); poprawka country-picker: flagi na Windows; dotyczy tylko stron z `d2-country-picker`
 

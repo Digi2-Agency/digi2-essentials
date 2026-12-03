@@ -2597,9 +2597,10 @@ digi2.scroll.<span class="fn">toTop</span>()
 digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// current section id</span></code></pre>
     <table>
       <tr><th>Option</th><th>Default</th><th>Description</th></tr>
-      <tr><td><code>offset</code></td><td><code>80</code></td><td>px for fixed headers</td></tr>
+      <tr><td><code>offset</code></td><td><code>80</code></td><td>px for fixed headers, or <code>'auto'</code> (fixed header height)</td></tr>
       <tr><td><code>speed</code></td><td><code>800</code></td><td>Scroll duration ms</td></tr>
-      <tr><td><code>block</code></td><td><code>'start'</code></td><td><code>'start'</code>: target top <code>offset</code> px below the viewport top. <code>'center'</code>: target middle on the screen middle</td></tr>
+      <tr><td><code>block</code></td><td><code>'start'</code></td><td><code>'start'</code>: target top <code>offset</code> px below the viewport top. <code>'center'</code>: target in the middle of the area under the offset</td></tr>
+      <tr><td><code>updateHash</code></td><td><code>true</code></td><td><code>&lt;a href=&quot;#…&quot;&gt;</code> links push the hash to the URL, like Webflow</td></tr>
       <tr><td><code>activeClass</code></td><td><code>'d2-scroll-active'</code></td><td>Class on active link</td></tr>
     </table>
     <h3 id="scroll-center">Center the target — <code>d2-scroll-block</code></h3>
@@ -2619,6 +2620,20 @@ digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// cur
       <tr><td><code>prefers-reduced-motion</code></td><td></td><td>A <code>center</code> scroll jumps, no animation</td></tr>
     </table>
     <p class="muted">Responsive values work: <code>center;start@767</code> centres on desktop, aligns to the top on phones. Without the attribute or option nothing changes.</p>
+    <h3 id="scroll-offset">Offset per link or target — <code>d2-scroll-offset</code></h3>
+    <table>
+      <tr><th>Value</th><th>Effect</th></tr>
+      <tr><td><code>100</code></td><td>px kept free above the target (link wins over target, target over the <code>offset</code> option)</td></tr>
+      <tr><td><code>auto</code></td><td>Height of the fixed/sticky header: <code>[d2-scroll-header]</code>, <code>header</code> or <code>.w-nav</code></td></tr>
+    </table>
+    <h3 id="scroll-webflow">Starts by itself, works with Webflow's anchor scroll</h3>
+    <table>
+      <tr><th>Behaviour</th><th>Details</th></tr>
+      <tr><td>Auto-init</td><td>With <code>[d2-scroll]</code> or <code>[d2-scroll-top]</code> on the page the module starts on DOM ready. Your own <code>init(options)</code> still works, before or after</td></tr>
+      <tr><td>One click = one scroll</td><td>Clicks on <code>&lt;a href=&quot;#…&quot; d2-scroll&gt;</code> are taken in the capture phase and kept away from Webflow's own anchor scroll; the hash goes to the URL (<code>updateHash: false</code> to skip)</td></tr>
+      <tr><td>Target missing</td><td>The click is left alone — the <code>href</code> works as usual</td></tr>
+    </table>
+    <p class="muted">Bubble-phase click listeners on <code>document</code>/<code>window</code> (e.g. GTM click triggers listening there) do not see clicks on those links — check click tracking after upgrading.</p>
   </section>
 
   <!-- ── LAZY ── -->

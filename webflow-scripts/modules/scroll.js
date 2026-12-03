@@ -13,9 +13,19 @@
  *   <a d2-scroll="#native" d2-scroll-block="center">Native speaker</a>
  *   <section id="native" d2-scroll-block="center">…</section>
  *   The link's d2-scroll-block wins over the target's, the target's over the
- *   `block` option. A target taller than the space between `offset` and the
- *   middle of the screen (it would slide under a fixed header) falls back to
- *   'start'. With prefers-reduced-motion a 'center' scroll jumps, no animation.
+ *   `block` option. 'center' = middle of the area visible under `offset`; a
+ *   target that does not fit there falls back to 'start'. With
+ *   prefers-reduced-motion a 'center' scroll jumps, no animation.
+ *
+ *   Offset per link or target: d2-scroll-offset="100" (px) or "auto" (height of
+ *   the fixed/sticky header: [d2-scroll-header], header or .w-nav).
+ *
+ * Starts by itself when the page has [d2-scroll] or [d2-scroll-top] (DOM ready).
+ * Call digi2.scroll.init(options) for other options — before or after that is fine.
+ *
+ * On Webflow: clicks on <a href="#…" d2-scroll> are taken in the capture phase
+ * and kept away from Webflow's own anchor scroll (one click = one scroll);
+ * the hash goes to the URL like Webflow does (`updateHash: false` to skip).
  *
  * API:
  *   digi2.scroll.init(options)
@@ -48,7 +58,9 @@
   // ---------------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------------
-  var _options = {};
+  var _options = {};          // filled from DEFAULTS below, so to() works before init()
+  var _initialized = false;
+  var _listening = false;
   var _links = [];
   var _sections = [];
   var _scrollTopBtn = null;
@@ -58,7 +70,7 @@
   var DEFAULTS = {
     selector: '[d2-scroll]',
     scrollTopSelector: '[d2-scroll-top]',
-    offset: 80,                       // px offset from top (for fixed headers)
+    offset: 80,                       // px offset from top (for fixed headers), or 'auto' = fixed header height
     speed: 800,                       // ms scroll duration
     block: 'start',                   // 'start' (top - offset) | 'center' (middle of the screen)
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -66,8 +78,10 @@
     scrollTopShow: 300,               // px from top to show scroll-to-top button
     scrollTopClass: 'd2-scroll-top-visible',
     spyThreshold: 0.3,               // how far into viewport to trigger active
+    updateHash: true,                 // <a href="#…"> link: pushState the hash, like Webflow does
     onChange: null,                    // callback(sectionId)
   };
+  _options = Object.assign({}, DEFAULTS);
 
   // ---------------------------------------------------------------------------
   // Smooth scroll implementation
@@ -122,18 +136,54 @@
     _log('scanned', { links: _links.length, sections: _sections.length, scrollTopBtn: !!_scrollTopBtn });
   }
 
+  // An <a> whose href has a hash: Webflow's own "click.wf-scroll" handler
+  // (jQuery, delegated on document, bubble phase) would scroll it too — to the
+  // section top, a tick later, so it wins over ours.
+  function isHashLink(link) {
+    if (!link || !link.tagName || link.tagName.toUpperCase() !== 'A') return false;
+    var href = link.getAttribute('href') || '';
+    return href.indexOf('#') !== -1;
+  }
+
+  function pushHash(hash) {
+    try {
+      if (!hash || hash.charAt(0) !== '#' || window.location.hash === hash) return;
+      if (window.history && window.history.pushState) window.history.pushState({ hash: hash }, '', hash);
+    } catch (err) { /* sandboxed iframe, file: — the scroll still happens */ }
+  }
+
+  function onLinkClick(e) {
+    var link = e.target && e.target.closest ? e.target.closest(_options.selector) : null;
+    if (!link) return;
+
+    var target = attr(link, 'd2-scroll');
+    if (!target) return;
+
+    var el = resolveTarget(target);
+    if (!el) {
+      // Leave the click alone: the href (or Webflow) still works.
+      _log('target not found: ' + target);
+      return;
+    }
+
+    e.preventDefault();
+    if (isHashLink(link)) {
+      // Capture phase on document: stopping here keeps the click away from
+      // Webflow's bubble-phase handler, so one click = one scroll (ours).
+      e.stopPropagation();
+      if (_options.updateHash) {
+        pushHash(target.charAt(0) === '#' ? target : (el.id ? '#' + el.id : ''));
+      }
+    }
+    scrollToEl(el, target, link);
+  }
+
   function attachListeners() {
-    // Click handlers on scroll links
-    document.addEventListener('click', function (e) {
-      var link = e.target.closest(_options.selector);
-      if (!link) return;
+    if (_listening) return;
+    _listening = true;
 
-      var target = attr(link, 'd2-scroll');
-      if (!target) return;
-
-      e.preventDefault();
-      scrollToTarget(target, link);
-    });
+    // Click handlers on scroll links — capture phase, ahead of Webflow
+    document.addEventListener('click', onLinkClick, true);
 
     // Scroll-to-top button
     document.addEventListener('click', function (e) {
@@ -163,7 +213,7 @@
   function updateSpy() {
     if (_sections.length === 0) return;
 
-    var scrollY = window.scrollY + _options.offset + window.innerHeight * _options.spyThreshold;
+    var scrollY = window.scrollY + resolveOffset(null, null) + window.innerHeight * _options.spyThreshold;
     var newActive = null;
 
     for (var i = _sections.length - 1; i >= 0; i--) {
@@ -215,42 +265,75 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  // Height of the fixed/sticky header — for offset 'auto'. Same idea as
+  // Webflow's own anchor scroll: header, .w-nav, or an element marked
+  // d2-scroll-header; only counted while it is position fixed or sticky.
+  function headerHeight() {
+    var els = document.querySelectorAll('[d2-scroll-header], [data-d2-scroll-header], header, .w-nav');
+    for (var i = 0; i < els.length; i++) {
+      var pos = window.getComputedStyle ? window.getComputedStyle(els[i]).position : '';
+      if (pos === 'fixed' || pos === 'sticky') return els[i].getBoundingClientRect().height || 0;
+    }
+    return 0;
+  }
+
+  function parseOffset(value) {
+    if (value == null || value === '') return null;
+    var v = String(value).trim().toLowerCase();
+    if (v === 'auto') return headerHeight();
+    var n = parseFloat(v);
+    return isNaN(n) ? null : n;
+  }
+
+  // Offset: d2-scroll-offset on the link → on the target → `offset` option.
+  function resolveOffset(el, link) {
+    var o = parseOffset(link && attr(link, 'd2-scroll-offset'));
+    if (o === null) o = parseOffset(el && attr(el, 'd2-scroll-offset'));
+    if (o === null) o = parseOffset(_options.offset);
+    return o === null ? 0 : o;
+  }
+
   // Y to scroll to. 'start': element top sits `offset` px below the viewport
-  // top (unchanged behaviour). 'center': element middle on the screen middle,
-  // unless that would put its top above `offset` (taller than the room left
-  // under a fixed header) — then 'start'.
-  function targetY(el, block) {
+  // top (unchanged behaviour). 'center': element middle in the middle of the
+  // area visible under the offset (the fixed header); an element that does not
+  // fit in that area gets 'start', so its top is never under the header.
+  function targetY(el, block, offset) {
     var rect = el.getBoundingClientRect();
     var top = rect.top + window.scrollY;
-    var offset = Number(_options.offset) || 0;
     if (block === 'center') {
-      var gap = (window.innerHeight - rect.height) / 2;
-      if (gap >= offset) return Math.max(0, top - gap);
+      var room = window.innerHeight - offset;
+      if (rect.height < room) return Math.max(0, top - offset - (room - rect.height) / 2);
     }
     return top - offset;
   }
 
-  function scrollToTarget(target, link, opts) {
-    var el;
-    if (typeof target === 'string') {
-      if (target.charAt(0) !== '#') target = '#' + target;
-      el = document.querySelector(target);
-    } else {
-      el = target;
+  function resolveTarget(target) {
+    if (typeof target !== 'string') return target || null;
+    if (target.charAt(0) !== '#') target = '#' + target;
+    try {
+      return document.querySelector(target);
+    } catch (err) {
+      return null; // invalid selector
     }
+  }
 
+  function scrollToTarget(target, link, opts) {
+    var el = resolveTarget(target);
     if (!el) {
       _log('target not found: ' + target);
       return;
     }
+    scrollToEl(el, target, link, opts);
+  }
 
+  function scrollToEl(el, target, link, opts) {
     var block = normBlock(opts && opts.block)
       || normBlock(link && attr(link, 'd2-scroll-block'))
       || normBlock(attr(el, 'd2-scroll-block'))
       || normBlock(_options.block)
       || 'start';
 
-    var top = targetY(el, block);
+    var top = targetY(el, block, resolveOffset(el, link));
     if (block === 'center' && reducedMotion()) {
       window.scrollTo(0, top);
     } else {
@@ -269,6 +352,9 @@
   // ---------------------------------------------------------------------------
   window.digi2.scroll = {
     init: function (options) {
+      // Safe to call again (or after the auto-init): options are replaced,
+      // links re-scanned, listeners stay attached once.
+      _initialized = true;
       _options = Object.assign({}, DEFAULTS, options || {});
       _log('init', _options);
       scanLinks();
@@ -292,4 +378,22 @@
       _log('refreshed');
     },
   };
+
+  // ---------------------------------------------------------------------------
+  // Auto-init: the loader only loads this file. With [d2-scroll] or
+  // [d2-scroll-top] on the page the module starts itself with DEFAULTS —
+  // unless the page already called digi2.scroll.init(options) itself.
+  // ---------------------------------------------------------------------------
+  function autoInit() {
+    if (_initialized) return;
+    if (!document.querySelector(DEFAULTS.selector) && !document.querySelector(DEFAULTS.scrollTopSelector)) return;
+    _log('auto-init');
+    window.digi2.scroll.init();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', autoInit);
+  } else {
+    autoInit();
+  }
 })();
