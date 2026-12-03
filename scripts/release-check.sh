@@ -4,7 +4,9 @@
 #   npm run release:check                 # gate only
 #   npm run release:check -- v1.9.3       # + version checks (CHANGELOG entry, tag free, branch)
 #
-# Steps: build → dist/ committed → node tests → browser gate (Playwright,
+# Steps: build → dist/ committed → node tests → browser gate (Playwright, any
+# installed Chromium — tests/browser/browser.js; pixels strict only with
+# D2_GATE_PIXELS=strict — tests/browser/visual.js;
 # Chromium headless, sandbox/gate-*.html on 127.0.0.1, dist/ files only).
 #
 # On green, with a version argument and a clean tree, it appends

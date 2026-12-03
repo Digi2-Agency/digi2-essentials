@@ -4,6 +4,7 @@
 // aborted and fails the test, and the browser cannot resolve any other host
 // (playwright.config.js) — no client form is ever reached.
 const { test, expect } = require('@playwright/test');
+const { look } = require('./visual.js');
 
 const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
 
@@ -53,6 +54,46 @@ async function pushed(page, event) {
   return (await events(page)).find((e) => e.event === event);
 }
 
+// What the screenshots guarded, asserted on any machine (visual.js: pixels
+// are strict only with D2_GATE_PIXELS=strict).
+async function box(locator) {
+  const b = await locator.boundingBox();
+  expect(b, 'element has a layout box').not.toBeNull();
+  return b;
+}
+
+function within(inner, outer, slack) {
+  const d = slack || 0;
+  return inner.x >= outer.x - d && inner.y >= outer.y - d
+    && inner.x + inner.width <= outer.x + outer.width + d
+    && inner.y + inner.height <= outer.y + outer.height + d;
+}
+
+// Every visible error text: non-empty, inside the form card, not covering
+// another field's error, and its field carries the error class.
+async function errorsShown(page, fields) {
+  const card = await box(page.locator('.w-form'));
+  const shown = [];
+  for (const name of fields) {
+    const input = page.locator('#sandbox-form [name=' + name + ']');
+    await expect(input).toHaveClass(/\bd2-error\b/);
+    const text = page.locator('#sandbox-form label:has([name=' + name + ']) [d2-form-error-text]');
+    await expect(text).toBeVisible();
+    await expect(text).not.toHaveText('');
+    const b = await box(text);
+    expect(within(b, card, 1), name + ' error text inside the form card').toBe(true);
+    shown.push(b);
+  }
+  for (let i = 1; i < shown.length; i++) {
+    expect(shown[i].y, 'error texts do not overlap').toBeGreaterThanOrEqual(shown[i - 1].y + shown[i - 1].height - 1);
+  }
+}
+
+async function noErrorsShown(page) {
+  await expect(page.locator('#sandbox-form .d2-error')).toHaveCount(0);
+  await expect(page.locator('#sandbox-form [d2-form-error-text]:visible')).toHaveCount(0);
+}
+
 // Own timeout: a module that throws on load never appears, and the gate
 // should say so without waiting out the whole test timeout.
 async function ready(page, mod) {
@@ -78,7 +119,9 @@ test.describe('forms + datalayer', () => {
     expect(ev).not.toContain('form_submit');
     expect(ev).not.toContain('generate_lead');
 
-    await expect(page.locator('.w-form')).toHaveScreenshot('forms-invalid.png');
+    await errorsShown(page, ['NAME', 'EMAIL']);
+    await expect(page.locator('#wyslij')).toBeVisible();
+    await look(page.locator('.w-form'), 'forms-invalid.png');
   });
 
   test('valid submit: hidden fields, form_submit → generate_lead → success', async ({ page }) => {
@@ -92,7 +135,8 @@ test.describe('forms + datalayer', () => {
     await expect(form.locator('input[name=UTM_MEDIUM]')).toHaveValue('sandbox');
     await expect(form.locator('input[name=PAGE_URL]')).toHaveValue(/\/sandbox\/gate-forms\.html/);
 
-    await expect(page.locator('.w-form')).toHaveScreenshot('forms-filled.png');
+    await noErrorsShown(page);
+    await look(page.locator('.w-form'), 'forms-filled.png');
 
     await page.click('#wyslij');
     await expect(page.locator('.w-form-done')).toBeVisible();
@@ -112,7 +156,9 @@ test.describe('forms + datalayer', () => {
     expect(raw).not.toContain('jan@example.test');
     expect(raw).not.toContain('Jan Testowy');
 
-    await expect(page.locator('.w-form')).toHaveScreenshot('forms-done.png');
+    await expect(page.locator('#sandbox-form')).toBeHidden();
+    await expect(page.locator('.w-form-done')).not.toHaveText('');
+    await look(page.locator('.w-form'), 'forms-done.png');
   });
 });
 
@@ -186,12 +232,25 @@ test.describe('popups + datalayer', () => {
 
     expect(await pushed(page, 'view_promotion'))
       .toMatchObject({ promotion_id: 'promo', promotion_name: 'promo', creative_slot: 'popup' });
-    await expect(page).toHaveScreenshot('popup-open.png');
+    // Overlay covers the whole viewport, the dialog sits centred inside it,
+    // the page behind does not scroll.
+    const vp = page.viewportSize();
+    const overlay = await box(popup);
+    expect(overlay).toMatchObject({ x: 0, y: 0, width: vp.width, height: vp.height });
+    const dialog = await box(popup.locator('.popup__box'));
+    expect(within(dialog, overlay, 0), 'dialog inside the viewport').toBe(true);
+    expect(Math.abs(dialog.x + dialog.width / 2 - vp.width / 2), 'dialog centred horizontally').toBeLessThanOrEqual(1);
+    expect(Math.abs(dialog.y + dialog.height / 2 - vp.height / 2), 'dialog centred vertically').toBeLessThanOrEqual(1);
+    await expect(popup.locator('.popup-close')).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
+    await look(page, 'popup-open.png');
 
     await page.click('.popup-close');
     await expect(popup).toBeHidden();
     expect(await pushed(page, 'close_promotion')).toMatchObject({ promotion_id: 'promo' });
-    await expect(page).toHaveScreenshot('popup-closed.png');
+    expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden');
+    await expect(page.locator('#otworz')).toBeVisible();
+    await look(page, 'popup-closed.png');
   });
 
   test('Esc closes the popup', async ({ page }) => {
