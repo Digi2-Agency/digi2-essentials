@@ -37,6 +37,8 @@ function createEl(tag, attrs, layout) {
 function matches(node, sel) {
   if (sel.indexOf(',') !== -1) return sel.split(',').some((part) => matches(node, part.trim()));
   if (sel.charAt(0) === '#') return node.attributes.id === sel.slice(1);
+  if (sel.charAt(0) === '.') return String(node.attributes.class || '').split(/\s+/).includes(sel.slice(1));
+  if (sel === 'a[href]') return node.tagName === 'A' && node.hasAttribute('href');
   const m = /^\[([^\]=]+)\]$/.exec(sel);
   return !!(m && node.hasAttribute(m[1]));
 }
@@ -55,7 +57,7 @@ function setup(opts) {
     scrollTo(x, y) { calls.push(y); },
     _listeners: {},
     addEventListener(type, fn) { (win._listeners[type] = win._listeners[type] || []).push(fn); },
-    location: { hash: opts.hash || '' },
+    location: { hash: opts.hash || '', host: 'example.com', pathname: '/page' },
     history: { pushState(state, title, url) { pushed.push(url); win.location.hash = url; } },
     matchMedia: (q) => ({ matches: !!opts.reduced && q.indexOf('prefers-reduced-motion') !== -1 }),
   };
@@ -70,9 +72,16 @@ function setup(opts) {
     },
     querySelectorAll(sel) { return els.filter((e) => matches(e, sel)); },
     querySelector(sel) { return els.find((e) => matches(e, sel)) || null; },
+    getElementById(id) { return els.find((e) => e.attributes.id === id) || null; },
   };
   function add(attrs, layout, tag) {
     const el = createEl(tag || 'div', attrs, layout);
+    if (el.tagName === 'A') {
+      // HTMLAnchorElement's resolved URL parts, against https://example.com/page
+      const u = () => new URL(el.attributes.href || '', 'https://example.com/page');
+      Object.defineProperty(el, 'host', { get: () => u().host });
+      Object.defineProperty(el, 'pathname', { get: () => u().pathname });
+    }
     el.getBoundingClientRect = () => ({ top: el._top - win.scrollY, height: el._height });
     els.push(el);
     return el;
@@ -84,7 +93,8 @@ function setup(opts) {
     jq.click.slice().forEach((h) => {
       const cur = h.selector ? e.target.closest(h.selector) : doc;
       if (!cur) return;
-      h.handler.call(cur, { target: e.target, currentTarget: cur, preventDefault() { e.preventDefault(); }, stopPropagation() {} });
+      h.handler.call(cur, { target: e.target, currentTarget: cur, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey,
+        altKey: e.altKey, button: e.button, preventDefault() { e.preventDefault(); }, stopPropagation() {} });
     });
   }
   function $(node) {
@@ -454,4 +464,108 @@ test('offset auto: a fixed <nav class="nav_new"> found via elementFromPoint', ()
   t.scroll.init();
   t.click(link);
   assert.equal(t.lastY(), 1900);
+});
+
+// --- Whole-page mode: d2-scroll-anchors ---------------------------------------
+
+function anchorsPage(flagAttrs, extra) {
+  let flag;
+  const t = setup(Object.assign({ innerHeight: 800, webflowFirst: true, before(add) {
+    flag = add(Object.assign({}, flagAttrs), null, 'body');
+    add({ id: 'map' }, { top: 2000, height: 300 });
+    add({ id: 'formularz' }, { top: 4000, height: 300 });
+  } }, extra || {}));
+  t.flag = flag;
+  return t;
+}
+
+test('anchors: flag alone starts the module; <a href="#map"> is ours, centred', () => {
+  const t = anchorsPage({ 'd2-scroll-anchors': 'center' });
+  const link = t.add({ href: '#map' }, null, 'a');
+  const seen = { link: 0, doc: 0 };
+  link.addEventListener('click', () => { seen.link++; });
+  t.doc.addEventListener('click', () => { seen.doc++; }, false);
+  const e = t.click(link);
+  assert.equal(t.webflow.runs, 0);
+  assert.equal(e.stopped, false);
+  assert.deepEqual(seen, { link: 1, doc: 1 });
+  assert.equal(t.lastY(), 2000 - 80 - (720 - 300) / 2);
+  assert.deepEqual(t.pushed, ['#map']);
+});
+
+test('anchors: same-page path link is ours, another page is not', () => {
+  const t = anchorsPage({ 'd2-scroll-anchors': '' });
+  const same = t.add({ href: '/page#map' }, null, 'a');
+  const other = t.add({ href: '/inna#map' }, null, 'a');
+  t.click(same);
+  assert.equal(t.webflow.runs, 0);
+  assert.equal(t.lastY(), 1920);
+  t.calls.length = 0;
+  t.click(other);
+  assert.ok(!t.calls.some((y) => y !== -1), 'another page: not ours');
+});
+
+test('anchors: page offset from the flag, link/target attributes still win', () => {
+  const t = anchorsPage({ 'd2-scroll-anchors': 'center', 'd2-scroll-offset': '100' });
+  t.add({ id: 'opinie', 'd2-scroll-block': 'start' }, { top: 6000, height: 300 });
+  const a = t.add({ href: '#map' }, null, 'a');
+  const b = t.add({ href: '#opinie' }, null, 'a');
+  const c = t.add({ href: '#map', 'd2-scroll-offset': '60' }, null, 'a');
+  t.click(a);
+  assert.equal(t.lastY(), 2000 - 100 - (700 - 300) / 2);
+  t.click(b);
+  assert.equal(t.lastY(), 5900);
+  t.click(c);
+  assert.equal(t.lastY(), 2000 - 60 - (740 - 300) / 2);
+});
+
+test('anchors: skipped links are left to Webflow / the browser', () => {
+  const t = anchorsPage({ 'd2-scroll-anchors': 'center' });
+  const skipped = [
+    t.add({ href: '#' }, null, 'a'),                                   // empty link
+    t.add({ id: 'q-next', href: '#formularz', 'd2-scroll-ignore': '' }, null, 'a'),
+    t.add({ href: '#map', 'data-cal-link': 'mapeciaki/30min' }, null, 'a'),
+    t.add({ href: '#map', class: 'w-tab-link' }, null, 'a'),
+    t.add({ href: '#map', 'data-w-tab': 'Tab 1' }, null, 'a'),
+    t.add({ href: '#map', target: '_blank' }, null, 'a'),
+    t.add({ href: '#nie-ma' }, null, 'a'),                             // no target
+  ];
+  skipped.forEach((link) => {
+    t.calls.length = 0;
+    const e = t.click(link);
+    const ours = t.calls.some((y) => y !== -1);
+    assert.equal(ours, false, 'ours ran for ' + JSON.stringify(link.attributes));
+    assert.equal(e.stopped, false);
+  });
+  // #q-next (d2-scroll-ignore) keeps Webflow's own scroll
+  assert.ok(t.webflow.runs >= 1);
+});
+
+test('anchors: ctrl/cmd/middle click is not taken', () => {
+  const t = anchorsPage({ 'd2-scroll-anchors': '' });
+  const link = t.add({ href: '#map' }, null, 'a');
+  const e = { target: link, metaKey: true, defaultPrevented: false, stopped: false,
+    preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } };
+  t.listeners.bubble.click.forEach((fn) => fn(e));
+  assert.equal(e.defaultPrevented, true, 'Webflow (stand-in) prevents it, not us');
+  assert.ok(!t.calls.some((y) => y !== -1));
+});
+
+test('anchors: flag on the loader <script> works too; no flag = plain anchors untouched', () => {
+  const t = setup({ webflowFirst: true, before(add) {
+    add({ 'd2-scroll-anchors': '', src: 'digi2-loader.min.js' }, null, 'script');
+    add({ id: 'map' }, { top: 2000, height: 300 });
+  } });
+  const link = t.add({ href: '#map' }, null, 'a');
+  t.click(link);
+  assert.equal(t.webflow.runs, 0);
+  assert.equal(t.lastY(), 1920);
+
+  const u = setup({ webflowFirst: true });
+  u.add({ id: 'map' }, { top: 2000, height: 300 });
+  u.add({ 'd2-scroll': '#map' }, null, 'button');
+  u.scroll.init();
+  const plain = u.add({ href: '#map' }, null, 'a');
+  u.click(plain);
+  assert.equal(u.webflow.runs, 1);
 });

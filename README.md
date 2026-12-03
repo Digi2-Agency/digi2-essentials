@@ -3819,6 +3819,40 @@ whose `href` contains `#` the hash is pushed like Webflow does
 `updateHash: false` turns it off). When the target is not found the click is
 left alone (no `preventDefault`), so the `href` / Webflow still work.
 
+### Whole page — `d2-scroll-anchors` (v1.12.0)
+
+```html
+<body d2-scroll-anchors="center" d2-scroll-offset="auto">
+<!-- or on the loader tag / a <digi2-module>, next to d2-scroll -->
+<a href="#form" d2-scroll-ignore>Next step</a>   <!-- left alone -->
+```
+
+With the flag anywhere in the document (`document.querySelector('[d2-scroll-anchors]')`,
+so `<body>`, the loader `<script>` or a `<digi2-module>`), every click on an
+`<a>` whose `href` has `#id` is handled like a `d2-scroll` link when:
+
+- the id is not empty (`href="#"` is skipped) and `document.getElementById(id)`
+  exists (the id is URI-decoded first);
+- the link points at this page: `href="#id"`, or a URL whose resolved
+  `host` + `pathname` equal the current ones (trailing `/` ignored);
+- it is a plain left click (no Ctrl/Cmd/Shift/Alt, `button` 0) and `target` is
+  empty, `_self`, `_top` or `_parent`;
+- neither the link nor an ancestor matches `[d2-scroll-ignore]`,
+  `[data-cal-link]`, `.w-tab-link`, `[data-w-tab]` or `[d2-scroll-top]`.
+
+Anything else is not ours: no `preventDefault`, and the Webflow wrapper hands
+it to Webflow's original handler, so ignored anchors keep Webflow's scroll.
+
+Page defaults: the flag's value is the default `block`, `d2-scroll-offset` on
+the flag element the default offset. Full precedence — block: `to()` option →
+link → target → flag value → `block` option; offset: link → target → flag's
+`d2-scroll-offset` → `offset` option. The defaults apply to `d2-scroll` links
+and `to()` too.
+
+The loader maps any `d2-scroll-*` attribute on its tag or a declaration to the
+`scroll` module. Loaders before v1.12.0 would request `scroll-anchors.min.js`
+instead (404), so until the release the flag belongs on `<body>`.
+
 ### Centering — `d2-scroll-block`
 
 | Where | Value | Effect |

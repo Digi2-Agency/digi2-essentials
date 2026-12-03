@@ -146,6 +146,13 @@ test('d2-booking and its d2-booking-* options load one module, the key is kept r
   assert.equal(env.window.digi2._bookingKey, key, 'the key is read with getAttribute, not digi2.attr');
 });
 
+test('d2-scroll-anchors / d2-scroll-offset on the loader tag load the scroll module once', () => {
+  // MUTACJA: drop the scroll- prefix rule and the page asks for
+  // modules/scroll-anchors.min.js and scroll-offset.min.js, which do not exist.
+  const env = loadLoader({ scriptAttrs: { 'd2-scroll-anchors': 'center', 'd2-scroll-offset': 'auto' } });
+  assert.deepEqual(env.injected, ['https://cdn.test/dist/modules/scroll.min.js']);
+});
+
 // A module that throws while it loads never replaces its proxy. The proxy used
 // to replay the call on whatever sat on digi2.<ns> after loading — itself — and
 // every replay resolved at once, so the page spun in microtasks forever: the

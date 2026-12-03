@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu, auto-start, współpraca z Webflow; dotyczy stron z `d2-scroll`
+## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu, auto-start, współpraca z Webflow, flaga `d2-scroll-anchors`; dotyczy stron z `d2-scroll` (moduł) i każdej strony z loaderem (jedna reguła: `d2-scroll-*` → moduł `scroll`)
 
 Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
 przewija do sekcji, sekcja ma stanąć pośrodku ekranu). Poprawki po pomiarach
@@ -40,6 +40,24 @@ sesji webflow na stagingu Mapeciaków.
   niczego nie podmienia. Hash trafia do adresu tak jak u Webflow
   (`history.pushState`), chyba że `updateHash: false`. `href` zostaje, więc
   link działa bez JS.
+- **Jedna flaga na całą stronę: `d2-scroll-anchors`** (decyzja Filipa
+  2026-12-03, mapeciaki.pl: ~40 przycisków `href="#sekcja"`, w tym instancje
+  komponentów, którym nie da się dać atrybutu pojedynczo). Na `<body>` (albo na
+  tagu loadera, albo na `<digi2-module>`): moduł przejmuje każdy link
+  `<a href="#id">` i `<a href="/ta-strona#id">`, którego cel istnieje.
+  Wartość flagi to domyślne `block` (`center` albo `start`), a
+  `d2-scroll-offset` na tym samym elemencie to domyślny offset strony.
+  `d2-scroll-block` / `d2-scroll-offset` na linku albo celu dalej wygrywają.
+  Pomijane (zostają Webflow albo przeglądarce): `href="#"`, linki do innej
+  strony, brak celu, `target="_blank"`, klik z Ctrl/Cmd/Shift/Alt albo środkowym
+  przyciskiem, `[data-cal-link]`, zakładki Webflow (`.w-tab-link`,
+  `[data-w-tab]`) i nowy atrybut **`d2-scroll-ignore`** (na linku albo
+  rodzicu). Kliknięcie nie jest zatrzymywane, tak jak przy `d2-scroll`.
+- **Loader:** każdy atrybut `d2-scroll-*` na tagu loadera albo na
+  `<digi2-module>` ładuje moduł `scroll`. Dotąd `d2-scroll-anchors` na tagu
+  oznaczałby moduł `scroll-anchors`, którego nie ma. **Do czasu wydania tej
+  wersji** flagę stawiaj na `<body>`, nie na tagu loadera, bo loader z 1.11.4
+  zażądałby `scroll-anchors.min.js` (404).
 - **Brak celu = klik zostaje bez zmian.** Gdy element z `d2-scroll` nie
   istnieje, moduł nie blokuje kliknięcia: działa zwykły `href` (dotąd klik
   ginął).

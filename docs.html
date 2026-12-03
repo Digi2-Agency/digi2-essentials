@@ -2626,6 +2626,28 @@ digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// cur
       <tr><td><code>100</code></td><td>px kept free above the target (link wins over target, target over the <code>offset</code> option)</td></tr>
       <tr><td><code>auto</code></td><td>Height of the fixed/sticky header: <code>[d2-scroll-header]</code>, <code>header</code> or <code>.w-nav</code>; else the fixed/sticky element at the top edge of the screen</td></tr>
     </table>
+    <h3 id="scroll-anchors">Whole page — <code>d2-scroll-anchors</code></h3>
+    <pre><code>&lt;body <span class="prop">d2-scroll-anchors</span>=<span class="string">"center"</span> <span class="prop">d2-scroll-offset</span>=<span class="string">"auto"</span>&gt;
+<span class="comment">&lt;!-- every same-page anchor link now scrolls with d2-scroll --&gt;</span>
+&lt;a href=<span class="string">"#form"</span> <span class="prop">d2-scroll-ignore</span>&gt;Next step&lt;/a&gt;  <span class="comment">&lt;!-- left alone --&gt;</span></code></pre>
+    <div class="wf-map">
+      <div class="wf-el">
+        <span class="wf-elname">Body <span class="muted">(page settings or the Body element)</span></span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-anchors</span>
+        <span class="chip chip--attr"><span class="k">Value</span> center</span>
+      </div>
+      <div class="wf-el">
+        <span class="wf-elname">Link to leave alone</span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-ignore</span>
+      </div>
+    </div>
+    <table>
+      <tr><th>Link</th><th>Taken?</th></tr>
+      <tr><td><code>href=&quot;#id&quot;</code>, <code>href=&quot;/this-page#id&quot;</code>, target exists</td><td>Yes</td></tr>
+      <tr><td><code>href=&quot;#&quot;</code>, another page, missing target, <code>target=&quot;_blank&quot;</code>, Ctrl/Cmd/middle click</td><td>No</td></tr>
+      <tr><td><code>d2-scroll-ignore</code> (link or parent), <code>data-cal-link</code>, Webflow tabs</td><td>No — Webflow / the browser handle it</td></tr>
+    </table>
+    <p class="muted">The flag's value is the page's default <code>block</code>, <code>d2-scroll-offset</code> on the same element the default offset; attributes on a link or target still win. Until v1.12.0 is released put the flag on <code>&lt;body&gt;</code>, not on the loader tag (older loaders would look for a <code>scroll-anchors</code> module).</p>
     <h3 id="scroll-webflow">Starts by itself, works with Webflow's anchor scroll</h3>
     <table>
       <tr><th>Behaviour</th><th>Details</th></tr>

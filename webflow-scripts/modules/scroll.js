@@ -21,7 +21,17 @@
  *   the fixed/sticky header: [d2-scroll-header], header or .w-nav, else the
  *   fixed/sticky element covering the top edge of the screen).
  *
- * Starts by itself when the page has [d2-scroll] or [d2-scroll-top] (DOM ready).
+ * Whole-page mode — one flag, every same-page anchor link is handled:
+ *   <body d2-scroll-anchors="center" d2-scroll-offset="auto">
+ *   (or the same attributes on the loader <script> / a <digi2-module>).
+ *   Takes <a href="#id"> and <a href="/this-page#id"> when the target exists.
+ *   Skips href="#", d2-scroll-ignore, data-cal-link, Webflow tabs
+ *   (.w-tab-link, [data-w-tab]), target="_blank", modifier/middle clicks.
+ *   The flag's value / its d2-scroll-offset are the page defaults for block
+ *   and offset; d2-scroll-block / d2-scroll-offset on a link or target win.
+ *
+ * Starts by itself when the page has [d2-scroll], [d2-scroll-top] or
+ * [d2-scroll-anchors] (DOM ready).
  * Call digi2.scroll.init(options) for other options — before or after that is fine.
  *
  * On Webflow: Webflow's own anchor scroll (jQuery "click.wf-scroll" on document)
@@ -155,9 +165,9 @@
 
   // The d2-scroll link this click belongs to, with a target that exists —
   // or null (then neither we nor the Webflow wrapper touch the click).
-  function ownedClick(node) {
+  function ownedClick(node, e) {
     var link = node && node.closest ? node.closest(_options.selector) : null;
-    if (!link) return null;
+    if (!link) return anchorClick(node, e);
     var target = attr(link, 'd2-scroll');
     if (!target) return null;
     var el = resolveTarget(target);
@@ -165,8 +175,58 @@
     return { link: link, target: target, el: el };
   }
 
+  // ---------------------------------------------------------------------------
+  // Whole-page mode: [d2-scroll-anchors] anywhere (body, loader script,
+  // <digi2-module>) — every same-page anchor link is ours.
+  // ---------------------------------------------------------------------------
+  var ANCHOR_SKIP = '[d2-scroll-ignore], [data-d2-scroll-ignore], [data-cal-link], .w-tab-link, [data-w-tab]';
+
+  function pageFlag() {
+    return document.querySelector('[d2-scroll-anchors], [data-d2-scroll-anchors]');
+  }
+
+  function samePage(link) {
+    var loc = window.location;
+    // Resolved by the browser: <a href="/path#id"> on /path counts, /other#id not.
+    if (link.host == null || link.pathname == null) return true;
+    var path = function (p) { return String(p || '/').replace(/\/+$/, '') || '/'; };
+    return link.host === loc.host && path(link.pathname) === path(loc.pathname);
+  }
+
+  function anchorClick(node, e) {
+    if (!pageFlag()) return null;
+    var link = node && node.closest ? node.closest('a[href]') : null;
+    if (!link) return null;
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.button && e.button !== 0))) return null;
+    if (link.closest(ANCHOR_SKIP) || link.closest(_options.scrollTopSelector)) return null;
+    var tgt = (link.getAttribute('target') || '').toLowerCase();
+    if (tgt && tgt !== '_self' && tgt !== '_top' && tgt !== '_parent') return null;
+    var href = link.getAttribute('href') || '';
+    var at = href.indexOf('#');
+    if (at === -1) return null;
+    var id = href.slice(at + 1);
+    if (!id) return null;                               // href="#" — empty link
+    if (at > 0 && !samePage(link)) return null;         // another page: let it navigate
+    try { id = decodeURIComponent(id); } catch (err) { /* keep raw */ }
+    var el = document.getElementById(id);
+    if (!el) return null;
+    return { link: link, target: '#' + id, el: el, anchor: true };
+  }
+
+  // Page defaults from the flag element: its value = block, its
+  // d2-scroll-offset = offset. null when not set.
+  function pageBlock() {
+    var f = pageFlag();
+    return f ? normBlock(attr(f, 'd2-scroll-anchors') || attr(f, 'data-d2-scroll-anchors')) : null;
+  }
+
+  function pageOffset() {
+    var f = pageFlag();
+    return f ? parseOffset(attr(f, 'd2-scroll-offset') || attr(f, 'data-d2-scroll-offset')) : null;
+  }
+
   function onLinkClick(e) {
-    var hit = ownedClick(e.target);
+    var hit = ownedClick(e.target, e);
     if (!hit) {
       // Leave the click alone: the href (or Webflow) still works.
       var link = e.target && e.target.closest ? e.target.closest(_options.selector) : null;
@@ -209,7 +269,7 @@
     $(document).off('click.wf-scroll');
     found.forEach(function (f) {
       var wrapped = function (e) {
-        if (ownedClick(e && e.target)) return undefined;
+        if (ownedClick(e && e.target, e)) return undefined;
         return f.orig.apply(this, arguments);
       };
       wrapped.__d2Orig = f.orig;
@@ -350,10 +410,12 @@
     return isNaN(n) ? null : n;
   }
 
-  // Offset: d2-scroll-offset on the link → on the target → `offset` option.
+  // Offset: d2-scroll-offset on the link → on the target → on the page flag
+  // ([d2-scroll-anchors]) → `offset` option.
   function resolveOffset(el, link) {
     var o = parseOffset(link && attr(link, 'd2-scroll-offset'));
     if (o === null) o = parseOffset(el && attr(el, 'd2-scroll-offset'));
+    if (o === null) o = pageOffset();
     if (o === null) o = parseOffset(_options.offset);
     return o === null ? 0 : o;
   }
@@ -395,6 +457,7 @@
     var block = normBlock(opts && opts.block)
       || normBlock(link && attr(link, 'd2-scroll-block'))
       || normBlock(attr(el, 'd2-scroll-block'))
+      || pageBlock()
       || normBlock(_options.block)
       || 'start';
 
@@ -451,7 +514,8 @@
   // ---------------------------------------------------------------------------
   function autoInit() {
     if (_initialized) return;
-    if (!document.querySelector(DEFAULTS.selector) && !document.querySelector(DEFAULTS.scrollTopSelector)) return;
+    if (!document.querySelector(DEFAULTS.selector) && !document.querySelector(DEFAULTS.scrollTopSelector)
+      && !pageFlag()) return;
     _log('auto-init');
     window.digi2.scroll.init();
   }
