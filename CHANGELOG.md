@@ -30,16 +30,16 @@ sesji webflow na stagingu Mapeciaków.
   `digi2.scroll.init({...})` dalej działa, przed i po auto-starcie, bez
   podwójnych nasłuchów. `digi2.scroll.to()` działa też przed `init()`.
 - **Jeden klik = jedno przewinięcie na Webflow.** Webflow ma własne przewijanie
-  do kotwic (`a[href*="#"]`), które dotąd biegło równolegle i wygrywało (sekcja
-  lądowała u góry). Klik w `<a href="#…" d2-scroll>` moduł przejmuje teraz w
-  fazie capture i nie puszcza go dalej. Hash trafia do adresu tak jak u Webflow
+  do kotwic (`a[href*="#"]`, jQuery `click.wf-scroll` na `document`), które
+  dotąd biegło równolegle i wygrywało (sekcja lądowała u góry). Moduł podmienia
+  teraz ten handler Webflow na nakładkę, która pomija kliknięcia w linki z
+  `d2-scroll` (z istniejącym celem), a każdą inną kotwicę oddaje oryginałowi.
+  Robi to przy starcie, w kolejce `Webflow.push` i po `window load` (webflow.js
+  bywa ładowany po nas). **Samo kliknięcie nie jest zatrzymywane:** dostają je
+  nasłuchy na linku, na `document`, wyzwalacze kliknięć GTM. Bez jQuery moduł
+  niczego nie podmienia. Hash trafia do adresu tak jak u Webflow
   (`history.pushState`), chyba że `updateHash: false`. `href` zostaje, więc
-  link działa bez JS. Inne elementy z `d2-scroll` (button, div) nie są
-  zatrzymywane.
-  **Skutek uboczny:** dla takich linków nasłuchy kliknięć na `document`/`window`
-  w fazie bubble nie dostaną kliknięcia (dotyczy np. własnych skryptów i
-  wyzwalaczy kliknięć GTM, jeśli słuchają w tej fazie). Sprawdź pomiar kliknięć
-  tych przycisków po podbiciu wersji.
+  link działa bez JS.
 - **Brak celu = klik zostaje bez zmian.** Gdy element z `d2-scroll` nie
   istnieje, moduł nie blokuje kliknięcia: działa zwykły `href` (dotąd klik
   ginął).
@@ -50,8 +50,9 @@ sesji webflow na stagingu Mapeciaków.
   Działa składnia responsywna, np. `center;start@767`.
 - **Nowy atrybut `d2-scroll-offset`** na linku albo celu: liczba px (np. `100`)
   albo `auto` = wysokość stałego/przyklejonego headera (`[d2-scroll-header]`,
-  `header` albo `.w-nav` z `position: fixed|sticky`). Opcja `offset` przyjmuje
-  też `'auto'`. Bez atrybutu: jak dotąd 80 px.
+  `header` albo `.w-nav` z `position: fixed|sticky`, a gdy takiego nie ma —
+  element fixed/sticky przy górnej krawędzi ekranu, np. `<nav class="nav_new">`).
+  Opcja `offset` przyjmuje też `'auto'`. Bez atrybutu: jak dotąd 80 px.
 - **JS:** `init({ block: 'center', offset: 'auto' })`,
   `digi2.scroll.to('#sekcja', { block: 'center' })`.
 - **`prefers-reduced-motion`:** przewinięcie `center` jest skokiem bez animacji.

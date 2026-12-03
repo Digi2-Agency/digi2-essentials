@@ -3798,19 +3798,26 @@ digi2.scroll.refresh()
 own `init(options)` before or after that replaces the options and re-scans; the
 click listeners are attached once. `to()` works before any `init()` (defaults).
 
-**Webflow anchor scroll.** webflow.js delegates `click.wf-scroll` on `document`
-(jQuery, bubble phase) for `a[href*="#"]`: it `preventDefault`s, pushes the hash
-and, a tick later, animates to the section top — so it ran alongside ours and
-won. It does not check `defaultPrevented`, so the only way to keep it out is to
-stop the event before it bubbles to `document`. The module listens on
-`document` in the **capture** phase and, for an `<a>` whose `href` contains `#`,
-calls `stopPropagation()`. The hash is pushed like Webflow does
+**Webflow anchor scroll.** webflow.js binds
+`jQuery(document).on('click.wf-scroll', 'a[href*="#"]…', handler)`: it
+`preventDefault`s, pushes the hash and, a tick later, animates to the section
+top — so it ran alongside ours and won. It does not check `defaultPrevented`.
+Stopping the event (an earlier build did `stopPropagation()` in capture) broke
+listeners on the link itself and GTM `gtm.linkClick`, so instead the module
+**wraps Webflow's handler**: it reads the `wf-scroll` handlers from
+`jQuery._data(document, 'events').click`, `off('click.wf-scroll')`s them and
+binds wrappers in the same namespace and with the same selector. A wrapper
+returns early for a click on a `d2-scroll` link whose target exists, and calls
+the original for every other anchor. It runs on `init`, from `Webflow.push`
+and on `window` `load` (webflow.js may bind after us); already wrapped handlers
+(`__d2Orig`) are not wrapped twice. No jQuery → nothing is wrapped.
+
+Our own click listener is a normal bubble-phase listener on `document` and only
+`preventDefault`s clicks it handles; the event is never stopped. For an `<a>`
+whose `href` contains `#` the hash is pushed like Webflow does
 (`history.pushState({hash}, '', hash)`, skipped when already current;
-`updateHash: false` turns it off). Other elements with `d2-scroll` are not
-stopped. Trade-off: bubble-phase click listeners on `document`/`window` (own
-scripts, GTM click triggers listening there) do not see clicks on those links.
-When the target is not found the click is left alone (no `preventDefault`), so
-the `href` / Webflow still work.
+`updateHash: false` turns it off). When the target is not found the click is
+left alone (no `preventDefault`), so the `href` / Webflow still work.
 
 ### Centering — `d2-scroll-block`
 
@@ -3841,7 +3848,9 @@ With `prefers-reduced-motion: reduce` a `center` scroll jumps
 | `offset` option | number \| `'auto'` | Default (`80`) |
 
 `auto` = height of the first `[d2-scroll-header]`, `header` or `.w-nav` whose
-computed `position` is `fixed` or `sticky` (0 when none). Scroll-spy uses the
+computed `position` is `fixed` or `sticky`; when none, the fixed/sticky element
+(or ancestor) found by `document.elementFromPoint(innerWidth / 2, 1)` with its
+top at the viewport edge — e.g. `<nav class="nav_new">`; else 0. Scroll-spy uses the
 `offset` option (including `'auto'`).
 
 ---

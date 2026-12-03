@@ -18,14 +18,17 @@
  *   prefers-reduced-motion a 'center' scroll jumps, no animation.
  *
  *   Offset per link or target: d2-scroll-offset="100" (px) or "auto" (height of
- *   the fixed/sticky header: [d2-scroll-header], header or .w-nav).
+ *   the fixed/sticky header: [d2-scroll-header], header or .w-nav, else the
+ *   fixed/sticky element covering the top edge of the screen).
  *
  * Starts by itself when the page has [d2-scroll] or [d2-scroll-top] (DOM ready).
  * Call digi2.scroll.init(options) for other options — before or after that is fine.
  *
- * On Webflow: clicks on <a href="#…" d2-scroll> are taken in the capture phase
- * and kept away from Webflow's own anchor scroll (one click = one scroll);
- * the hash goes to the URL like Webflow does (`updateHash: false` to skip).
+ * On Webflow: Webflow's own anchor scroll (jQuery "click.wf-scroll" on document)
+ * is wrapped so it skips clicks on d2-scroll links — one click = one scroll.
+ * The click event itself is never stopped: listeners on the link, on document,
+ * GTM, all still get it. The hash goes to the URL like Webflow does
+ * (`updateHash: false` to skip).
  *
  * API:
  *   digi2.scroll.init(options)
@@ -136,9 +139,7 @@
     _log('scanned', { links: _links.length, sections: _sections.length, scrollTopBtn: !!_scrollTopBtn });
   }
 
-  // An <a> whose href has a hash: Webflow's own "click.wf-scroll" handler
-  // (jQuery, delegated on document, bubble phase) would scroll it too — to the
-  // section top, a tick later, so it wins over ours.
+  // An <a> whose href has a hash: Webflow would push it to the URL.
   function isHashLink(link) {
     if (!link || !link.tagName || link.tagName.toUpperCase() !== 'A') return false;
     var href = link.getAttribute('href') || '';
@@ -152,38 +153,86 @@
     } catch (err) { /* sandboxed iframe, file: — the scroll still happens */ }
   }
 
-  function onLinkClick(e) {
-    var link = e.target && e.target.closest ? e.target.closest(_options.selector) : null;
-    if (!link) return;
-
+  // The d2-scroll link this click belongs to, with a target that exists —
+  // or null (then neither we nor the Webflow wrapper touch the click).
+  function ownedClick(node) {
+    var link = node && node.closest ? node.closest(_options.selector) : null;
+    if (!link) return null;
     var target = attr(link, 'd2-scroll');
-    if (!target) return;
-
+    if (!target) return null;
     var el = resolveTarget(target);
-    if (!el) {
+    if (!el) return null;
+    return { link: link, target: target, el: el };
+  }
+
+  function onLinkClick(e) {
+    var hit = ownedClick(e.target);
+    if (!hit) {
       // Leave the click alone: the href (or Webflow) still works.
-      _log('target not found: ' + target);
+      var link = e.target && e.target.closest ? e.target.closest(_options.selector) : null;
+      if (link) _log('target not found: ' + attr(link, 'd2-scroll'));
       return;
     }
 
+    // No stopPropagation: listeners on the link, on document and GTM must
+    // still get the click. Webflow's scroll is skipped by tameWebflow().
     e.preventDefault();
-    if (isHashLink(link)) {
-      // Capture phase on document: stopping here keeps the click away from
-      // Webflow's bubble-phase handler, so one click = one scroll (ours).
-      e.stopPropagation();
-      if (_options.updateHash) {
-        pushHash(target.charAt(0) === '#' ? target : (el.id ? '#' + el.id : ''));
-      }
+    if (isHashLink(hit.link) && _options.updateHash) {
+      pushHash(hit.target.charAt(0) === '#' ? hit.target : (hit.el.id ? '#' + hit.el.id : ''));
     }
-    scrollToEl(el, target, link);
+    scrollToEl(hit.el, hit.target, hit.link);
+  }
+
+  // Webflow's anchor scroll: webflow.js binds jQuery(document).on(
+  // 'click.wf-scroll', 'a[href*="#"]…', handler). It ignores defaultPrevented
+  // and scrolls to the section top a tick later, so it would beat ours. Swap
+  // each handler in that namespace for a wrapper that skips clicks we own and
+  // calls the original for every other anchor. Without jQuery: nothing to do.
+  function tameWebflow() {
+    var $ = window.jQuery;
+    if (!$ || typeof $._data !== 'function') return 0;
+    var events = $._data(document, 'events');
+    var list = events && events.click;
+    if (!list || !list.length) return 0;
+
+    var found = [];
+    var fresh = 0;
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      if (!h || (' ' + (h.namespace || '').split('.').join(' ') + ' ').indexOf(' wf-scroll ') === -1) continue;
+      var wrappedAlready = !!(h.handler && h.handler.__d2Orig);
+      if (!wrappedAlready) fresh++;
+      found.push({ selector: h.selector, orig: wrappedAlready ? h.handler.__d2Orig : h.handler });
+    }
+    if (!fresh) return 0;
+
+    $(document).off('click.wf-scroll');
+    found.forEach(function (f) {
+      var wrapped = function (e) {
+        if (ownedClick(e && e.target)) return undefined;
+        return f.orig.apply(this, arguments);
+      };
+      wrapped.__d2Orig = f.orig;
+      if (f.selector) $(document).on('click.wf-scroll', f.selector, wrapped);
+      else $(document).on('click.wf-scroll', wrapped);
+    });
+    _log('webflow anchor scroll wrapped', { handlers: found.length });
+    return found.length;
   }
 
   function attachListeners() {
     if (_listening) return;
     _listening = true;
 
-    // Click handlers on scroll links — capture phase, ahead of Webflow
-    document.addEventListener('click', onLinkClick, true);
+    // Click handlers on scroll links — bubble phase, the click is not stopped
+    document.addEventListener('click', onLinkClick);
+
+    // webflow.js may bind after us: try now, after Webflow's ready and on load.
+    tameWebflow();
+    if (window.Webflow && typeof window.Webflow.push === 'function') {
+      window.Webflow.push(tameWebflow);
+    }
+    window.addEventListener('load', tameWebflow);
 
     // Scroll-to-top button
     document.addEventListener('click', function (e) {
@@ -268,11 +317,27 @@
   // Height of the fixed/sticky header — for offset 'auto'. Same idea as
   // Webflow's own anchor scroll: header, .w-nav, or an element marked
   // d2-scroll-header; only counted while it is position fixed or sticky.
+  function isPinned(el) {
+    var pos = window.getComputedStyle ? window.getComputedStyle(el).position : '';
+    return pos === 'fixed' || pos === 'sticky';
+  }
+
   function headerHeight() {
     var els = document.querySelectorAll('[d2-scroll-header], [data-d2-scroll-header], header, .w-nav');
     for (var i = 0; i < els.length; i++) {
-      var pos = window.getComputedStyle ? window.getComputedStyle(els[i]).position : '';
-      if (pos === 'fixed' || pos === 'sticky') return els[i].getBoundingClientRect().height || 0;
+      if (isPinned(els[i])) return els[i].getBoundingClientRect().height || 0;
+    }
+    // Any other nav (<nav class="nav_new">…): the fixed/sticky element covering
+    // the top edge of the viewport, in the middle of the screen.
+    if (typeof document.elementFromPoint === 'function') {
+      var node = document.elementFromPoint((window.innerWidth || 0) / 2, 1);
+      while (node && node !== document.body && node !== document.documentElement) {
+        if (isPinned(node)) {
+          var r = node.getBoundingClientRect();
+          if (r.top <= 1) return r.height || 0;
+        }
+        node = node.parentElement;
+      }
     }
     return 0;
   }

@@ -8,9 +8,10 @@ const scrollPath = path.join(__dirname, '..', 'webflow-scripts', 'modules', 'scr
 const SOURCE = fs.readFileSync(scrollPath, 'utf8');
 
 // Minimal DOM: elements found by id (#x) or attribute ([d2-scroll]); layout is
-// a fixed document-space top/height per element. Clicks go through a capture
-// phase and a bubble phase on document, so a stopPropagation() in capture keeps
-// bubble listeners (Webflow's jQuery handler lives there) from running.
+// a fixed document-space top/height per element. Clicks go capture (document)
+// -> the element's own listeners -> bubble (document), honouring
+// stopPropagation(). A mini jQuery delegates namespaced handlers from one native
+// bubble listener on document, like the real one (Webflow's "click.wf-scroll").
 function createEl(tag, attrs, layout) {
   const el = {
     tagName: tag.toUpperCase(),
@@ -19,6 +20,8 @@ function createEl(tag, attrs, layout) {
     _top: (layout && layout.top) || 0,
     _height: (layout && layout.height) || 0,
     classList: { add() {}, remove() {} },
+    _own: [],
+    addEventListener(type, fn) { if (type === 'click') this._own.push(fn); },
     getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attributes, n) ? this.attributes[n] : null; },
     hasAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attributes, n); },
     closest(sel) {
@@ -50,7 +53,8 @@ function setup(opts) {
     scrollY: opts.scrollY || 0,
     innerHeight: opts.innerHeight || 800,
     scrollTo(x, y) { calls.push(y); },
-    addEventListener() {},
+    _listeners: {},
+    addEventListener(type, fn) { (win._listeners[type] = win._listeners[type] || []).push(fn); },
     location: { hash: opts.hash || '' },
     history: { pushState(state, title, url) { pushed.push(url); win.location.hash = url; } },
     matchMedia: (q) => ({ matches: !!opts.reduced && q.indexOf('prefers-reduced-motion') !== -1 }),
@@ -73,6 +77,47 @@ function setup(opts) {
     els.push(el);
     return el;
   }
+  // Mini jQuery: $(document).on('click.ns', selector?, fn) / .off('click.ns'),
+  // $._data(document, 'events').click = [{ namespace, selector, handler }].
+  const jq = { click: [], bound: false };
+  function jqDispatch(e) {
+    jq.click.slice().forEach((h) => {
+      const cur = h.selector ? e.target.closest(h.selector) : doc;
+      if (!cur) return;
+      h.handler.call(cur, { target: e.target, currentTarget: cur, preventDefault() { e.preventDefault(); }, stopPropagation() {} });
+    });
+  }
+  function $(node) {
+    return {
+      on(evNs, sel, fn) {
+        if (typeof sel === 'function') { fn = sel; sel = undefined; }
+        const [type, ns] = evNs.split('.');
+        if (type !== 'click') return this;
+        if (!jq.bound) { jq.bound = true; doc.addEventListener('click', jqDispatch, false); }
+        jq.click.push({ namespace: ns || '', selector: sel, handler: fn });
+        return this;
+      },
+      off(evNs) {
+        const ns = evNs.split('.')[1];
+        jq.click = jq.click.filter((h) => h.namespace !== ns);
+        return this;
+      },
+    };
+  }
+  $._data = () => ({ click: jq.click });
+  if (opts.jquery !== false) win.jQuery = $;
+  // Stand-in for Webflow's "click.wf-scroll" on a[href*="#"]: scrolls to the
+  // section top (records -1 as a marker).
+  const webflow = { runs: 0 };
+  function installWebflow() {
+    $(doc).on('click.wf-scroll', '[href]', function (e) {
+      if (String(this.getAttribute('href')).indexOf('#') === -1) return;
+      webflow.runs++;
+      e.preventDefault();
+      calls.push(-1);
+    });
+  }
+  if (opts.webflowFirst) installWebflow();
   if (opts.before) opts.before(add);
   const ctx = { window: win, document: doc, requestAnimationFrame: (fn) => win.requestAnimationFrame(fn), Array, Object, Math, Number, String, console };
   win.digi2 = {};
@@ -81,19 +126,7 @@ function setup(opts) {
   function fire(type) {
     (listeners.capture[type] || []).concat(listeners.bubble[type] || []).forEach((fn) => fn({ type }));
   }
-  // Stand-in for Webflow's "click.wf-scroll": bubble phase on document,
-  // scrolls hash links to the section top (records -1 as a marker).
-  const webflow = { runs: 0 };
-  function installWebflow() {
-    doc.addEventListener('click', (e) => {
-      const a = e.target.closest('[href]');
-      if (a && a.tagName === 'A' && String(a.getAttribute('href')).indexOf('#') !== -1) {
-        webflow.runs++;
-        e.preventDefault();
-        calls.push(-1);
-      }
-    }, false);
-  }
+  function fireWin(type) { (win._listeners[type] || []).forEach((fn) => fn({ type })); }
   function click(target) {
     const e = {
       target, defaultPrevented: false, stopped: false,
@@ -102,11 +135,12 @@ function setup(opts) {
       stopImmediatePropagation() { this.stopped = true; },
     };
     for (const fn of listeners.capture.click || []) { if (e.stopped) break; fn(e); }
+    if (!e.stopped) target._own.forEach((fn) => fn(e));
     for (const fn of listeners.bubble.click || []) { if (e.stopped) break; fn(e); }
     return e;
   }
   function lastY() { return calls[calls.length - 1]; }
-  return { win, add, click, calls, pushed, lastY, fire, listeners, webflow, installWebflow, scroll: win.digi2.scroll };
+  return { win, doc, add, click, calls, pushed, lastY, fire, fireWin, listeners, jq, webflow, installWebflow, scroll: win.digi2.scroll };
 }
 
 test('default stays top - offset (no d2-scroll-block)', () => {
@@ -204,19 +238,74 @@ test('prefers-reduced-motion: center scroll is one instant jump', () => {
 
 // --- Webflow takeover (capture phase) ---------------------------------------
 
-test('Webflow: one click on <a href="#a" d2-scroll> = one scroll, ours, centred', () => {
-  const t = setup({ innerHeight: 800 });
+test('Webflow: one click on <a href="#a" d2-scroll> = one scroll, ours; the click still reaches everyone', () => {
+  const t = setup({ innerHeight: 800, webflowFirst: true });
   t.add({ id: 'a' }, { top: 2000, height: 300 });
   const link = t.add({ href: '#a', 'd2-scroll': '#a', 'd2-scroll-block': 'center' }, null, 'a');
-  t.installWebflow(); // webflow.js runs before the loader
+  const seen = { link: 0, doc: 0 };
+  link.addEventListener('click', () => { seen.link++; });            // e.g. prz-v3-120.js
+  t.doc.addEventListener('click', () => { seen.doc++; }, false);     // e.g. GTM gtm.linkClick
   t.scroll.init();
   t.calls.length = 0;
   const e = t.click(link);
-  assert.equal(t.webflow.runs, 0, "Webflow's handler must not run");
+  assert.equal(t.webflow.runs, 0, "Webflow's wf-scroll handler must skip a d2-scroll link");
+  assert.equal(e.stopped, false, 'the click must not be stopped');
+  assert.deepEqual(seen, { link: 1, doc: 1 });
   assert.ok(e.defaultPrevented);
   assert.ok(!t.calls.includes(-1));
   assert.equal(t.lastY(), 1710);
   assert.deepEqual(t.pushed, ['#a']);
+});
+
+test('Webflow: a plain anchor (no d2-scroll) still gets Webflow\'s scroll', () => {
+  const t = setup({ webflowFirst: true });
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  t.add({ 'd2-scroll': '#a' }, null, 'button');
+  const plain = t.add({ href: '#a' }, null, 'a');
+  t.scroll.init();
+  t.calls.length = 0;
+  t.click(plain);
+  assert.equal(t.webflow.runs, 1);
+  assert.deepEqual(t.calls, [-1]);
+});
+
+test('Webflow bound after us: wrapped on window load, never twice', () => {
+  const t = setup();
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ href: '#a', 'd2-scroll': '#a' }, null, 'a');
+  t.scroll.init();
+  t.installWebflow(); // webflow.js after the loader
+  t.fireWin('load');
+  t.fireWin('load');
+  assert.equal(t.jq.click.filter((h) => h.namespace === 'wf-scroll').length, 1);
+  t.click(link);
+  assert.equal(t.webflow.runs, 0);
+  assert.equal(t.lastY(), 1920);
+});
+
+test('Webflow.push: wrapping runs from Webflow\'s ready queue too', () => {
+  let queued = null;
+  const t = setup({ before() {} });
+  t.win.Webflow = { push(fn) { queued = fn; } };
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ href: '#a', 'd2-scroll': '#a' }, null, 'a');
+  t.scroll.init();
+  t.installWebflow();
+  assert.equal(typeof queued, 'function');
+  queued();
+  t.click(link);
+  assert.equal(t.webflow.runs, 0);
+});
+
+test('no jQuery: nothing to wrap, our scroll still works', () => {
+  const t = setup({ jquery: false });
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ href: '#a', 'd2-scroll': '#a' }, null, 'a');
+  t.scroll.init();
+  t.fireWin('load');
+  const e = t.click(link);
+  assert.equal(e.stopped, false);
+  assert.equal(t.lastY(), 1920);
 });
 
 test('Webflow: hash is not pushed again when already in the URL, nor with updateHash:false', () => {
@@ -261,12 +350,11 @@ test('missing target: the click is left alone (href / Webflow still work)', () =
 
 test('auto-init: page with [d2-scroll] works without calling init()', () => {
   let link;
-  const t = setup({ innerHeight: 800, before(add) {
+  const t = setup({ innerHeight: 800, webflowFirst: true, before(add) {
     add({ id: 'a' }, { top: 2000, height: 300 });
     link = add({ href: '#a', 'd2-scroll': '#a', 'd2-scroll-block': 'center' }, null, 'a');
   } });
-  t.installWebflow();
-  assert.equal((t.listeners.capture.click || []).length, 1);
+  assert.equal((t.listeners.bubble.click || []).filter((fn) => fn.name === 'onLinkClick').length, 1);
   t.click(link);
   assert.equal(t.webflow.runs, 0);
   assert.equal(t.lastY(), 2000 - 80 - (800 - 80 - 300) / 2);
@@ -278,16 +366,17 @@ test('auto-init waits for DOMContentLoaded while the document is loading', () =>
     add({ id: 'a' }, { top: 2000, height: 300 });
     link = add({ 'd2-scroll': '#a' }, null, 'button');
   } });
-  assert.equal((t.listeners.capture.click || []).length, 0);
+  const ours = () => (t.listeners.bubble.click || []).filter((fn) => fn.name === 'onLinkClick').length;
+  assert.equal(ours(), 0);
   t.fire('DOMContentLoaded');
-  assert.equal(t.listeners.capture.click.length, 1);
+  assert.equal(ours(), 1);
   t.click(link);
   assert.equal(t.lastY(), 1920);
 });
 
 test('auto-init: nothing attached on a page without d2-scroll', () => {
   const t = setup();
-  assert.equal((t.listeners.capture.click || []).length, 0);
+  assert.equal((t.listeners.bubble.click || []).length, 0);
 });
 
 test('init() after auto-init swaps options without a second listener', () => {
@@ -297,7 +386,7 @@ test('init() after auto-init swaps options without a second listener', () => {
     link = add({ 'd2-scroll': '#a' }, null, 'button');
   } });
   t.scroll.init({ offset: 50 });
-  assert.equal(t.listeners.capture.click.length, 1);
+  assert.equal(t.listeners.bubble.click.filter((fn) => fn.name === 'onLinkClick').length, 1);
   t.calls.length = 0;
   t.click(link);
   assert.equal(t.lastY(), 1950);
@@ -350,4 +439,19 @@ test('Mapeciaki numbers: 692 px form, 731 px screen, 100 px nav -> centred under
   t.add({ id: 'box', 'd2-scroll-block': 'center', 'd2-scroll-offset': '100' }, { top: 7000, height: 431 });
   t.scroll.to('#box');            // (631 - 431) / 2 = 100 under the nav
   assert.equal(t.lastY(), 7000 - 100 - 100);
+});
+
+test('offset auto: a fixed <nav class="nav_new"> found via elementFromPoint', () => {
+  const t = setup();
+  const nav = t.add({}, { top: 0, height: 100 }, 'nav');
+  const inner = t.add({}, { top: 0, height: 40 }, 'a');
+  inner.parentElement = nav;
+  t.win.innerWidth = 1280;
+  t.win.getComputedStyle = (el) => ({ position: el === nav ? 'fixed' : 'static' });
+  t.doc.elementFromPoint = (x, y) => (y <= 100 ? inner : null);
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': 'auto' }, null, 'button');
+  t.scroll.init();
+  t.click(link);
+  assert.equal(t.lastY(), 1900);
 });
