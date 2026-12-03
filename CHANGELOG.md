@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.12.0 — niewydana (czeka na słowo Filipa); scroll: cel na środku ekranu, auto-start, współpraca z Webflow, flaga `d2-scroll-anchors`; dotyczy stron z `d2-scroll` (moduł) i każdej strony z loaderem (jedna reguła: `d2-scroll-*` → moduł `scroll`)
+## v1.12.0 — wersja stabilna (`@latest`), po zgodzie Filipa 2026-12-03 („To jest cel”, scalenie #92 i wydanie); scroll: cel na środku ekranu, auto-start, współpraca z Webflow, flaga `d2-scroll-anchors`; dotyczy stron z `d2-scroll` (moduł) i każdej strony z loaderem (jedna reguła: `d2-scroll-*` → moduł `scroll`)
 
 Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
 przewija do sekcji, sekcja ma stanąć pośrodku ekranu). Poprawki po pomiarach
