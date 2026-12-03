@@ -377,24 +377,40 @@
   // Height of the fixed/sticky header — for offset 'auto'. Same idea as
   // Webflow's own anchor scroll: header, .w-nav, or an element marked
   // d2-scroll-header; only counted while it is position fixed or sticky.
+  // Except for d2-scroll-header, pinned elements taller than half the screen
+  // (cookie banner #consentsBanner.d2c, modals) are not headers.
   function isPinned(el) {
     var pos = window.getComputedStyle ? window.getComputedStyle(el).position : '';
     return pos === 'fixed' || pos === 'sticky';
   }
 
+  // A pinned element taller than half the screen is an overlay (cookie
+  // banner, modal, full-screen menu), not a header: 'auto' skips it.
+  function headerSized(el) {
+    var h = el.getBoundingClientRect().height || 0;
+    return h <= (window.innerHeight || 0) / 2 ? h : -1;
+  }
+
   function headerHeight() {
-    var els = document.querySelectorAll('[d2-scroll-header], [data-d2-scroll-header], header, .w-nav');
+    var marked = document.querySelector('[d2-scroll-header], [data-d2-scroll-header]');
+    if (marked && isPinned(marked)) return marked.getBoundingClientRect().height || 0;
+    var els = document.querySelectorAll('header, .w-nav');
     for (var i = 0; i < els.length; i++) {
-      if (isPinned(els[i])) return els[i].getBoundingClientRect().height || 0;
+      if (isPinned(els[i]) && headerSized(els[i]) >= 0) return headerSized(els[i]);
     }
     // Any other nav (<nav class="nav_new">…): the fixed/sticky element covering
-    // the top edge of the viewport, in the middle of the screen.
-    if (typeof document.elementFromPoint === 'function') {
-      var node = document.elementFromPoint((window.innerWidth || 0) / 2, 1);
+    // the top edge of the viewport, in the middle of the screen. Every layer
+    // at that point (elementsFromPoint), so an overlay on top does not hide it.
+    var x = (window.innerWidth || 0) / 2;
+    var stack = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(x, 1)
+      : typeof document.elementFromPoint === 'function' ? [document.elementFromPoint(x, 1)] : [];
+    for (var j = 0; j < (stack || []).length; j++) {
+      var node = stack[j];
       while (node && node !== document.body && node !== document.documentElement) {
-        if (isPinned(node)) {
-          var r = node.getBoundingClientRect();
-          if (r.top <= 1) return r.height || 0;
+        if (isPinned(node) && node.getBoundingClientRect().top <= 1) {
+          var h = headerSized(node);
+          if (h >= 0) return h;
+          break;                                          // overlay: next layer
         }
         node = node.parentElement;
       }

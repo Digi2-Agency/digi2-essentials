@@ -3883,8 +3883,12 @@ With `prefers-reduced-motion: reduce` a `center` scroll jumps
 
 `auto` = height of the first `[d2-scroll-header]`, `header` or `.w-nav` whose
 computed `position` is `fixed` or `sticky`; when none, the fixed/sticky element
-(or ancestor) found by `document.elementFromPoint(innerWidth / 2, 1)` with its
-top at the viewport edge — e.g. `<nav class="nav_new">`; else 0. Scroll-spy uses the
+(or ancestor) in `document.elementsFromPoint(innerWidth / 2, 1)` (every layer,
+falling back to `elementFromPoint`) with its top at the viewport edge — e.g.
+`<nav class="nav_new">`; else 0. Pinned elements taller than half of
+`innerHeight` are overlays, not headers (the `d2-cookies` consent banner before
+a decision is fixed, top 0, full height), so `auto` skips them and takes the
+nav underneath. `[d2-scroll-header]` is trusted at any height. Scroll-spy uses the
 `offset` option (including `'auto'`).
 
 ---

@@ -2624,7 +2624,7 @@ digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// cur
     <table>
       <tr><th>Value</th><th>Effect</th></tr>
       <tr><td><code>100</code></td><td>px kept free above the target (link wins over target, target over the <code>offset</code> option)</td></tr>
-      <tr><td><code>auto</code></td><td>Height of the fixed/sticky header: <code>[d2-scroll-header]</code>, <code>header</code> or <code>.w-nav</code>; else the fixed/sticky element at the top edge of the screen</td></tr>
+      <tr><td><code>auto</code></td><td>Height of the fixed/sticky header: <code>[d2-scroll-header]</code>, <code>header</code> or <code>.w-nav</code>; else the fixed/sticky element at the top edge of the screen. Pinned elements taller than half the screen (cookie banner, modal) are skipped, except <code>[d2-scroll-header]</code></td></tr>
     </table>
     <h3 id="scroll-anchors">Whole page — <code>d2-scroll-anchors</code></h3>
     <pre><code>&lt;body <span class="prop">d2-scroll-anchors</span>=<span class="string">"center"</span> <span class="prop">d2-scroll-offset</span>=<span class="string">"auto"</span>&gt;

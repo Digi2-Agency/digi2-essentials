@@ -70,7 +70,11 @@ sesji webflow na stagingu Mapeciaków.
   albo `auto` = wysokość stałego/przyklejonego headera (`[d2-scroll-header]`,
   `header` albo `.w-nav` z `position: fixed|sticky`, a gdy takiego nie ma —
   element fixed/sticky przy górnej krawędzi ekranu, np. `<nav class="nav_new">`).
-  Opcja `offset` przyjmuje też `'auto'`. Bez atrybutu: jak dotąd 80 px.
+  `auto` pomija elementy fixed/sticky wyższe niż pół ekranu (baner zgód
+  `d2-cookies` przed decyzją, modal, menu na cały ekran) i bierze nav pod nimi;
+  bez tego przy widocznym banerze offset wynosił 900 px (mapeciaki.pl, test
+  sesji webflow 2026-12-03). `[d2-scroll-header]` liczy się przy każdej
+  wysokości. Opcja `offset` przyjmuje też `'auto'`. Bez atrybutu: jak dotąd 80 px.
 - **JS:** `init({ block: 'center', offset: 'auto' })`,
   `digi2.scroll.to('#sekcja', { block: 'center' })`.
 - **`prefers-reduced-motion`:** przewinięcie `center` jest skokiem bez animacji.

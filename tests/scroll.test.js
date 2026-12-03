@@ -466,6 +466,42 @@ test('offset auto: a fixed <nav class="nav_new"> found via elementFromPoint', ()
   assert.equal(t.lastY(), 1900);
 });
 
+test('offset auto: a full-screen fixed overlay (cookie banner) on top of the nav is skipped', () => {
+  // mapeciaki.pl without consent: #consentsBanner.d2c (fixed, top 0, 900 px)
+  // covers nav.nav_new (fixed, 100 px). MUTACJA: without the height cap the
+  // offset is 900 and the target lands at the bottom of the screen.
+  const t = setup({ innerHeight: 900 });
+  const nav = t.add({}, { top: 0, height: 100 }, 'nav');
+  const navLink = t.add({}, { top: 0, height: 40 }, 'a');
+  navLink.parentElement = nav;
+  const banner = t.add({ id: 'consentsBanner', class: 'd2c' }, { top: 0, height: 900 });
+  const bannerText = t.add({}, { top: 0, height: 900 }, 'p');
+  bannerText.parentElement = banner;
+  t.win.innerWidth = 1440;
+  t.win.getComputedStyle = (el) => ({ position: el === nav || el === banner ? 'fixed' : 'static' });
+  t.doc.elementsFromPoint = () => [bannerText, banner, navLink, nav];
+  t.doc.elementFromPoint = () => bannerText;
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': 'auto' }, null, 'button');
+  t.scroll.init();
+  t.click(link);
+  assert.equal(t.lastY(), 1900);
+});
+
+test('offset auto: a tall fixed <header> is skipped; d2-scroll-header is trusted at any height', () => {
+  const t = setup({ innerHeight: 800 });
+  const menu = t.add({ class: 'w-nav' }, { top: 0, height: 800 });
+  t.win.getComputedStyle = (el) => ({ position: el === menu ? 'fixed' : 'static' });
+  t.add({ id: 'a' }, { top: 2000, height: 300 });
+  const link = t.add({ 'd2-scroll': '#a', 'd2-scroll-offset': 'auto' }, null, 'button');
+  t.scroll.init();
+  t.click(link);
+  assert.equal(t.lastY(), 2000);                 // nothing header-sized: offset 0
+  menu.attributes['d2-scroll-header'] = '';
+  t.click(link);
+  assert.equal(t.lastY(), 1200);
+});
+
 // --- Whole-page mode: d2-scroll-anchors ---------------------------------------
 
 function anchorsPage(flagAttrs, extra) {
