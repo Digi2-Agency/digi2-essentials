@@ -16,6 +16,65 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.12.0 — wersja stabilna (`@latest`), po zgodzie Filipa 2026-12-03 („To jest cel”, scalenie #92 i wydanie); scroll: cel na środku ekranu, auto-start, współpraca z Webflow, flaga `d2-scroll-anchors`; dotyczy stron z `d2-scroll` (moduł) i każdej strony z loaderem (jedna reguła: `d2-scroll-*` → moduł `scroll`)
+
+Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
+przewija do sekcji, sekcja ma stanąć pośrodku ekranu). Poprawki po pomiarach
+sesji webflow na stagingu Mapeciaków.
+
+- **Moduł startuje sam.** Dotąd loader ładował `scroll.min.js`, ale nic nie
+  wołało `digi2.scroll.init()`, więc atrybuty `d2-scroll` bez własnego skryptu
+  nic nie robiły. Teraz moduł rusza sam po załadowaniu DOM, gdy na stronie jest
+  `[d2-scroll]` albo `[d2-scroll-top]`. **Uwaga przy podbijaniu wersji:** strona,
+  która ma te atrybuty „uśpione”, zacznie przewijać po nich. Własne
+  `digi2.scroll.init({...})` dalej działa, przed i po auto-starcie, bez
+  podwójnych nasłuchów. `digi2.scroll.to()` działa też przed `init()`.
+- **Jeden klik = jedno przewinięcie na Webflow.** Webflow ma własne przewijanie
+  do kotwic (`a[href*="#"]`, jQuery `click.wf-scroll` na `document`), które
+  dotąd biegło równolegle i wygrywało (sekcja lądowała u góry). Moduł podmienia
+  teraz ten handler Webflow na nakładkę, która pomija kliknięcia w linki z
+  `d2-scroll` (z istniejącym celem), a każdą inną kotwicę oddaje oryginałowi.
+  Robi to przy starcie, w kolejce `Webflow.push` i po `window load` (webflow.js
+  bywa ładowany po nas). **Samo kliknięcie nie jest zatrzymywane:** dostają je
+  nasłuchy na linku, na `document`, wyzwalacze kliknięć GTM. Bez jQuery moduł
+  niczego nie podmienia. Hash trafia do adresu tak jak u Webflow
+  (`history.pushState`), chyba że `updateHash: false`. `href` zostaje, więc
+  link działa bez JS.
+- **Jedna flaga na całą stronę: `d2-scroll-anchors`** (decyzja Filipa
+  2026-12-03, mapeciaki.pl: ~40 przycisków `href="#sekcja"`, w tym instancje
+  komponentów, którym nie da się dać atrybutu pojedynczo). Na `<body>` (albo na
+  tagu loadera, albo na `<digi2-module>`): moduł przejmuje każdy link
+  `<a href="#id">` i `<a href="/ta-strona#id">`, którego cel istnieje.
+  Wartość flagi to domyślne `block` (`center` albo `start`), a
+  `d2-scroll-offset` na tym samym elemencie to domyślny offset strony.
+  `d2-scroll-block` / `d2-scroll-offset` na linku albo celu dalej wygrywają.
+  Pomijane (zostają Webflow albo przeglądarce): `href="#"`, linki do innej
+  strony, brak celu, `target="_blank"`, klik z Ctrl/Cmd/Shift/Alt albo środkowym
+  przyciskiem, `[data-cal-link]`, zakładki Webflow (`.w-tab-link`,
+  `[data-w-tab]`) i nowy atrybut **`d2-scroll-ignore`** (na linku albo
+  rodzicu). Kliknięcie nie jest zatrzymywane, tak jak przy `d2-scroll`.
+- **Loader:** każdy atrybut `d2-scroll-*` na tagu loadera albo na
+  `<digi2-module>` ładuje moduł `scroll`. Dotąd `d2-scroll-anchors` na tagu
+  oznaczałby moduł `scroll-anchors`, którego nie ma. **Do czasu wydania tej
+  wersji** flagę stawiaj na `<body>`, nie na tagu loadera, bo loader z 1.11.4
+  zażądałby `scroll-anchors.min.js` (404).
+- **Brak celu = klik zostaje bez zmian.** Gdy element z `d2-scroll` nie
+  istnieje, moduł nie blokuje kliknięcia: działa zwykły `href` (dotąd klik
+  ginął).
+- **Nowy atrybut `d2-scroll-block="center"`** na linku z `d2-scroll` albo na
+  celu: cel staje na środku obszaru widocznego pod stałym headerem (`offset`).
+  Cel, który się tam nie mieści (wyższy niż ekran minus offset), przewija się
+  jak dotąd do góry z offsetem. Atrybut na linku wygrywa z atrybutem na celu.
+  Działa składnia responsywna, np. `center;start@767`.
+- **Nowy atrybut `d2-scroll-offset`** na linku albo celu: liczba px (np. `100`)
+  albo `auto` = wysokość stałego/przyklejonego headera (`[d2-scroll-header]`,
+  `header` albo `.w-nav` z `position: fixed|sticky`, a gdy takiego nie ma —
+  element fixed/sticky przy górnej krawędzi ekranu, np. `<nav class="nav_new">`).
+  Opcja `offset` przyjmuje też `'auto'`. Bez atrybutu: jak dotąd 80 px.
+- **JS:** `init({ block: 'center', offset: 'auto' })`,
+  `digi2.scroll.to('#sekcja', { block: 'center' })`.
+- **`prefers-reduced-motion`:** przewinięcie `center` jest skokiem bez animacji.
+
 ## v1.11.4 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-11-20 („wydaj v1.11.4”); poprawka country-picker: flagi na Windows; dotyczy tylko stron z `d2-country-picker`
 
 Zgłoszenie sesji webflow 2026-11-20 (wielka16, /kontakt i popup „Zapytaj

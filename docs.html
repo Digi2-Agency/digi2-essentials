@@ -2587,17 +2587,76 @@ digi2.toasts.<span class="fn">dismissAll</span>()</code></pre>
   <section id="scroll">
     <h2>Smooth Scroll</h2>
     <pre><code>&lt;a <span class="prop">d2-scroll</span>=<span class="string">"#features"</span>&gt;Features&lt;/a&gt;
-&lt;button <span class="prop">d2-scroll-top</span>&gt;&uarr; Top&lt;/button&gt;</code></pre>
+&lt;button <span class="prop">d2-scroll-top</span>&gt;&uarr; Top&lt;/button&gt;
+<span class="comment">&lt;!-- target lands in the middle of the screen --&gt;</span>
+&lt;a <span class="prop">d2-scroll</span>=<span class="string">"#native"</span> <span class="prop">d2-scroll-block</span>=<span class="string">"center"</span>&gt;Native speaker&lt;/a&gt;</code></pre>
     <pre><code>digi2.scroll.<span class="fn">init</span>({ <span class="prop">offset</span>: <span class="string">80</span> })
 digi2.scroll.<span class="fn">to</span>(<span class="string">'#section'</span>)
+digi2.scroll.<span class="fn">to</span>(<span class="string">'#section'</span>, { <span class="prop">block</span>: <span class="string">'center'</span> })  <span class="comment">// this call only</span>
 digi2.scroll.<span class="fn">toTop</span>()
 digi2.scroll.<span class="fn">getActive</span>()    <span class="comment">// current section id</span></code></pre>
     <table>
       <tr><th>Option</th><th>Default</th><th>Description</th></tr>
-      <tr><td><code>offset</code></td><td><code>80</code></td><td>px for fixed headers</td></tr>
+      <tr><td><code>offset</code></td><td><code>80</code></td><td>px for fixed headers, or <code>'auto'</code> (fixed header height)</td></tr>
       <tr><td><code>speed</code></td><td><code>800</code></td><td>Scroll duration ms</td></tr>
+      <tr><td><code>block</code></td><td><code>'start'</code></td><td><code>'start'</code>: target top <code>offset</code> px below the viewport top. <code>'center'</code>: target in the middle of the area under the offset</td></tr>
+      <tr><td><code>updateHash</code></td><td><code>true</code></td><td><code>&lt;a href=&quot;#…&quot;&gt;</code> links push the hash to the URL, like Webflow</td></tr>
       <tr><td><code>activeClass</code></td><td><code>'d2-scroll-active'</code></td><td>Class on active link</td></tr>
     </table>
+    <h3 id="scroll-center">Center the target — <code>d2-scroll-block</code></h3>
+    <div class="wf-map">
+      <div class="wf-el">
+        <span class="wf-elname">Link / Button with d2-scroll <span class="muted">(or the target section)</span></span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-block</span>
+        <span class="chip chip--attr"><span class="k">Value</span> center</span>
+      </div>
+    </div>
+    <table>
+      <tr><th>Where</th><th>Value</th><th>Effect</th></tr>
+      <tr><td>Link with <code>d2-scroll</code></td><td><code>center</code> | <code>start</code></td><td>This link only; wins over the target's attribute</td></tr>
+      <tr><td>Target element</td><td><code>center</code> | <code>start</code></td><td>Every link that scrolls to it</td></tr>
+      <tr><td><code>init({ block })</code> / <code>to(t, { block })</code></td><td><code>'center'</code> | <code>'start'</code></td><td>Default for all links / this call (wins over attributes)</td></tr>
+      <tr><td>Target taller than the room under the header</td><td></td><td>Falls back to <code>start</code>, so its top never hides under a fixed header</td></tr>
+      <tr><td><code>prefers-reduced-motion</code></td><td></td><td>A <code>center</code> scroll jumps, no animation</td></tr>
+    </table>
+    <p class="muted">Responsive values work: <code>center;start@767</code> centres on desktop, aligns to the top on phones. Without the attribute or option nothing changes.</p>
+    <h3 id="scroll-offset">Offset per link or target — <code>d2-scroll-offset</code></h3>
+    <table>
+      <tr><th>Value</th><th>Effect</th></tr>
+      <tr><td><code>100</code></td><td>px kept free above the target (link wins over target, target over the <code>offset</code> option)</td></tr>
+      <tr><td><code>auto</code></td><td>Height of the fixed/sticky header: <code>[d2-scroll-header]</code>, <code>header</code> or <code>.w-nav</code>; else the fixed/sticky element at the top edge of the screen</td></tr>
+    </table>
+    <h3 id="scroll-anchors">Whole page — <code>d2-scroll-anchors</code></h3>
+    <pre><code>&lt;body <span class="prop">d2-scroll-anchors</span>=<span class="string">"center"</span> <span class="prop">d2-scroll-offset</span>=<span class="string">"auto"</span>&gt;
+<span class="comment">&lt;!-- every same-page anchor link now scrolls with d2-scroll --&gt;</span>
+&lt;a href=<span class="string">"#form"</span> <span class="prop">d2-scroll-ignore</span>&gt;Next step&lt;/a&gt;  <span class="comment">&lt;!-- left alone --&gt;</span></code></pre>
+    <div class="wf-map">
+      <div class="wf-el">
+        <span class="wf-elname">Body <span class="muted">(page settings or the Body element)</span></span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-anchors</span>
+        <span class="chip chip--attr"><span class="k">Value</span> center</span>
+      </div>
+      <div class="wf-el">
+        <span class="wf-elname">Link to leave alone</span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-scroll-ignore</span>
+      </div>
+    </div>
+    <table>
+      <tr><th>Link</th><th>Taken?</th></tr>
+      <tr><td><code>href=&quot;#id&quot;</code>, <code>href=&quot;/this-page#id&quot;</code>, target exists</td><td>Yes</td></tr>
+      <tr><td><code>href=&quot;#&quot;</code>, another page, missing target, <code>target=&quot;_blank&quot;</code>, Ctrl/Cmd/middle click</td><td>No</td></tr>
+      <tr><td><code>d2-scroll-ignore</code> (link or parent), <code>data-cal-link</code>, Webflow tabs</td><td>No — Webflow / the browser handle it</td></tr>
+    </table>
+    <p class="muted">The flag's value is the page's default <code>block</code>, <code>d2-scroll-offset</code> on the same element the default offset; attributes on a link or target still win. Until v1.12.0 is released put the flag on <code>&lt;body&gt;</code>, not on the loader tag (older loaders would look for a <code>scroll-anchors</code> module).</p>
+    <h3 id="scroll-webflow">Starts by itself, works with Webflow's anchor scroll</h3>
+    <table>
+      <tr><th>Behaviour</th><th>Details</th></tr>
+      <tr><td>Auto-init</td><td>With <code>[d2-scroll]</code> or <code>[d2-scroll-top]</code> on the page the module starts on DOM ready. Your own <code>init(options)</code> still works, before or after</td></tr>
+      <tr><td>One click = one scroll</td><td>Webflow's own anchor scroll (jQuery <code>click.wf-scroll</code>) is wrapped so it skips <code>d2-scroll</code> links and still handles every other anchor; the hash goes to the URL (<code>updateHash: false</code> to skip)</td></tr>
+      <tr><td>The click is not stopped</td><td>Listeners on the link, on <code>document</code> and GTM click triggers still get it</td></tr>
+      <tr><td>Target missing</td><td>The click is left alone — the <code>href</code> works as usual</td></tr>
+    </table>
+    <p class="muted">Without jQuery on the page nothing is wrapped (there is no Webflow anchor scroll to compete with).</p>
   </section>
 
   <!-- ── LAZY ── -->

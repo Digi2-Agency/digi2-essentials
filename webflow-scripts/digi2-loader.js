@@ -1451,6 +1451,7 @@
         if (m.indexOf('datalayer-') === 0) m = 'datalayer'; // datalayer-only/-disable → module
         if (m.indexOf('ma-') === 0) m = 'ma'; // ma-consent/-highlight/-refresh → module
         if (m.indexOf('booking-') === 0) m = 'booking'; // booking-api/-product/-form → module
+        if (m.indexOf('scroll-') === 0) m = 'scroll'; // scroll-anchors/-offset/-top → module
         _pushModule(into, m);
       }
     }
@@ -1470,6 +1471,7 @@
         if (m.indexOf('datalayer-') === 0) m = 'datalayer';
         if (m.indexOf('ma-') === 0) m = 'ma';
         if (m.indexOf('booking-') === 0) m = 'booking';
+        if (m.indexOf('scroll-') === 0) m = 'scroll';
         _pushModule(into, m);
       });
     }

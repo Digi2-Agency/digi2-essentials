@@ -520,8 +520,8 @@
     icon: 'scroll',
     size: '2,5 KB min',
     auto: true,
-    tagline: 'Płynny scroll do sekcji, scroll-spy w nawigacji i przycisk „do góry”.',
-    desc: 'Linki płynnie przewijają do sekcji (z offsetem na sticky header), aktywny link w nawigacji dostaje klasę (scroll-spy), a przycisk „do góry” pojawia się po zjechaniu w dół.',
+    tagline: 'Płynny scroll do sekcji, scroll-spy w nawigacji i przycisk „do góry”. Startuje sam, gdy na stronie jest d2-scroll.',
+    desc: 'Linki płynnie przewijają do sekcji (z offsetem na sticky header), aktywny link w nawigacji dostaje klasę (scroll-spy), a przycisk „do góry” pojawia się po zjechaniu w dół. Moduł startuje sam, gdy na stronie jest <code>d2-scroll</code> albo <code>d2-scroll-top</code>. Wbudowane przewijanie Webflow do kotwic (jQuery <code>click.wf-scroll</code>) pomija linki z <code>d2-scroll</code>, więc jeden klik daje jedno przewinięcie, a hash trafia do adresu jak u Webflow. Samo kliknięcie nie jest zatrzymywane: dostają je skrypty na linku i wyzwalacze kliknięć GTM.',
 
     structures: [
       { title: 'Nawigacja + sekcje', tree: [
@@ -537,11 +537,20 @@
 
     attrs: [
       { a: 'd2-scroll', v: '#selektor', el: 'Link', req: true, d: 'Klik płynnie przewija do elementu o tym ID; aktywna sekcja podświetla link klasą <code>d2-scroll-active</code>.' },
+      { a: 'd2-scroll-block', v: 'center | start', el: 'Link z d2-scroll albo sekcja docelowa', d: '<code>center</code>: cel staje na środku obszaru widocznego pod stałym headerem (domyślnie <code>start</code>: góra celu <code>offset</code> px pod krawędzią). Atrybut na linku wygrywa z atrybutem na celu.', n: 'Cel, który nie mieści się pod headerem (wysokość ≥ ekran − offset), wraca do <code>start</code>. Przy prefers-reduced-motion skok bez animacji. Składnia responsywna: <code>center;start@767</code>.' },
+      { a: 'd2-scroll-offset', v: 'px | auto', el: 'Link z d2-scroll albo sekcja docelowa', d: 'Odstęp od góry ekranu dla tego linku albo celu (np. <code>100</code> przy navie 100 px). <code>auto</code> = wysokość stałego headera (<code>[d2-scroll-header]</code>, <code>header</code>, <code>.w-nav</code>, a gdy ich brak — element fixed/sticky przy górnej krawędzi ekranu).', n: 'Link wygrywa z celem, cel z opcją <code>offset</code> (domyślnie 80).' },
+      { a: 'd2-scroll-anchors', v: 'center | start | (puste)', el: 'Body (albo tag loadera, <digi2-module>)', d: 'Jedna flaga na stronę: moduł przejmuje każdy link <code>&lt;a href="#id"&gt;</code> i <code>/ta-strona#id</code>, którego cel istnieje. Wartość = domyślne <code>d2-scroll-block</code>, a <code>d2-scroll-offset</code> na tym samym elemencie = domyślny offset strony.', n: 'Pomija: <code>href="#"</code>, inne strony, brak celu, <code>target="_blank"</code>, Ctrl/Cmd/środkowy klik, <code>data-cal-link</code>, zakładki Webflow i <code>d2-scroll-ignore</code>. Do wydania v1.12.0 stawiaj na Body, nie na tagu loadera.' },
+      { a: 'd2-scroll-ignore', v: '', el: 'Link albo jego rodzic', d: 'Przy <code>d2-scroll-anchors</code>: tego linku moduł nie rusza (zostaje zachowanie Webflow / przeglądarki), np. przyciski kroków formularza.' },
       { a: 'd2-scroll-top', v: '', el: 'Button', d: 'Przycisk powrotu na górę; widoczność steruje klasą <code>d2-scroll-top-visible</code>.' }
     ],
 
+    examples: [
+      { title: 'Wszystkie kotwice na stronie jedną flagą', desc: 'Przyciski w komponentach (różne cele, jedna definicja) przewijają przez d2-scroll bez atrybutu na każdym z nich.', code: '<body d2-scroll-anchors="center" d2-scroll-offset="100;56@767">\n  <a href="#map">Mapa</a>\n  <a href="#formularz" d2-scroll-ignore>Dalej</a> <!-- zostaje Webflow -->' },
+      { title: 'Sekcja na środku ekranu', desc: 'Przycisk przewija do sekcji, a sekcja staje pośrodku ekranu, nie pod headerem.', code: '<a href="#native" d2-scroll="#native" d2-scroll-block="center" d2-scroll-offset="100">Native speaker</a>\n<section id="native">…</section>' }
+    ],
+
     api: {
-      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n});"
+      code: "digi2.onReady(function () {\n  digi2.scroll.init({\n    offset: 80,            // wysokość sticky headera\n    speed: 800,\n    block: 'start',        // 'center' = cel na środku obszaru pod headerem\n    updateHash: true,      // link <a href=\"#…\">: hash do adresu, jak Webflow\n    activeClass: 'd2-scroll-active',\n    onChange: function (id) { console.log('Sekcja:', id); }\n  });\n  digi2.scroll.to('#cennik');\n  digi2.scroll.to('#cennik', { block: 'center' }); // tylko to wywołanie\n});"
     }
   };
 
