@@ -38,6 +38,14 @@ Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SO
 - **Dwa loadery:** ochronę daje loader witryny (pierwszy na stronie). Gdy jest
   starszy niż 1.12.1, a nowy jest tylko w Embedzie, deklaracje i
   `digi2.modules.require()` obsługuje stary loader bez listy.
+- **ID kontenera GTM tylko z tagu loadera.** `d2-gtm` na deklaracji
+  (`<digi2-module>`, `[d2-modules]`) nadpisywał `digi2._gtmId`, więc jeden
+  atrybut w treści strony ładował cudzy kontener GTM, czyli dowolny JS. Teraz
+  ID bierze się wyłącznie z tagu loadera i tylko w formie `GTM-XXXX`; inne =
+  `console.warn` i brak kontenera. `d2-gtm` na deklaracji dalej ładuje moduł
+  google (menedżer zgód). **Przy podbijaniu wersji:** strona, która podawała
+  ID kontenera tylko na `<digi2-module d2-gtm="…">`, przestaje ładować GTM —
+  przenieś atrybut na tag loadera.
 - Dokumentacja: przykłady osadzenia w `docs/` nie wskazują już `@main`, a
   przykład dwóch loaderów przypina `@v1.12.0` zamiast tagu przedpremierowego.
 

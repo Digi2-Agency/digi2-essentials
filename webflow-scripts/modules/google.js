@@ -32,7 +32,13 @@
   // ---------------------------------------------------------------------------
   // Config — read GTM ID from digi2._gtmId (set by loader from d2-gtm="...")
   // ---------------------------------------------------------------------------
+  // Only a container id in the GTM-XXXX form reaches the script URL — the
+  // loader already checks it, this covers the module used on its own.
   var gtmId = window.digi2._gtmId || null;
+  if (gtmId && !/^GTM-[A-Z0-9]{4,12}$/.test(String(gtmId))) {
+    console.warn('[digi2] google: "' + gtmId + '" is not a GTM container id (GTM-XXXX) — GTM not loaded.');
+    gtmId = null;
+  }
 
   _log('init', { gtmId: gtmId });
 

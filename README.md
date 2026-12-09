@@ -148,7 +148,14 @@ Keep the loader in the **global site head** (no flags) and request modules **per
 ```
 
 - Flags on the loader tag and every `<digi2-module>` on the page are **merged and de-duplicated**.
-- `d2-gtm="GTM-XXX"` and `d2-ab-tests="configName"` work on the element too.
+- `d2-ab-tests="configName"` works on the element too. `d2-gtm` on the
+  element only loads the google module (consent manager): **the GTM container
+  id is read only from the loader tag** (v1.12.1), and only in the
+  `GTM-XXXX` form (`/^GTM-[A-Z0-9]{4,12}$/`, surrounding spaces trimmed). An
+  id on a declaration, or one in another form, is ignored with a
+  `console.warn`. The id decides which JS Tag Manager runs on the page, so one
+  attribute in page content (CMS, an Embed) must not swap or add a container.
+  `google.js` checks the same form when used without the loader.
 - Calling a module API auto-loads it on demand; use `<digi2-module>` for declarative features (`d2-show-popup`, consent masters, auto-format) that need the module present without a JS call.
 - `digi2.modules.require('forms')` loads a module programmatically (returns a Promise).
 - **Only known module names load** (v1.12.1). The name goes straight into the
