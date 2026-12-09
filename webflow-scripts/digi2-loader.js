@@ -45,7 +45,8 @@
  *   d2-ab-tests="configName"           A/B test map on window[configName]
  *   d2-ma="URL"                        Scenario envelope JSON (digi2.app /api/ma/scenario/<site>.json;
  *                                      ma.23: only https://digi2.app or https://api.2destate.com)
- *   d2-ma-consent-required="false"     Fallback when the envelope cannot be read (default: required)
+ *   d2-ma-consent-required="false"     Demo only: switch consent off (v1.13: only this attribute can,
+ *                                      an envelope with consentRequired:true still wins; default: required)
  *   d2-ma-consent="analytics_storage"  Consent Mode category that unlocks the d2ma database
  *   d2-ma-highlight                    Highlight the visitor's preferred units on the 2destate map
  *   d2-ma-refresh="30"                 Re-read the envelope every N seconds (demo)
@@ -86,6 +87,8 @@
  *   digi2.forms.destroy('name')            Remove injected fields & cleanup
  *   digi2.forms.list()                     List registered names
  *
+ *   digi2.consent('ad_storage')            v1.13, loader: 'granted' | 'denied' | 'unknown' (Consent Mode,
+ *                                          any banner; forms / popups store campaign cookies only on 'granted')
  *   digi2.google.consent.get()             Get current consent state
  *   digi2.google.consent.grant('category') Grant a single category
  *   digi2.google.consent.deny('category')  Deny a single category
@@ -511,6 +514,48 @@
   var useMin = /\.min\.js(\?|$)/.test(src);
 
   window.digi2.log('loader', 'initialized', { baseUrl: baseUrl, minified: useMin, debug: window.digi2.debug });
+
+  // ---- digi2.consent(category) — Consent Mode state for modules (v1.13) -----
+  // 'granted' | 'denied' | 'unknown'; category defaults to analytics_storage.
+  // Same order of sources as d2-attribution and ma.js: the last gtag consent
+  // update, the Google tag state, the google module's saved choice
+  // (localStorage consentModeV2), then the defaults. Only an explicit choice
+  // is 'denied'; a default or regional refusal is 'unknown'. Read fresh on
+  // every call (no dataLayer hook), so a banner that answered a moment ago
+  // counts. forms.js and popups.js store utm_* / click id cookies only with
+  // 'granted' and delete them on 'denied'.
+  if (typeof window.digi2.consent !== 'function') {
+    window.digi2.consent = function (category) {
+      var c = String(category || 'analytics_storage');
+      var upd = null, def = null, region = false;
+      var dl = window.dataLayer;
+      for (var i = 0; dl && i < dl.length; i++) {
+        try {
+          var e = dl[i];
+          if (Object.prototype.toString.call(e) !== '[object Arguments]' || e[0] !== 'consent') continue;
+          var st = e[2];
+          var v = st && typeof st === 'object' ? st[c] : null;
+          if (v !== 'granted' && v !== 'denied') continue;
+          if (e[1] === 'update') upd = v;
+          else if (e[1] === 'default') { if (st.region != null) { if (v === 'denied') region = true; } else def = v; }
+        } catch (x) { /* skip */ }
+      }
+      if (upd) return upd;
+      var t = null;
+      try { t = window.google_tag_data.ics.entries[c] || null; } catch (x) { t = null; }
+      var raw = t ? (t.update !== undefined ? t.update : t['default']) : undefined;
+      var tagV = raw === true ? 'granted' : raw === false ? 'denied' : null;
+      if (tagV === 'granted' && t.update !== undefined) return 'granted';
+      if (t && t.update === false) return 'denied';
+      try {
+        var saved = JSON.parse(window.localStorage.getItem('consentModeV2') || 'null');
+        if (saved && (saved[c] === 'granted' || saved[c] === 'denied')) return saved[c];
+      } catch (x) { /* no storage */ }
+      if (tagV === 'granted') return 'granted';
+      if (tagV === 'denied' || region) return 'unknown';
+      return def === 'granted' ? 'granted' : 'unknown';
+    };
+  }
 
   // ---- d2-attribution — sources of visits (UTM, ad clicks) ------------------
   // Opt-in per site: the d2-attribution flag (alias data-d2-attribution) on a

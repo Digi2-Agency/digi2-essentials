@@ -423,6 +423,22 @@ digi2.attribution.onChange(fn)          // → unsubscribe(); each subscriber is
 digi2.on('attribution:change', fn)      // consent changed / pageview stored
 ```
 
+### digi2.consent(category) (v1.13)
+
+Part of the loader, on every site (no flag needed). Returns `'granted'`,
+`'denied'` or `'unknown'` for one Consent Mode category (default
+`analytics_storage`), from the same sources and in the same order as
+`digi2.attribution.consent()` and `d2-ma`: the last `gtag('consent', 'update')`
+in `dataLayer`, the Google tag state (`google_tag_data.ics`, also for CMP
+templates in GTM), the choice saved by the `google` module (`consentModeV2`),
+then the defaults. Only an explicit choice is `'denied'`; a `default` denial,
+also a regional one, is `'unknown'`. Read fresh on every call — no hook on
+`dataLayer`. `forms.js` and `popups.js` use it for their campaign cookies.
+
+```js
+digi2.consent('ad_storage')   // 'granted' | 'denied' | 'unknown'
+```
+
 Not in scope yet: `d2-ma` keeps its own touchpoints in `d2ma` (migration M4 in
 the spec), the layer sends nothing to a server and does not add UTM to links.
 
@@ -815,6 +831,15 @@ falls back to a cookie it writes itself on first touch, under the same name
 `forms.js` uses (`utm_source`, …), so both modules share one value instead of
 keeping two copies. `utmCookie: false` turns that write off; `utmCookieDays`
 (default 365) sets how long it lasts.
+
+**v1.13: the cookie only with consent.** A click id key (`gclid`, `fbclid`,
+`msclkid`, `gbraid`, `wbraid`, `ttclid`, `li_fat_id`) needs `ad_storage`, any
+other key (`utm_*`, `refID`…) `analytics_storage`, read through
+[`digi2.consent()`](#digi2consentcategory-v113). Without consent the gate still
+works on the landing page from the URL, but the next page has nothing to read;
+consent given later is stored on `consent:updated` and on `pagehide`, an
+explicit refusal deletes the cookie. A loader older than 1.13 has no
+`digi2.consent`, so nothing is stored.
 
 The key is not restricted to `utm_*` — `d2-popup-utm="ref:partner-a"` works for
 any query parameter.
@@ -1444,7 +1469,7 @@ visitor's own browser and runs the scenarios published from digi2.app.
 | Loader attribute | Default | Description |
 |---|---|---|
 | `d2-ma="<url>"` | — | Scenario envelope (§13.3). Empty = `digi2.ma.load()` from JS — **ma.31:** the module waits for the first `load()` before it opens the database and counts the visit (so `return_visit` sees the scenarios); an envelope passed before start is kept; without `load()` it starts with no envelope after 10 s — so with consent known a page view shorter than 10 s without `load()` isn't counted, and after that fallback start `return_visit` runs without scenarios. The protection against overwriting covers only an envelope from `load()` given before start or while the attribute's envelope is being fetched; with a non-empty `d2-ma`, a `load()` called before the module boots is replaced by the attribute's envelope. **ma.23:** only `https://digi2.app/…` or `https://api.2destate.com/…` (no port, no login) — any other address, also in `digi2.ma.load(url)`, is not fetched: `console.warn`, the page runs without MA. A local JSON for tests goes in as an object: `digi2.ma.load({…})` |
-| `d2-ma-consent-required` | required | Fallback when the envelope can't be read; `"true"` forces consent regardless |
+| `d2-ma-consent-required` | required | v1.13: only `"false"` on the tag switches consent off (and only when the envelope doesn't say `true`); `"true"` forces it. Without the attribute consent is required, whatever the envelope says |
 | `d2-ma-consent` | `analytics_storage` | Consent Mode category that unlocks storage |
 | `d2-ma-products-api` | `https://api.2destate.com/api/v1` | Fresh status before a popup |
 | `d2-ma-highlight` | off | Highlight units with the preferred room count on the 2destate map |
@@ -1491,9 +1516,11 @@ Only real `gtag()` commands count (an `arguments` object). A plain array
 `['consent', …]` is ignored, because the Google tag doesn't run it either. A
 denial that arrives while the database is opening keeps it closed.
 
-Either an envelope with `consentRequired: true` or the attribute
-`d2-ma-consent-required="true"` makes consent required. The attribute can
-force consent but never switch it off. `demoState` follows only the envelope,
+Consent is required unless the tag says `d2-ma-consent-required="false"`
+**and** the envelope does not say `consentRequired: true` (v1.13, security
+audit 2026-12-09: data from the network must not switch profiling on without
+consent; before v1.13 an envelope with `false` did that on a tag without the
+attribute). The envelope can only make consent required. `demoState` follows only the envelope,
 so a demo envelope with `false` plus the attribute `"true"` waits for the
 banner and then runs with the demo data. Before consent nothing is stored and
 no action runs. Events seen while waiting are dropped, not replayed, including
@@ -1520,11 +1547,12 @@ There is no "delete after N seconds" timeout. An envelope that switches to
 `consentRequired: true` mid-visit deletes the database only on a refusal or
 when it was opened without consent.
 
-> **On a client site always put `d2-ma-consent-required="true"` on the tag.**
-> Without the attribute the envelope decides, and an envelope published with
-> `consentRequired: false` (a demo setting, a panel mistake) would switch
-> consent off for that site. With `"true"` the page needs consent whatever the
-> envelope says. `d2-ma-consent-required="false"` is for our demo copy only.
+> **On a client site leave the attribute out or set `"true"`.** Since v1.13
+> both mean consent is required whatever the envelope says. Before v1.13 a tag
+> without the attribute let an envelope with `consentRequired: false` (a demo
+> setting, a panel mistake) switch consent off. `d2-ma-consent-required="false"`
+> is for our demo copy only — a demo that should run without the banner needs
+> it on the tag now; the envelope's `false` alone no longer does it.
 >
 > **Demo only:** `d2-ma-refresh` and `demoState` (`timeScale`, CRM call result).
 > A client site doesn't poll the envelope, and with consent required the module
@@ -2456,7 +2484,7 @@ action carries `fields_touched` next to `form_id`.
   cookies. `d2-ma-video-consent="ad_storage analytics_storage"` on the loader
   tag can only **add** categories (all must be granted); a list without
   `ad_storage` warns and still requires it — the same idea as
-  `d2-ma-consent-required`, which can only force consent. Until then the slot shows the `poster` from
+  `d2-ma-consent-required`, whose envelope side can only force consent. Until then the slot shows the `poster` from
   the panel CDN (never a YouTube thumbnail) and "Wideo po zgodzie na
   ciasteczka"; a `gtag('consent', 'update', …)` granting it swaps in the player.
   `mp4` (`src` on the page host or the CDN) becomes a `<video controls>`.
@@ -2835,21 +2863,60 @@ by name (a CRM, a Make scenario) needs the names as written here.
 
 | Input name | Source |
 |---|---|
-| `UTM_CAMPAIGN` | URL param → cookie |
-| `UTM_SOURCE` | URL param → cookie |
-| `UTM_MEDIUM` | URL param → cookie |
-| `UTM_CONTENT` | URL param → cookie |
-| `UTM_TERM` | URL param → cookie |
-| `GCLID` / `FBCLID` / `MSCLKID` | URL param → cookie (skipped when empty) |
-| `GOOGLE_ANALYTICS_ID` | `_ga` cookie |
+| `UTM_CAMPAIGN` | URL param of this page, else the cookie (cookie only with consent, v1.13) |
+| `UTM_SOURCE` | same |
+| `UTM_MEDIUM` | same |
+| `UTM_CONTENT` | same |
+| `UTM_TERM` | same |
+| `GCLID` / `FBCLID` / `MSCLKID` | URL param, else the cookie — only with `ad_storage` granted (v1.13); skipped when empty |
+| `GOOGLE_ANALYTICS_ID` | `gaclientid` cookie, else the `_ga` cookie — empty when `analytics_storage` is denied (v1.13) |
 | `ATTRIBUTION_PATH` / `ATTRIBUTION_STATUS` | only with `d2-attribution` on the loader |
+| `PAGE_URL` | origin + path, `utm_*` with `analytics_storage`, click ids with `ad_storage`, keys from `pageUrlParams`; no other query, no `#hash` (v1.13) |
+| `PAGE_TITLE` | `document.title` |
+| `PAGE_REFERRER` | origin + path of the previous page, no query (v1.13) |
+| `IP_ADDRESS` | ipify — off by default (`ipTracking: true`) |
 
 With [`d2-attribution`](#attribution-d2-attribution) on the loader every UTM /
 click id field comes from `digi2.attribution` instead of cookies, nothing is
 written before consent, and the set is never mixed across campaigns.
-| `PAGE_URL` / `PAGE_TITLE` / `PAGE_REFERRER` | Page meta |
-| `IP_ADDRESS` | ipify — off by default (`ipTracking: true`) |
-| `ip_address` | ipify API |
+
+#### Consent and the campaign cookies (v1.13)
+
+Security audit 2026-12-09 (SOC 2). Before v1.13 a form without `d2-attribution`
+wrote `utm_*`, `gclid` / `fbclid` / `msclkid` and `gaclientid` cookies for 365
+days on the first pageview, before the visitor answered the banner. Now:
+
+| Consent ([`digi2.consent()`](#digi2consentcategory-v113)) | Cookies | Form fields |
+|---|---|---|
+| none yet (`unknown`), or a loader older than 1.13 | nothing written | `utm_*` from this page's URL; no click id values |
+| `analytics_storage` granted | `utm_*`, `gaclientid` | `utm_*` from the URL, else the cookie |
+| `ad_storage` granted | `gclid`, `fbclid`, `msclkid` | click ids from the URL, else the cookie |
+| explicit refusal (`denied`) | that category's cookies deleted | as for `unknown` |
+
+Consent that arrives after the page loaded is picked up on `consent:updated`
+(the `google` module), on `submit` (capture phase, before the form is read)
+and on `pagehide` — so a visitor who accepts a GTM banner (Cookiebot…) on the
+landing page still carries the campaign to the form on the next page. Every
+value is cut to 200 characters, and the cookies get `Secure` on https.
+
+`PAGE_URL` used to be `location.href`: an e-mail, a password-reset token or a
+magic link in the query went into the CRM with the lead. It now keeps only the
+origin, the path and the campaign keys consent allows (the same rules as
+`digi2.attribution.pageUrl()`). A site that needs another key in it lists it:
+
+```js
+digi2.forms.create('lead', { pageUrlParams: ['lokal', 'id'] });   // or 'lokal|id'
+```
+```html
+<div d2-form="lead" d2-form-page-url-params="lokal|id">…</div>
+```
+
+`PAGE_REFERRER` is the previous page without its query and hash. A field the
+site put in the form itself (same name) is never overwritten, as before.
+
+Also v1.13: field names and messages in the error summary are inserted as
+text, not HTML (`summaryMessage` itself is still HTML), and a cookie with a
+stray `%` no longer breaks reading the other cookies.
 
 ### Context Capture
 

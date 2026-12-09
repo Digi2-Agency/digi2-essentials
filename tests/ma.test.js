@@ -101,7 +101,9 @@ function element(attrs, tagName) {
  *   dysk      wspólny magazyn między odsłonami
  *   zegar     { t } - wspólny czas
  *   koperta   obiekt koperty (fetch go zwraca) albo null = 404
- *   cfg       atrybuty tagu loadera
+ *   cfg       atrybuty tagu loadera (przy kopercie z consentRequired:false
+ *             domyślnie d2-ma-consent-required="false", v1.13)
+ *   bezAtrybutuZgody  bez tego domyślnego atrybutu
  *   search    location.search
  *   referrer  document.referrer (ma.33)
  *   zgoda     stan Consent Mode w localStorage
@@ -148,7 +150,13 @@ function strona(opts) {
   const zmianyPietra = [];
   const klatki = [];
   const naMape = [];
-  const cfgEl = element(Object.assign({ 'd2-ma': '' }, o.cfg || {}));
+  // v1.13: koperta z consentRequired:false sama zgody już nie wyłącza — robi to
+  // tylko atrybut tagu. Odsłona z taką kopertą dostaje więc domyślnie
+  // d2-ma-consent-required="false" (tak, jak musi stać na tagu dema).
+  // bezAtrybutuZgody: true = tag bez tego atrybutu (test nowej reguły).
+  const kopertaBezZgody = !!(o.koperta && o.koperta.storage && o.koperta.storage.consentRequired === false);
+  const domyslneCfg = kopertaBezZgody && !o.bezAtrybutuZgody ? { 'd2-ma-consent-required': 'false' } : {};
+  const cfgEl = element(Object.assign({ 'd2-ma': '' }, domyslneCfg, o.cfg || {}));
   const naDokumencie = {};
   const naOknie = {};
   const elementy = o.elementy || [];
@@ -817,9 +825,10 @@ test('mapa: highlightObject przełączający piętro synchronicznie nie odpala n
 // gtag() wkłada do dataLayer obiekt arguments, nie tablicę.
 function gtag() { return arguments; }
 
-test('reguła „lub”: zgoda wymagana, gdy JSON true albo atrybut true — cztery kombinacje', async () => {
+test('v1.13: zgodę wyłącza tylko atrybut "false"; koperta może ją tylko włączyć — kombinacje', async () => {
   const przypadki = [
-    { json: false, attr: null, wymagana: false },
+    { json: false, attr: null, wymagana: true },   // v1.13: sama koperta false już nie wyłącza zgody
+    { json: false, attr: 'false', wymagana: false },
     { json: false, attr: 'true', wymagana: true },
     { json: true, attr: null, wymagana: true },
     { json: true, attr: 'true', wymagana: true },
@@ -830,6 +839,7 @@ test('reguła „lub”: zgoda wymagana, gdy JSON true albo atrybut true — czt
     const env = await start({
       koperta: koperta([POKOJE], { storage: { consentRequired: p.json }, demoState: { crmCallResult: null, crmCallSeq: 0, timeScale: 60 } }),
       cfg: p.attr == null ? {} : { 'd2-ma-consent-required': p.attr },
+      bezAtrybutuZgody: true,
     });
     for (const id of ['A_1', 'A_2', 'A_3']) { env.dataLayer.push(unitOpen(id)); await env.minie(6000); }
     if (!p.wymagana) {
@@ -964,7 +974,8 @@ test('Consent Mode z szablonu CMP w GTM: stan tagu Google odblokowuje', async ()
 
 test('ma.31: pusty d2-ma czeka z otwarciem magazynu na digi2.ma.load() — powrót widzi scenariusze', async () => {
   const k = koperta([POWROT]);
-  const p1 = await start({});
+  // v1.13: koperta z JS (consentRequired:false) wyłącza zgodę tylko razem z atrybutem tagu.
+  const p1 = await start({ cfg: { 'd2-ma-consent-required': 'false' } });
   p1.dataLayer.push(unitOpen('A_1'));
   await p1.gotowe();
   assert.equal(p1.ma.profile(), null, 'przed load() magazyn zamknięty');
@@ -1085,11 +1096,20 @@ test('ma.31: otwarcie bez wymogu zgody zdejmuje znacznik — potem nieznana zgod
 
 test('ma.31: koperta bez wymogu zgody kończy czekanie (hold)', async () => {
   const p1 = await profilZeZgoda();
-  const p2 = await powrot(p1, 2 * H, { dataLayer: [] });
+  // v1.13: koperta false kończy czekanie tylko na tagu z d2-ma-consent-required="false".
+  const p2 = await powrot(p1, 2 * H, { dataLayer: [], cfg: { 'd2-ma-consent-required': 'false' } });
   assert.equal(p2.ma.profile(), null);
   await p2.ma.load(koperta([]));
   await p2.gotowe();
   assert.equal(p2.ma.profile().visits, 2);
+});
+
+test('v1.13: koperta false bez atrybutu tagu nie kończy czekania na zgodę', async () => {
+  const p1 = await profilZeZgoda();
+  const p2 = await powrot(p1, 2 * H, { dataLayer: [] });
+  await p2.ma.load(koperta([]));
+  await p2.gotowe();
+  assert.equal(p2.ma.profile(), null, 'magazyn zamknięty do decyzji gościa');
 });
 
 test('ma.31: bezpiecznik — baza bez znacznika zgody (zebrana bez wymogu, sprzed ma.31) kasuje się przy nieznanej zgodzie', async () => {
