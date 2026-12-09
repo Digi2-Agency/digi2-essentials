@@ -1,7 +1,7 @@
 /* digi2 essentials — dane dokumentacji (część 1: config, start, cms, filter, forms, popups, toasts) */
 window.D2DOCS = {
-  cdn: 'https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@main/dist/digi2-loader.min.js',
-  version: 'gałąź main · 07.2026',
+  cdn: 'https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@latest/dist/digi2-loader.min.js',
+  version: '@latest (najnowszy stabilny tag)',
 
   categories: [
     { label: 'Start', items: ['start', 'loader'] },

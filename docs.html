@@ -975,6 +975,16 @@
       <span class="ic">ℹ︎</span>
       <p>Flags on the loader tag and every <code>&lt;digi2-module&gt;</code> on the page are merged and de-duplicated. You can still keep global modules on the loader tag and add page-specific ones with the element. <code>d2-gtm="GTM-XXX"</code> and <code>d2-ab-tests="configName"</code> work on the element too.</p>
     </div>
+    <h3>Only known module names load</h3>
+    <p>From v1.12.1 the loader fetches only the modules its release ships. Anything else is skipped with one <code>console.warn</code> and no request.</p>
+    <table>
+      <tr><th>On the page</th><th>Result</th></tr>
+      <tr><td><code>d2-forms</code>, <code>d2-modules="forms popups"</code>, aliases (<code>d2-gtm</code>, <code>d2-accordion</code>, <code>d2-dropdown</code>, <code>d2-format-price</code>…)</td><td>Loaded as before</td></tr>
+      <tr><td>Unknown flag (<code>d2-foo</code>) or typo in <code>d2-modules</code></td><td>Not fetched, <code>console.warn</code> once (before: a 404 request, or a file from a prerelease tag through <code>@latest</code>)</td></tr>
+      <tr><td>A name with a path (<code>d2-modules="../../npm/pkg@1/x"</code>)</td><td>Not fetched (before: any file jsDelivr serves)</td></tr>
+      <tr><td><code>digi2.modules.require('nope')</code></td><td>Rejects with <code>Unknown module "nope"</code>, no request</td></tr>
+    </table>
+    <p class="muted">The list is <code>KNOWN_MODULES</code> in <code>digi2-loader.js</code>: every file in <code>webflow-scripts/modules/</code> plus the legacy <code>floating-dock</code>.</p>
     <div class="callout callout--tip">
       <span class="ic">✓</span>
       <p>Calling a module’s API also auto-loads it on demand (e.g. <code>digi2.forms.create()</code>). Use <code>&lt;digi2-module&gt;</code> when you rely on declarative features (<code>d2-show-popup</code>, consent masters, auto-format) that need the module present without a JS call.</p>
@@ -989,7 +999,7 @@
 &lt;script src=<span class="string">"…/digi2-essentials@latest/dist/digi2-loader.min.js"</span> <span class="prop">d2-forms</span> <span class="prop">d2-popups</span>&gt;&lt;/script&gt;
 
 <span class="comment">&lt;!-- Embed on the booking page --&gt;</span>
-&lt;script src=<span class="string">"…/digi2-essentials@v1.9.0-ma.46/dist/digi2-loader.min.js"</span> <span class="prop">d2-booking</span>=<span class="string">"pk_live_…"</span>&gt;&lt;/script&gt;</code></pre>
+&lt;script src=<span class="string">"…/digi2-essentials@v1.12.0/dist/digi2-loader.min.js"</span> <span class="prop">d2-booking</span>=<span class="string">"pk_live_…"</span>&gt;&lt;/script&gt;</code></pre>
     <table>
       <tr><th>What</th><th>With two loaders</th></tr>
       <tr><td><code>digi2.onReady</code> / <code>loaded</code></td><td>Fires <strong>once</strong>, after the modules of <em>both</em> loaders are in (a module that fails still counts as done)</td></tr>

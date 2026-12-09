@@ -16,6 +16,31 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.12.1 — niewydana (czeka na decyzję Piotra); loader ładuje tylko znane moduły; dotyczy każdej strony z loaderem
+
+Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SOC 2).
+
+- **Loader pobiera wyłącznie moduły ze swojej wersji.** Nazwa modułu szła
+  wprost do adresu skryptu, więc atrybut na stronie (np. z treści CMS albo
+  Embedu) `d2-modules="../../../../../npm/pakiet@1/x"` ładował dowolny plik,
+  który serwuje jsDelivr, a nieznany `d2-x` ładował `modules/x` także z tagu
+  przedpremierowego przez `@latest`. Teraz nieznana nazwa, literówka albo
+  nazwa ze ścieżką = brak żądania i jedno `console.warn`, a
+  `digi2.modules.require()` odrzuca obietnicę błędem `Unknown module`.
+  **Przy podbijaniu wersji:** strona z atrybutem `d2-coś`, który nie jest
+  modułem, przestaje robić żądanie 404 (było `console.error`, jest
+  `console.warn`). Wszystkie dotychczasowe moduły i aliasy (`d2-gtm`,
+  `d2-accordion`, `d2-dropdown`, `d2-format-*`, `d2-country-picker-*`…) oraz
+  `floating-dock` ładują się jak dotąd. Strona z taką flagą nie czeka już
+  na dwie nieudane próby pobrania, więc `digi2.onReady` rusza wcześniej.
+  `d2-ab-datalayer` na tagu loadera jest opcją `ab-tests`, nie modułem: bez
+  ostrzeżenia i bez żądania.
+- **Dwa loadery:** ochronę daje loader witryny (pierwszy na stronie). Gdy jest
+  starszy niż 1.12.1, a nowy jest tylko w Embedzie, deklaracje i
+  `digi2.modules.require()` obsługuje stary loader bez listy.
+- Dokumentacja: przykłady osadzenia w `docs/` nie wskazują już `@main`, a
+  przykład dwóch loaderów przypina `@v1.12.0` zamiast tagu przedpremierowego.
+
 ## v1.12.0 — wersja stabilna (`@latest`), po zgodzie Filipa 2026-12-03 („To jest cel”, scalenie #92 i wydanie); scroll: cel na środku ekranu, auto-start, współpraca z Webflow, flaga `d2-scroll-anchors`; dotyczy stron z `d2-scroll` (moduł) i każdej strony z loaderem (jedna reguła: `d2-scroll-*` → moduł `scroll`)
 
 Zlecenie Filipa 2026-12-03 (mapeciaki.pl, podstrona native speaker: przycisk
