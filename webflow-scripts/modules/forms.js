@@ -54,6 +54,13 @@
  *   GCLID, FBCLID, MSCLKID, GOOGLE_ANALYTICS_ID,
  *   PAGE_URL, PAGE_TITLE, PAGE_REFERRER, IP_ADDRESS
  *
+ * v1.13 (audit 2026-12-09), without d2-attribution: utm_* / gaclientid cookies only
+ * with analytics_storage, gclid / fbclid / msclkid with ad_storage (digi2.consent()
+ * of the loader); an explicit refusal deletes them. Without consent the fields get
+ * this page's UTM from the URL and no click id value. PAGE_URL = origin + path +
+ * consented campaign keys + pageUrlParams (d2-form-page-url-params), PAGE_REFERRER
+ * without its query. Values cut to 200 characters.
+ *
  * With d2-attribution on the loader (v1.11): UTM_* / GCLID / FBCLID / MSCLKID
  * come from digi2.attribution (one consistent set, no cookies, stored only
  * after consent), plus ATTRIBUTION_PATH and ATTRIBUTION_STATUS; refreshed on
@@ -280,8 +287,20 @@
     // when the cookies module hasn't loaded yet.
     var date = new Date();
     date.setTime(date.getTime() + days * 864e5);
-    document.cookie = encodeURIComponent(name) + '=' + encodeURIComponent(value) +
-      ';expires=' + date.toUTCString() + ';path=/;SameSite=Lax';
+    try {
+      document.cookie = encodeURIComponent(name) + '=' + encodeURIComponent(value) +
+        ';expires=' + date.toUTCString() + ';path=/;SameSite=Lax' + _secure();
+    } catch (e) { /* cookies blocked — this pageview still has the URL values */ }
+  }
+
+  function _deleteCookie(name) {
+    try {
+      document.cookie = encodeURIComponent(name) + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Lax' + _secure();
+    } catch (e) { /* cookies blocked */ }
+  }
+
+  function _secure() {
+    try { return window.location.protocol === 'https:' ? ';Secure' : ''; } catch (e) { return ''; }
   }
 
   function _getCookie(name) {
@@ -290,7 +309,41 @@
     var match = document.cookie.match(
       new RegExp('(?:^|;\\s*)' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)')
     );
-    return match ? decodeURIComponent(match[1]) : null;
+    if (!match) return null;
+    // A value that is not valid percent-encoding is still a value.
+    try { return decodeURIComponent(match[1]); } catch (e) { return match[1]; }
+  }
+
+  // Consent Mode state of one category: 'granted' | 'denied' | 'unknown'
+  // (v1.13). Read from the loader's digi2.consent(), the same sources as
+  // d2-attribution; a loader without it (older than 1.13, or no loader) means
+  // 'unknown' — nothing is stored, the form still gets this pageview's values.
+  function _consent(category) {
+    var f = window.digi2 && window.digi2.consent;
+    if (typeof f !== 'function') return 'unknown';
+    try { return f(category); } catch (e) { return 'unknown'; }
+  }
+
+  var CAT_UTM = 'analytics_storage';
+  var CAT_ADS = 'ad_storage';
+  // One campaign value in a cookie and in the lead: long enough for any real
+  // campaign name, short enough that a crafted link cannot flood the CRM.
+  var MAX_PARAM_LENGTH = 200;
+
+  function _cap(v) {
+    return v == null ? '' : String(v).slice(0, MAX_PARAM_LENGTH);
+  }
+
+  function _escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // "https://a.pl/x?y=1#z" → "https://a.pl/x"; '' for anything unreadable.
+  function _stripUrl(href) {
+    if (!href) return '';
+    try { var u = new URL(String(href)); return u.origin + u.pathname; } catch (e) { return ''; }
   }
 
   // d2-attribution on the loader (v1.11): the loader's digi2.attribution is the
@@ -490,6 +543,7 @@
         gaClientId: true,
         ipTracking: false,
         pageMeta: true,
+        pageUrlParams: null,          // v1.13: extra query keys kept in PAGE_URL, e.g. ['lokal'] or 'lokal|id'
         cookieDurationDays: 365,
         customFields: {},
         ipApiUrl: 'https://api.ipify.org?format=json',
@@ -551,12 +605,23 @@
       // 1. Neutralize browser autofill background color
       this._injectAutofillReset();
 
-      // 2. Capture URL params into cookies
+      // 2. Capture URL params (cookies only with consent)
       this._captureUrlParams();
 
       // 3. Inject hidden fields
       this._injectTrackingFields();
-      if (_attr()) {
+      if (!_attr()) {
+        var selfCk = this;
+        // Consent may come after load: values and PAGE_URL follow it.
+        this._boundTrackingRefresh = function () {
+          if (!selfCk.formElement) return;
+          selfCk._persistTracking();
+          selfCk._injectCookieTrackingFields();
+          if (selfCk.options.pageMeta) selfCk._setTrackingField('PAGE_URL', selfCk._pageUrl(), false);
+        };
+        this.formElement.addEventListener('submit', this._boundTrackingRefresh, true);
+        if (window.digi2.on) window.digi2.on('consent:updated', this._boundTrackingRefresh);
+      } else {
         var selfAttr = this;
         this._boundAttributionRefresh = function () {
           var a = _attr();
@@ -659,6 +724,15 @@
         this._boundAttributionRefresh = null;
       }
       this._attributionNames = null;
+      if (this._boundTrackingRefresh) {
+        if (this.formElement) this.formElement.removeEventListener('submit', this._boundTrackingRefresh, true);
+        if (window.digi2.off) window.digi2.off('consent:updated', this._boundTrackingRefresh);
+        this._boundTrackingRefresh = null;
+      }
+      if (this._boundPersist) {
+        try { window.removeEventListener('pagehide', this._boundPersist); } catch (e) { /* no window events */ }
+        this._boundPersist = null;
+      }
 
       this._inputFilters.forEach(function (entry) {
         entry.input.removeEventListener('input', entry.handler);
@@ -1260,7 +1334,9 @@
         var messages = field.errors.map(function (ruleName) {
           return self._getErrorMessage(ruleName, fieldRules[ruleName]);
         });
-        html += '<li><strong>' + field.name + '</strong>: ' + messages.join(', ') + '</li>';
+        // Field names and messages as text: a name or a message with markup
+        // is shown, never run (audit 2026-12-09). summaryMessage stays HTML.
+        html += '<li><strong>' + _escapeHtml(field.name) + '</strong>: ' + _escapeHtml(messages.join(', ')) + '</li>';
       });
       html += '</ul>';
 
@@ -1304,35 +1380,64 @@
       }
     }
 
-    // ---- Capture URL params to cookies --------------------------------------
+    // ---- Capture URL params, store them only with consent ---------------------
+    //
+    // v1.13 (audit 2026-12-09): utm_* / click ids from the URL are kept in
+    // memory for this pageview and go into the form either way, but a cookie is
+    // written only with consent: utm_* and gaclientid with analytics_storage,
+    // gclid / fbclid / msclkid with ad_storage. An explicit refusal deletes
+    // them. Consent that comes later (banner click, then the next page) is
+    // caught on consent:updated, on submit and when the page is left
+    // (pagehide), so a visitor who accepts still carries the campaign on.
 
     _captureUrlParams() {
       if (_attr()) { _log('d2-attribution → no utm / click id cookies'); return; }
-      var days = this.options.cookieDurationDays;
-
+      var landing = { utm: {}, click: {} };
       try {
         var urlParams = new URLSearchParams(window.location.search);
-
-        if (this.options.utmTracking) {
-          UTM_PARAMS.forEach(function (param) {
-            var val = urlParams.get(param);
-            if (val) _setCookie(param, val, days);
-          });
-        }
-
-        if (this.options.clickIdTracking) {
-          CLICK_IDS.forEach(function (param) {
-            var val = urlParams.get(param);
-            if (val) _setCookie(param, val, days);
-          });
-        }
-
-        if (this.options.gaClientId && !_getCookie('gaclientid')) {
-          var clientId = this._getGAClientId();
-          if (clientId) _setCookie('gaclientid', clientId, days);
-        }
+        UTM_PARAMS.forEach(function (p) { var v = urlParams.get(p); if (v) landing.utm[p] = _cap(v); });
+        CLICK_IDS.forEach(function (p) { var v = urlParams.get(p); if (v) landing.click[p] = _cap(v); });
       } catch (e) {
         console.error('[digi2.forms] Error capturing URL params:', e);
+      }
+      this._landing = landing;
+      this._persistTracking();
+
+      var self = this;
+      // consent:updated is handled by _boundTrackingRefresh (_init); a banner
+      // that speaks only Consent Mode is caught here, before the next page.
+      this._boundPersist = function () { self._persistTracking(); };
+      try { window.addEventListener('pagehide', this._boundPersist); } catch (e) { /* no window events */ }
+    }
+
+    // Write what consent allows, delete what was refused. Safe to call often.
+    _persistTracking() {
+      var landing = this._landing || { utm: {}, click: {} };
+      var days = this.options.cookieDurationDays;
+      var utm = _consent(CAT_UTM), ads = _consent(CAT_ADS);
+      try {
+        if (this.options.utmTracking) {
+          UTM_PARAMS.forEach(function (p) {
+            if (utm === 'granted' && landing.utm[p]) _setCookie(p, landing.utm[p], days);
+            else if (utm === 'denied') _deleteCookie(p);
+          });
+        }
+        if (this.options.clickIdTracking) {
+          CLICK_IDS.forEach(function (p) {
+            if (ads === 'granted' && landing.click[p]) _setCookie(p, landing.click[p], days);
+            else if (ads === 'denied') _deleteCookie(p);
+          });
+        }
+        if (this.options.gaClientId) {
+          if (utm === 'granted' && !_getCookie('gaclientid')) {
+            var clientId = this._getGAClientId();
+            if (clientId) _setCookie('gaclientid', clientId, days);
+          } else if (utm === 'denied') {
+            _deleteCookie('gaclientid');
+          }
+        }
+      } catch (e) {
+        console.error('[digi2.forms] Error storing URL params:', e);
       }
     }
 
@@ -1451,58 +1556,81 @@
       });
     }
 
+    // Without d2-attribution. This pageview's URL wins over a stored cookie;
+    // click id values only with ad_storage (as d2-attribution does), so the
+    // lead carries nothing the visitor refused. A field the site already has
+    // is left alone. Called again on submit and on consent:updated.
     _injectCookieTrackingFields() {
+      var self = this;
+      var landing = this._landing || { utm: {}, click: {} };
+      var ads = _consent(CAT_ADS) === 'granted';
+
       if (this.options.utmTracking) {
-        var self = this;
-        UTM_PARAMS.forEach(function (param) {
-          var fieldName = param.toUpperCase();
-          if (!self._hasField(fieldName)) {
-            self._injectField(fieldName, _getCookie(param) || '');
-          } else {
-            _log('skip duplicate → ' + fieldName);
-          }
+        UTM_PARAMS.forEach(function (p) {
+          self._setTrackingField(p.toUpperCase(), landing.utm[p] || _cap(_getCookie(p)), false);
         });
       }
-
       if (this.options.clickIdTracking) {
-        var self2 = this;
-        CLICK_IDS.forEach(function (param) {
-          var fieldName = param.toUpperCase();
-          var val = _getCookie(param) || '';
-          if (!val) {
-            _log('skip empty click ID → ' + fieldName);
-            return;
-          }
-          if (!self2._hasField(fieldName)) {
-            self2._injectField(fieldName, val);
-          } else {
-            _log('skip duplicate → ' + fieldName);
-          }
+        CLICK_IDS.forEach(function (p) {
+          var val = ads ? (landing.click[p] || _cap(_getCookie(p))) : '';
+          self._setTrackingField(p.toUpperCase(), val, true);
         });
       }
-
       if (this.options.gaClientId) {
-        if (!this._hasField('GOOGLE_ANALYTICS_ID')) {
-          this._injectField('GOOGLE_ANALYTICS_ID', _getCookie('gaclientid') || '');
-        } else {
-          _log('skip duplicate → GOOGLE_ANALYTICS_ID');
-        }
+        this._setTrackingField('GOOGLE_ANALYTICS_ID', _getCookie('gaclientid') || this._getGAClientId() || '', false);
       }
+    }
 
+    // A field the site put in the form stays the site's. Ours is updated; an
+    // optional one (click ids) is added only once it has a value.
+    _setTrackingField(name, value, optional) {
+      var own = this._findField(name, false);
+      if (own && this._injectedInputs.indexOf(own) === -1) { _log('skip duplicate → ' + name); return; }
+      if (own) { own.value = value; return; }
+      if (optional && !value) { _log('skip empty click ID → ' + name); return; }
+      this._injectField(name, value);
+    }
+
+    // PAGE_URL without d2-attribution (v1.13, audit 2026-12-09): the full
+    // address could carry an e-mail, a reset token or a magic link into the
+    // CRM. Kept: origin and path, utm_* with analytics_storage, click ids with
+    // ad_storage (the rules of digi2.attribution.pageUrl), and the keys listed
+    // in pageUrlParams / d2-form-page-url-params. No #hash.
+    _pageUrl() {
+      var u;
+      try { u = new URL(String(window.location.href)); } catch (e) { return ''; }
+      var keep = {};
+      if (_consent(CAT_UTM) === 'granted') UTM_PARAMS.forEach(function (k) { keep[k] = true; });
+      if (_consent(CAT_ADS) === 'granted') CLICK_IDS.forEach(function (k) { keep[k] = true; });
+      this._pageUrlParams().forEach(function (k) { keep[k] = true; });
+      var out = u.origin + u.pathname;
+      var parts = [];
+      u.searchParams.forEach(function (v, k) {
+        if (keep[k]) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(_cap(v)));
+      });
+      return parts.length ? out + '?' + parts.join('&') : out;
+    }
+
+    _pageUrlParams() {
+      var raw = this.options.pageUrlParams;
+      if (raw == null && this.formElement) {
+        var host = this.formElement.closest ? this.formElement.closest('[d2-form-page-url-params], [data-d2-form-page-url-params]') : null;
+        if (host) raw = host.getAttribute('d2-form-page-url-params') || host.getAttribute('data-d2-form-page-url-params');
+      }
+      if (!raw) return [];
+      var list = Array.isArray(raw) ? raw : String(raw).split(/[|,]/);
+      return list.map(function (k) { return String(k).trim(); }).filter(Boolean);
     }
 
     _injectPageFields() {
       if (this.options.pageMeta) {
         // With d2-attribution PAGE_URL is the layer's (_injectAttributionFields).
-        if (!_attr() && !this._hasField('PAGE_URL')) {
-          this._injectField('PAGE_URL', window.location.href);
-        }
+        if (!_attr()) this._setTrackingField('PAGE_URL', this._pageUrl(), false);
         if (!this._hasField('PAGE_TITLE')) {
           this._injectField('PAGE_TITLE', document.title);
         }
-        if (!this._hasField('PAGE_REFERRER')) {
-          this._injectField('PAGE_REFERRER', document.referrer || '');
-        }
+        // Origin and path only: the query of the previous page is not ours to keep.
+        this._setTrackingField('PAGE_REFERRER', _stripUrl(document.referrer), false);
       }
 
       var custom = this.options.customFields;

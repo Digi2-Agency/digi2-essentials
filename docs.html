@@ -1143,7 +1143,7 @@ digi2.<span class="fn">log</span>(<span class="string">'myModule'</span>, <span 
       <tr><td><code>startOn</code></td><td><code>null</code></td><td><code>'intro:done'</code> — hold the automatic triggers until that milestone. <code>{ event, timeout }</code> tunes the failsafe. Also readable from <code>d2-popup-start-on</code>. See <a href="#popups-start-gate">Waiting for an Intro</a></td></tr>
       <tr><td><code>utm</code></td><td><code>null</code></td><td><code>'utm_source:facebook|instagram'</code> — only show to that traffic. See <a href="#popups-traffic">Campaign Targeting</a></td></tr>
       <tr><td><code>utmExclude</code></td><td><code>null</code></td><td><code>'utm_medium:cpc'</code> — never show to that traffic. Beats <code>utm</code></td></tr>
-      <tr><td><code>utmCookie</code></td><td><code>true</code></td><td>Remember the campaign on first touch, so the gate still matches after the visitor navigates. Ignored with <a href="#attribution">d2-attribution</a></td></tr>
+      <tr><td><code>utmCookie</code></td><td><code>true</code></td><td>Remember the campaign on first touch, so the gate still matches after the visitor navigates. v1.13: only with consent (click ids: <code>ad_storage</code>, other keys: <code>analytics_storage</code>), a refusal deletes it. Ignored with <a href="#attribution">d2-attribution</a></td></tr>
       <tr><td><code>utmCookieDays</code></td><td><code>365</code></td><td>How long that memory lasts</td></tr>
       <tr><td><code>sequence</code></td><td><code>null</code></td><td><code>[4, {after: 60, afterPageChange: true}, 180]</code> — show this popup repeatedly across the visit. See <a href="#popups-sequences">Sequences</a></td></tr>
     </table>
@@ -1446,6 +1446,7 @@ digi2.<span class="fn">signal</span>(<span class="string">'intro:done'</span>)</
 
     <h3>It survives navigation</h3>
     <p>A campaign parameter only exists in the URL of the landing page. A gate reading just the query string would go dark the moment the visitor clicks through — taking <code>openAfterDelay</code>, <code>openAfterPageViews</code> and sequences with it. So the module reads the URL first and falls back to a cookie it writes on first touch, under the same name the forms module uses (<code>utm_source</code>, …) — one shared value, not two copies. Set <code>utmCookie: false</code> to skip that write.</p>
+    <p><strong>v1.13: the cookie only with consent</strong> (<a href="#forms-tracking">digi2.consent()</a>): a click id key (<code>gclid</code>, <code>fbclid</code>, <code>msclkid</code>, <code>gbraid</code>, <code>wbraid</code>, <code>ttclid</code>, <code>li_fat_id</code>) needs <code>ad_storage</code>, any other key <code>analytics_storage</code>. Without consent the gate still works on the landing page from the URL; the next page has nothing to read. Consent given later is stored on <code>consent:updated</code> and <code>pagehide</code>; an explicit refusal deletes the cookie.</p>
     <p>With <a href="#attribution">d2-attribution</a> on the loader the gate reads the loader instead: <code>utm_*</code> from the last source of the visit (stored only after consent), any other key from the current URL only. No cookie is written; <code>utmCookie</code> / <code>utmCookieDays</code> do nothing.</p>
 
     <h3>Where the gate sits</h3>
@@ -1803,22 +1804,58 @@ digi2.forms.<span class="fn">validate</span>(<span class="string">''</span>, { <
     <p>Auto-injected hidden inputs:</p>
     <table>
       <tr><th>Input name</th><th>Source</th><th>Option</th></tr>
-      <tr><td><code>UTM_CAMPAIGN</code></td><td>URL param → cookie</td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>UTM_SOURCE</code></td><td>URL param → cookie</td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>UTM_MEDIUM</code></td><td>URL param → cookie</td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>UTM_CONTENT</code></td><td>URL param → cookie</td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>UTM_TERM</code></td><td>URL param → cookie</td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>GCLID</code></td><td>URL param → cookie (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
-      <tr><td><code>FBCLID</code></td><td>URL param → cookie (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
-      <tr><td><code>MSCLKID</code></td><td>URL param → cookie (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
-      <tr><td><code>GOOGLE_ANALYTICS_ID</code></td><td><code>_ga</code> cookie</td><td><code>gaClientId</code></td></tr>
-      <tr><td><code>PAGE_URL</code></td><td><code>location.href</code></td><td><code>pageMeta</code></td></tr>
+      <tr><td><code>UTM_CAMPAIGN</code></td><td>URL param, else the cookie (cookie only with consent)</td><td><code>utmTracking</code></td></tr>
+      <tr><td><code>UTM_SOURCE</code></td><td>URL param, else the cookie (cookie only with consent)</td><td><code>utmTracking</code></td></tr>
+      <tr><td><code>UTM_MEDIUM</code></td><td>URL param, else the cookie (cookie only with consent)</td><td><code>utmTracking</code></td></tr>
+      <tr><td><code>UTM_CONTENT</code></td><td>URL param, else the cookie (cookie only with consent)</td><td><code>utmTracking</code></td></tr>
+      <tr><td><code>UTM_TERM</code></td><td>URL param, else the cookie (cookie only with consent)</td><td><code>utmTracking</code></td></tr>
+      <tr><td><code>GCLID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
+      <tr><td><code>FBCLID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
+      <tr><td><code>MSCLKID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
+      <tr><td><code>GOOGLE_ANALYTICS_ID</code></td><td><code>gaclientid</code> cookie, else <code>_ga</code></td><td><code>gaClientId</code></td></tr>
+      <tr><td><code>PAGE_URL</code></td><td>Origin + path, campaign keys consent allows, keys from <code>pageUrlParams</code>. No other query, no <code>#hash</code> (v1.13)</td><td><code>pageMeta</code>, <code>pageUrlParams</code></td></tr>
       <tr><td><code>PAGE_TITLE</code></td><td><code>document.title</code></td><td><code>pageMeta</code></td></tr>
-      <tr><td><code>PAGE_REFERRER</code></td><td><code>document.referrer</code></td><td><code>pageMeta</code></td></tr>
+      <tr><td><code>PAGE_REFERRER</code></td><td>Origin + path of <code>document.referrer</code>, no query (v1.13)</td><td><code>pageMeta</code></td></tr>
       <tr><td><code>ATTRIBUTION_PATH</code> / <code>ATTRIBUTION_STATUS</code></td><td>Only with <a href="#attribution">d2-attribution</a></td><td><code>utmTracking</code></td></tr>
       <tr><td><code>IP_ADDRESS</code></td><td>ipify.org API</td><td><code>ipTracking</code></td></tr>
     </table>
     <p class="muted">Names are uppercase — that is what Make scenarios map. With <a href="#attribution">d2-attribution</a> on the loader every UTM / click id field comes from <code>digi2.attribution</code> instead of cookies: nothing written before consent, and never a set mixed from two campaigns. See <a href="#attribution-fields">Lead Fields &amp; Path</a>.</p>
+
+    <h3>Consent and the campaign cookies <span class="muted">(v1.13)</span></h3>
+    <p>Before v1.13 a form wrote <code>utm_*</code>, click id and <code>gaclientid</code> cookies for 365 days on the first pageview, before the banner was answered. Now the cookie waits for consent; the form still gets this page's campaign.</p>
+    <table>
+      <tr><th>Consent</th><th>Cookies</th><th>Form fields</th></tr>
+      <tr><td>none yet, or a loader older than 1.13</td><td>nothing written</td><td><code>UTM_*</code> from this page's URL, no click id values</td></tr>
+      <tr><td><code>analytics_storage</code> granted</td><td><code>utm_*</code>, <code>gaclientid</code></td><td><code>UTM_*</code> from the URL, else the cookie</td></tr>
+      <tr><td><code>ad_storage</code> granted</td><td><code>gclid</code>, <code>fbclid</code>, <code>msclkid</code></td><td>click ids from the URL, else the cookie</td></tr>
+      <tr><td>refused explicitly</td><td>that category's cookies deleted</td><td>as with no consent</td></tr>
+    </table>
+    <p>Consent given after load is picked up on <code>consent:updated</code>, on submit and on <code>pagehide</code> — a GTM banner (Cookiebot…) accepted on the landing page still carries the campaign to the next page. Values are cut to 200 characters, cookies get <code>Secure</code> on https. The same rule applies to the cookie of <a href="#popups-traffic">d2-popup-utm</a>.</p>
+    <div class="platform" data-platform>
+      <div class="platform-tabs">
+        <button class="platform-tab is-active" data-platform-tab="js"><span class="dot"></span>JavaScript</button>
+        <button class="platform-tab" data-platform-tab="webflow"><span class="dot"></span>Webflow</button>
+      </div>
+
+      <div class="platform-panel is-active" data-platform-panel="js">
+        <pre><code>digi2.forms.<span class="fn">create</span>(<span class="string">'lead'</span>, { <span class="prop">pageUrlParams</span>: [<span class="string">'lokal'</span>, <span class="string">'id'</span>] }); <span class="comment">// or 'lokal|id'</span></code></pre>
+      </div>
+
+      <div class="platform-panel" data-platform-panel="webflow">
+        <div class="wf-map">
+          <div class="wf-el">
+            <span class="wf-elname">Div with <code>d2-form</code></span>
+            <span class="wf-arrow">→</span>
+            <span class="chip chip--attr"><span class="k">Name</span> d2-form-page-url-params</span>
+            <span class="chip chip--attr"><span class="k">Value</span> lokal|id</span>
+            <span class="chip chip--note">← these query keys stay in PAGE_URL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p>The consent state comes from the loader (v1.13, on every site, no flag):</p>
+    <pre><code>digi2.<span class="fn">consent</span>(<span class="string">'ad_storage'</span>)  <span class="comment">// 'granted' | 'denied' | 'unknown' — default category analytics_storage</span></code></pre>
+    <p class="muted">Same sources and order as <code>digi2.attribution.consent()</code> and <a href="#ma">d2-ma</a>: the last <code>gtag('consent', 'update')</code>, the Google tag state, the <a href="#google">d2-gtm</a> saved choice, then defaults. Only an explicit choice is <code>'denied'</code>; a default or regional denial is <code>'unknown'</code>. Read fresh on every call. The error summary shows field names and messages as text since v1.13 (<code>summaryMessage</code> stays HTML).</p>
   </section>
 
   <!-- ── FORMS · CONTEXT CAPTURE ── -->
@@ -3047,7 +3084,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
     <table>
       <tr><th>Loader attribute</th><th>Default</th><th>Effect</th></tr>
       <tr><td><code>d2-ma="URL"</code></td><td>—</td><td>Scenario envelope. Empty = call <code>digi2.ma.load()</code> yourself (a local JSON for tests as an object). ma.31: the module waits for that first <code>load()</code> before it opens the database and counts the visit; without it, it starts with no envelope after 10 s. ma.23: only <code>https://digi2.app/…</code> or <code>https://api.2destate.com/…</code> — any other address, also in <code>digi2.ma.load(url)</code>, is not fetched (console warning, the page runs without MA)</td></tr>
-      <tr><td><code>d2-ma-consent-required</code></td><td>required</td><td>The envelope's <code>storage.consentRequired</code> decides; this applies when the envelope can't be read. <code>"true"</code> forces consent whatever the envelope says</td></tr>
+      <tr><td><code>d2-ma-consent-required</code></td><td>required</td><td>v1.13: only <code>"false"</code> on the tag switches consent off, and only when the envelope doesn't say <code>consentRequired: true</code>. Without the attribute (or with <code>"true"</code>) consent is required whatever the envelope says</td></tr>
       <tr><td><code>d2-ma-consent</code></td><td><code>analytics_storage</code></td><td>Consent Mode category that unlocks storage. Read from any banner that speaks Consent Mode, see below</td></tr>
       <tr><td><code>d2-ma-products-api</code></td><td><code>https://api.2destate.com/api/v1</code></td><td>Where the fresh unit status comes from before a popup</td></tr>
       <tr><td><code>d2-ma-highlight</code></td><td>off</td><td>Highlight units matching the visitor's preferred room count on the 2destate map: single shapes on the floor on screen only (a title repeated on another floor is skipped), one per animation frame, re-applied after a floor change. List order is unchanged</td></tr>
@@ -3059,7 +3096,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
     <p class="muted">The envelope can come from 2destate as well: <code>d2-ma="https://api.2destate.com/api/v1/public/ma/scenario/&lt;site&gt;.json"</code> — same shape, nothing else changes.</p>
     <div class="callout callout--warn">
       <span class="ic">⚠︎</span>
-      <p><strong>On a client site always set <code>d2-ma-consent-required="true"</code>.</strong> Without it the envelope decides, and one published with <code>consentRequired: false</code> would switch consent off for that site. <code>"false"</code>, <code>d2-ma-refresh</code> and <code>demoState</code> are for our demo copy only.</p>
+      <p><strong>On a client site leave the attribute out or set <code>"true"</code>.</strong> Since v1.13 both require consent whatever the envelope says (before v1.13 an envelope with <code>consentRequired: false</code> switched consent off on a tag without the attribute). <code>"false"</code>, <code>d2-ma-refresh</code> and <code>demoState</code> are for our demo copy only — a demo without the banner needs <code>d2-ma-consent-required="false"</code> on the tag.</p>
     </div>
 
     <h3>Where consent comes from</h3>
@@ -3073,7 +3110,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td>6. <code>gtag('consent', 'default', {...})</code> granted, without <code>region</code></td><td>When no source above knows the category</td></tr>
     </table>
     <p class="muted">Only real <code>gtag()</code> commands count (an <code>arguments</code> object). A plain array <code>['consent', …]</code> is ignored, as the Google tag ignores it. A denial that arrives while the database is opening keeps it closed.</p>
-    <p>Consent is required when the envelope says <code>consentRequired: true</code> <em>or</em> the tag says <code>d2-ma-consent-required="true"</code>. The attribute can force consent but never switch it off. <code>demoState</code> follows the envelope only, so a demo envelope with <code>false</code> plus the attribute waits for the banner, then runs with the demo data. Before consent nothing is stored and no action runs. Events seen while waiting are dropped, including those seen while the envelope was loading.</p>
+    <p>Consent is required unless the tag says <code>d2-ma-consent-required="false"</code> <em>and</em> the envelope doesn't say <code>consentRequired: true</code> (v1.13, security audit: data from the network never switches profiling on without consent). The envelope can only force consent. <code>demoState</code> follows the envelope only, so a demo envelope with <code>false</code> plus the attribute waits for the banner, then runs with the demo data. Before consent nothing is stored and no action runs. Events seen while waiting are dropped, including those seen while the envelope was loading.</p>
     <p><b>ma.31 — three consent states</b> (Piotr's decision, 28.10.2026). A CMP loaded through GTM answers after the module starts, so “not known yet” must not count as a refusal.</p>
     <table>
       <tr><th>State</th><th>When</th><th>Database</th></tr>

@@ -17,6 +17,8 @@
  *   utmExclude:           'utm_medium:cpc'       — never show to this traffic
  *                         with d2-attribution on the loader both read digi2.attribution
  *                         (no utm cookie; utmCookie / utmCookieDays ignored)
+ *                         v1.13: the utm cookie only with consent (click ids: ad_storage,
+ *                         other keys: analytics_storage); a refusal deletes it
  *   startOn:              'intro:done'           — hold automatic triggers until this milestone
  *
  * Start gate (see _openWhen):
@@ -826,12 +828,30 @@
         console.warn('[digi2.popups] "' + this.name + '" — utmCookie / utmCookieDays do nothing with d2-attribution:'
           + ' the loader remembers the source, after consent only.');
       }
+      // v1.13 (audit 2026-12-09): the cookie only with consent — click ids
+      // with ad_storage, any other key with analytics_storage; an explicit
+      // refusal deletes it. Without consent the gate still works on this
+      // pageview from the URL. Consent that comes later is stored on
+      // consent:updated and when the page is left (pagehide).
       if (this.options.utmCookie && !_attribution()) {
+        var self = this;
+        var keys = [];
         [this._utm, this._utmExclude].forEach(function (f) {
           if (!f) return;
           var fresh = _urlParam(f.key);
-          if (fresh) _writeCookieRaw(f.key, fresh, this.options.utmCookieDays);
-        }, this);
+          keys.push({ key: f.key, value: fresh ? String(fresh).slice(0, 200) : '' });
+        });
+        if (!keys.length) return;
+        this._persistTraffic = function () {
+          keys.forEach(function (k) {
+            var c = _trafficConsent(k.key);
+            if (c === 'granted' && k.value) _writeCookieRaw(k.key, k.value, self.options.utmCookieDays);
+            else if (c === 'denied') _writeCookieRaw(k.key, '', -1);
+          });
+        };
+        this._persistTraffic();
+        if (window.digi2.on) window.digi2.on('consent:updated', this._persistTraffic);
+        try { window.addEventListener('pagehide', this._persistTraffic); } catch (e) { /* no window events */ }
       }
     }
 
@@ -1132,6 +1152,11 @@
 
     destroy() {
       _log('destroy → ' + this.name);
+      if (this._persistTraffic) {
+        if (window.digi2.off) window.digi2.off('consent:updated', this._persistTraffic);
+        try { window.removeEventListener('pagehide', this._persistTraffic); } catch (e) { /* no window events */ }
+        this._persistTraffic = null;
+      }
       // Destroyed while open (or mid-fade): drop the key handler and the focus
       // trap, take the popup off the screen and give back the scroll lock.
       // Otherwise the page keeps a popup nothing can close any more, Tab stays
@@ -2075,9 +2100,22 @@
     try {
       var d = new Date();
       d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+      var secure = '';
+      try { secure = window.location.protocol === 'https:' ? ';Secure' : ''; } catch (e) { secure = ''; }
       document.cookie = name + '=' + encodeURIComponent(value)
-        + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+        + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax' + secure;
     } catch (e) { /* cookies blocked — the URL read still works this pageview */ }
+  }
+
+  // Consent Mode state for a traffic key (v1.13): click ids are advertising,
+  // anything else (utm_*, refID…) is analytics. 'unknown' without the
+  // loader's digi2.consent (older loader) — then nothing is stored.
+  var _CLICK_KEYS = { gclid: 1, fbclid: 1, msclkid: 1, gbraid: 1, wbraid: 1, ttclid: 1, li_fat_id: 1 };
+  function _trafficConsent(key) {
+    var f = window.digi2 && window.digi2.consent;
+    if (typeof f !== 'function') return 'unknown';
+    var cat = _CLICK_KEYS[String(key).toLowerCase()] ? 'ad_storage' : 'analytics_storage';
+    try { return f(cat); } catch (e) { return 'unknown'; }
   }
 
   // digi2.attribution from the loader (d2-attribution flag), or null.

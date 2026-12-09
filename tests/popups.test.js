@@ -1144,8 +1144,13 @@ test('sequence: cookieName null ignores any old cookie — new and returning ali
 // Traffic targeting — d2-popup-utm
 // ---------------------------------------------------------------------------
 
-function utmEnv({ search = '', cookie = '', attrs = {}, options = {} } = {}) {
+function utmEnv({ search = '', cookie = '', attrs = {}, options = {}, consent = null } = {}) {
   const env = createEnvironment({ search, cookie });
+  if (consent) {
+    installBus(env);
+    env.consent = consent;
+    env.window.digi2.consent = (c) => env.consent[c] || 'unknown';
+  }
   loadPopupsModule(env);
   const el = createElement('div', Object.assign({ class: 'popup__overlay' }, attrs));
   env.body.appendChild(el);
@@ -1179,16 +1184,51 @@ test('the gate still matches on a later pageview, from the cookie', () => {
   assert.equal(later.inst.isVisible, true);
 });
 
-test('the landing page writes the campaign cookie so the next page can read it', () => {
-  const first = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' } });
+test('the landing page writes the campaign cookie so the next page can read it — with consent (v1.13)', () => {
+  const first = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' },
+    consent: { analytics_storage: 'granted' } });
   assert.match(first.env.document.cookie, /utm_source=facebook/, 'captured on first touch');
 
   const off = utmEnv({
     search: '?utm_source=facebook',
     attrs: { 'd2-popup-utm': 'utm_source:facebook' },
     options: { utmCookie: false },
+    consent: { analytics_storage: 'granted' },
   });
   assert.equal(off.env.document.cookie, '', 'utmCookie:false writes nothing');
+});
+
+test('v1.13: no consent — the gate works on this pageview, no cookie is written', () => {
+  const none = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' }, consent: {} });
+  assert.equal(none.inst.isVisible, true, 'the URL still opens the gate');
+  assert.equal(none.env.document.cookie, '');
+
+  const old = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' } });
+  assert.equal(old.env.document.cookie, '', 'a loader without digi2.consent stores nothing');
+});
+
+test('v1.13: consent after load is stored on consent:updated and on pagehide; refusal deletes', () => {
+  const env = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' }, consent: {} });
+  env.env.consent.analytics_storage = 'granted';
+  env.env.window.digi2.emit('consent:updated', {});
+  assert.match(env.env.document.cookie, /utm_source=facebook/);
+
+  const gtm = utmEnv({ search: '?utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' }, consent: {} });
+  gtm.env.consent.analytics_storage = 'granted';   // banner without the bus event
+  gtm.env.dispatchWindow('pagehide');
+  assert.match(gtm.env.document.cookie, /utm_source=facebook/);
+
+  const no = utmEnv({ cookie: 'utm_source=facebook', attrs: { 'd2-popup-utm': 'utm_source:facebook' },
+    consent: { analytics_storage: 'denied' } });
+  assert.match(no.env.document.cookie, /^utm_source=;expires=/, 'deleted (date in the past)');
+  assert.ok(Date.parse(no.env.document.cookie.split('expires=')[1].split(';')[0]) < Date.now());
+});
+
+test('v1.13: a click id key needs ad_storage, not analytics_storage', () => {
+  const env = utmEnv({ search: '?gclid=Cj0', attrs: { 'd2-popup-utm': 'gclid' }, consent: { analytics_storage: 'granted' } });
+  assert.equal(env.env.document.cookie, '');
+  const ads = utmEnv({ search: '?gclid=Cj0', attrs: { 'd2-popup-utm': 'gclid' }, consent: { ad_storage: 'granted' } });
+  assert.match(ads.env.document.cookie, /gclid=Cj0/);
 });
 
 test('pipes are OR, and matching ignores case', () => {

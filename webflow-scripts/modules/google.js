@@ -150,8 +150,9 @@
   function saveAndUpdate(consentState) {
     _log('consent update', consentState);
 
-    // Persist
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(consentState));
+    // Persist. Storage blocked (Safari private mode, full quota) must not stop
+    // the gtag update below: the visitor's choice still applies on this page.
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(consentState)); } catch (e) { _log('consent not saved', e); }
 
     // Push update to GTM
     gtag('consent', 'update', consentState);
@@ -232,7 +233,7 @@
        * Reset — clear saved consent, reverts to denied on next page load.
        */
       reset: function () {
-        localStorage.removeItem(STORAGE_KEY);
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage blocked */ }
         var state = {};
         CONSENT_CATEGORIES.forEach(function (cat) {
           state[cat] = 'denied';

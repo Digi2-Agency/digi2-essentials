@@ -17,10 +17,10 @@
  *   d2-ma="<url>"                 Scenario envelope (§13.3). Empty = digi2.ma.load()
  *                                 (ma.23) only https://digi2.app/… or https://api.2destate.com/…;
  *                                 anything else is not fetched (console.warn), also in load()
- *   d2-ma-consent-required        "true" | "false". The envelope's storage.consentRequired
- *                                 decides; this is what applies when it cannot be read.
- *                                 "true" forces consent whatever the envelope says.
- *                                 Without either: consent required.
+ *   d2-ma-consent-required        "true" | "false". v1.13: only "false" on the tag switches
+ *                                 consent off; the envelope's storage.consentRequired can
+ *                                 only turn it on (true wins over "false"). Without the
+ *                                 attribute: consent required, whatever the envelope says.
  *   d2-ma-consent="analytics_storage"   Consent Mode category that unlocks storage.
  *                                 Read from any banner that speaks Consent Mode:
  *                                 gtag('consent', 'default'|'update', …) in the
@@ -5235,10 +5235,14 @@
   // Zgody (§13.2): przy consentRequired nic nie zapisujemy bez zgody
   // ---------------------------------------------------------------------------
 
+  // Audyt 2026-12-09 (v1.13): koperta może zgodę tylko zaostrzyć (true).
+  // Wyłączyć ją może wyłącznie atrybut d2-ma-consent-required="false" na
+  // tagu — dane z sieci nie włączają profilowania bez zgody. Bez atrybutu
+  // zgoda jest wymagana, cokolwiek mówi koperta.
   function consentRequired(env) {
     var a = _cfg('d2-ma-consent-required');
     if (a === '' || a === 'true') return true;
-    if (env && env.storage && typeof env.storage.consentRequired === 'boolean') return env.storage.consentRequired;
+    if (env && env.storage && env.storage.consentRequired === true) return true;
     return a !== 'false';
   }
 
