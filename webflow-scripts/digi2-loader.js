@@ -1458,11 +1458,17 @@
       var name = a[i].name;
       if (name === 'd2-gtm') {
         var id = el.getAttribute('d2-gtm');
-        id = id === null ? '' : String(id).trim();
+        // Container ids are upper case; a lower-case entry is the same id.
+        id = id === null ? '' : String(id).trim().toUpperCase();
         if (id && !fromLoaderTag) {
-          console.warn('[digi2] d2-gtm="' + id + '" on a page declaration is ignored — the GTM id is read only from the loader tag.');
+          if (id !== window.digi2._gtmId) {
+            console.warn('[digi2] d2-gtm="' + id + '" on a page declaration is ignored — the GTM id is read only from the loader tag.');
+          }
         } else if (id && !GTM_ID_RE.test(id)) {
           console.warn('[digi2] d2-gtm="' + id + '" is not a GTM container id (GTM-XXXX) — GTM not loaded.');
+        } else if (id && _host && window.digi2._gtmId && window.digi2._gtmId !== id) {
+          // A second loader (guest) keeps the site loader's container.
+          console.warn('[digi2] d2-gtm="' + id + '" on the second loader is ignored — the page already uses ' + window.digi2._gtmId + '.');
         } else if (id) {
           window.digi2._gtmId = id;
         }

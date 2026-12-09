@@ -41,7 +41,8 @@ Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SO
 - **ID kontenera GTM tylko z tagu loadera.** `d2-gtm` na deklaracji
   (`<digi2-module>`, `[d2-modules]`) nadpisywał `digi2._gtmId`, więc jeden
   atrybut w treści strony ładował cudzy kontener GTM, czyli dowolny JS. Teraz
-  ID bierze się wyłącznie z tagu loadera i tylko w formie `GTM-XXXX`; inne =
+  ID bierze się wyłącznie z tagu loadera i tylko w formie `GTM-XXXX` (małe
+  litery zamieniane na wielkie, drugi loader nie zmienia ID loadera witryny); inne =
   `console.warn` i brak kontenera. `d2-gtm` na deklaracji dalej ładuje moduł
   google (menedżer zgód). **Przy podbijaniu wersji:** strona, która podawała
   ID kontenera tylko na `<digi2-module d2-gtm="…">`, przestaje ładować GTM —

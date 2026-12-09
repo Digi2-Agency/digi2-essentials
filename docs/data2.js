@@ -852,7 +852,7 @@
     ],
 
     attrs: [
-      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', req: true, d: 'ID kontenera GTM — włącza moduł i ładowanie kontenera.', n: 'od v1.12.1 ID wyłącznie z tagu loadera i tylko w formie GTM-XXXX (4–12 wielkich liter i cyfr); ID na deklaracji <code>&lt;digi2-module&gt;</code> albo w innej formie = <code>console.warn</code> i brak kontenera' },
+      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', req: true, d: 'ID kontenera GTM — włącza moduł i ładowanie kontenera.', n: 'od v1.12.1 ID wyłącznie z tagu loadera i tylko w formie GTM-XXXX (4–12 liter i cyfr, małe litery zamieniane na wielkie; drugi loader nie zmienia ID loadera witryny); ID na deklaracji <code>&lt;digi2-module&gt;</code> albo w innej formie = <code>console.warn</code> i brak kontenera' },
       { a: 'd2-google', v: '', el: 'tag <script> loadera', d: 'Ładuje moduł bez kontenera GTM — sam Consent Mode (gdy GTM wstrzykujesz w inny sposób).' }
     ],
 

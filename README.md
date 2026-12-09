@@ -151,7 +151,8 @@ Keep the loader in the **global site head** (no flags) and request modules **per
 - `d2-ab-tests="configName"` works on the element too. `d2-gtm` on the
   element only loads the google module (consent manager): **the GTM container
   id is read only from the loader tag** (v1.12.1), and only in the
-  `GTM-XXXX` form (`/^GTM-[A-Z0-9]{4,12}$/`, surrounding spaces trimmed). An
+  `GTM-XXXX` form (`/^GTM-[A-Z0-9]{4,12}$/`, surrounding spaces trimmed,
+  lower case upper-cased). A second loader keeps the site loader's id. An
   id on a declaration, or one in another form, is ignored with a
   `console.warn`. The id decides which JS Tag Manager runs on the page, so one
   attribute in page content (CMS, an Embed) must not swap or add a container.

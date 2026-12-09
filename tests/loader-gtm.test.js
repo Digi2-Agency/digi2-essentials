@@ -52,7 +52,16 @@ function page(tagAttrs, decls) {
     setTimeout, clearTimeout, MutationObserver: class { observe() {} }, Promise,
   });
   vm.runInContext(fs.readFileSync(LOADER, 'utf8'), context, { filename: LOADER });
-  return { window, warnings, srcs: () => injected.map((s) => s.src).filter(Boolean) };
+  function runSecond(src, attrs) {
+    document.currentScript = {
+      src,
+      getAttribute: (n) => (n === 'src' ? src : Object.prototype.hasOwnProperty.call(attrs, n) ? attrs[n] : null),
+      hasAttribute: (n) => Object.prototype.hasOwnProperty.call(attrs, n),
+      attributes: Object.keys(attrs).map((name) => ({ name })),
+    };
+    vm.runInContext(fs.readFileSync(LOADER, 'utf8'), context, { filename: LOADER });
+  }
+  return { window, warnings, runSecond, srcs: () => injected.map((s) => s.src).filter(Boolean) };
 }
 
 test('d2-gtm on the loader tag sets the container id', () => {
@@ -75,7 +84,7 @@ test('d2-gtm on a page declaration does not add a container, but loads the googl
 });
 
 test('a value that is not a GTM-XXXX id is refused on the loader tag', () => {
-  for (const bad of ['GTM-ABC&l=x', 'gtm-abc1234', 'GTM-AB', 'UA-123', 'GTM-ABC1234"><x', ' GTM-']) {
+  for (const bad of ['GTM-ABC&l=x', 'GTM-AB', 'UA-123', 'GTM-ABC1234"><x', ' GTM-']) {
     const p = page({ 'd2-gtm': bad });
     assert.equal(p.window.digi2._gtmId, undefined, bad);
     assert.ok(p.warnings.length > 0, 'warns for ' + bad);
@@ -85,6 +94,31 @@ test('a value that is not a GTM-XXXX id is refused on the loader tag', () => {
 test('surrounding spaces in a valid id are trimmed', () => {
   const p = page({ 'd2-gtm': ' GTM-ABC1234 ' });
   assert.equal(p.window.digi2._gtmId, 'GTM-ABC1234');
+});
+
+test('a lower-case id is the same container, upper-cased', () => {
+  const p = page({ 'd2-gtm': 'gtm-abc1234' });
+  assert.equal(p.window.digi2._gtmId, 'GTM-ABC1234');
+  assert.deepEqual(p.warnings, []);
+});
+
+test('the same id on a declaration as on the loader tag gives no warning', () => {
+  const p = page({ 'd2-gtm': 'GTM-ABC1234' }, [decl({ 'd2-gtm': 'GTM-ABC1234' })]);
+  assert.equal(p.window.digi2._gtmId, 'GTM-ABC1234');
+  assert.deepEqual(p.warnings, []);
+});
+
+test('a second loader does not replace the site loader container', () => {
+  const p = page({ 'd2-gtm': 'GTM-ABC1234' });
+  const ctxWindow = p.window;
+  // second loader on the same page, with another id on its own tag
+  const second = {
+    src: 'https://cdn.jsdelivr.net/gh/x/y@v1.12.1/dist/digi2-loader.min.js',
+    attrs: { 'd2-gtm': 'GTM-OTHER99' },
+  };
+  p.runSecond(second.src, second.attrs);
+  assert.equal(ctxWindow.digi2._gtmId, 'GTM-ABC1234');
+  assert.ok(p.warnings.some((w) => w.indexOf('GTM-OTHER99') !== -1));
 });
 
 function runGoogle(gtmId) {
@@ -113,6 +147,7 @@ function runGoogle(gtmId) {
 
 test('google.js on its own injects GTM only for a GTM-XXXX id', () => {
   assert.deepEqual(runGoogle('GTM-ABC1234').srcs, ['https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234']);
+  assert.deepEqual(runGoogle('gtm-abc1234').srcs, ['https://www.googletagmanager.com/gtm.js?id=GTM-ABC1234']);
   const bad = runGoogle('GTM-ABC1234&l=evil');
   assert.deepEqual(bad.srcs, []);
   assert.ok(bad.warnings.length > 0);
