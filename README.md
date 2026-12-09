@@ -5979,7 +5979,7 @@ do not tag. `scripts/release.sh vX.Y.Z "…"` runs it first and stops on red.
 
 | Step | Fails when |
 |---|---|
-| dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine |
+| dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine. Note: `npm ci` deletes and recreates `node_modules` in the checkout the gate runs in (a worktree with its own `node_modules` too), so a locally added package that is not in the lockfile is gone after the gate |
 | version (only with an argument) | not `vX.Y.Z[-pre]`; tag already exists locally or on origin; origin cannot be asked; no `## vX.Y.Z` heading in `CHANGELOG.md`; for a stable tag: HEAD is neither on `origin/main` nor the tip of `origin/release/vX.Y.Z` |
 | build | terser fails on any file (since v1.13 `npm run build` exits with 1; before, it logged the error, exited with 0 and left the OLD dist file in place, so the gate compared a stale build with itself), or `dist/` differs from the committed build (the tag would ship something nobody tested) |
 | `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (exceptions listed with a reason: `modules/floating-dock.min.js`, no source since v1.0.0) and no stray file (`.DS_Store`) |
