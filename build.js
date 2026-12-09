@@ -99,8 +99,13 @@ async function buildFile(file) {
       `  ${file.relative.padEnd(30)} ${formatBytes(srcSize).padStart(10)} → ${formatBytes(minSize).padStart(10)}  (${savings}% smaller)`
     );
   } catch (err) {
+    // Audit 2026-12-09: this used to log and go on, the process ended with 0
+    // and the OLD dist file stayed in place — the release gate then compared
+    // a stale build with itself and saw nothing wrong.
     console.error(`  ERROR: ${file.relative} — ${err.message}`);
+    return false;
   }
+  return true;
 }
 
 async function buildAll() {
@@ -110,8 +115,13 @@ async function buildAll() {
   console.log(`\n  digi2 build — ${files.length} files\n`);
 
   // Minify only (no raw copies in dist)
+  const failed = [];
   for (const file of files) {
-    await buildFile(file);
+    if (!(await buildFile(file))) failed.push(file.relative);
+  }
+  if (failed.length) {
+    console.error(`\n  BUILD FAILED: ${failed.length} file(s) — ${failed.join(', ')}\n`);
+    return false;
   }
 
   const elapsed = Date.now() - start;
@@ -126,6 +136,7 @@ async function buildAll() {
     totalMin += fs.statSync(path.join(DIST_DIR, minName)).size;
   }
   console.log(`  Total: ${formatBytes(totalSrc)} → ${formatBytes(totalMin)} (${((1 - totalMin / totalSrc) * 100).toFixed(0)}% smaller)\n`);
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -146,5 +157,9 @@ if (WATCH_FLAG) {
     }, 200);
   });
 } else {
-  buildAll();
+  // A failed file = exit code 1, so npm run build, the release gate and CI stop.
+  buildAll().then((ok) => { if (!ok) process.exitCode = 1; }, (err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
 }

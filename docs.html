@@ -938,6 +938,14 @@
       <tr><td><code>d2-format</code></td><td>Number and price formatting</td><td>2.7 KB</td></tr>
     </table>
     <p>Loader itself: <strong>3.4 KB</strong>. Only requested modules are fetched.</p>
+    <h3>Which version</h3>
+    <table>
+      <tr><th>Address</th><th>When</th></tr>
+      <tr><td><code>@latest</code></td><td>Default. Every new stable tag reaches the site within the CDN cache (12 h; a returning visitor's browser up to 7 days)</td></tr>
+      <tr><td><code>@v1.12.1</code></td><td>Sites with forms, payments or bookings, and any site that must get a change now or must not get it yet. A tag's files never change</td></tr>
+      <tr><td>a commit hash, a branch, a prerelease tag</td><td>Never on production — staging (<code>*.webflow.io</code>) or a test browser only</td></tr>
+    </table>
+    <p class="muted">On a pinned version you may add <code>integrity="sha384-…" crossorigin="anonymous"</code> to the loader tag (Subresource Integrity). It covers the loader file only — the modules it fetches carry no hash yet — and it cannot work with <code>@latest</code>. A bad release is never undone by deleting its tag: pinned sites go back to the previous version, and <code>@latest</code> gets a fixed release on top. Procedure: README → Build → Pinning, integrity and rollback.</p>
   </section>
 
   <!-- ── PER-PAGE MODULES ── -->
@@ -973,7 +981,7 @@
 
     <div class="callout callout--info">
       <span class="ic">ℹ︎</span>
-      <p>Flags on the loader tag and every <code>&lt;digi2-module&gt;</code> on the page are merged and de-duplicated. You can still keep global modules on the loader tag and add page-specific ones with the element. <code>d2-ab-tests="configName"</code> works on the element too. <code>d2-gtm</code> on the element only loads the google module: from v1.12.1 the GTM container id is read <strong>only from the loader tag</strong> and only in the <code>GTM-XXXX</code> form (lower case is upper-cased; a second loader keeps the site loader’s id) — an id on a declaration, or in another form, is ignored with a <code>console.warn</code>, so page content cannot swap or add a container.</p>
+      <p>Flags on the loader tag and every <code>&lt;digi2-module&gt;</code> on the page are merged and de-duplicated. You can still keep global modules on the loader tag and add page-specific ones with the element. <code>d2-ab-tests="configName"</code> works on the element too. <code>d2-gtm</code> on the element only loads the google module: from v1.12.1 the GTM container id is read <strong>only from the loader tag</strong> and only in the <code>GTM-XXXX</code> form (lower case is upper-cased; a second loader keeps the site loader’s id; only when the site loader has none, the id on the second loader’s own tag is used) — an id on a declaration, or in another form, is ignored with a <code>console.warn</code>, so page content cannot swap or add a container.</p>
     </div>
     <h3>Only known module names load</h3>
     <p>From v1.12.1 the loader fetches only the modules its release ships. Anything else is skipped with one <code>console.warn</code> and no request.</p>
@@ -3036,7 +3044,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
     <h2>Marketing Automation (d2-ma)</h2>
     <div class="callout callout--warn">
       <span class="ic">⚠︎</span>
-      <p><strong>Demo contract v0.</strong> The scenario format is defined in the engine repo, <code>docs/architecture/marketing-automation.md</code> §13, and may change without notice until spec M1. Load a pinned version (<code>@v1.9.0-ma.1</code> or a commit), never <code>@latest</code>.</p>
+      <p><strong>Demo contract v0.</strong> The scenario format is defined in the engine repo, <code>docs/architecture/marketing-automation.md</code> §13, and may change without notice until spec M1. On a client site load a pinned <strong>stable</strong> version (<code>@v1.12.1</code> — <code>ma.min.js</code> ships in every stable tag since v1.10.0), not <code>@latest</code>. Prerelease tags (<code>ma.N</code>) and commit hashes only on staging or in a test browser — semver only on production.</p>
     </div>
     <p>Remembers which units a visitor looked at, keeps that profile in their own browser (IndexedDB <code>d2ma</code>), and runs the scenarios published from digi2.app: a popup with the last unit they viewed, a <code>dataLayer</code> segment for GA4 audiences, a webhook to Make for e-mail / SMS / AI call.</p>
     <pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.9.0-ma.1/dist/digi2-loader.min.js"
@@ -3581,7 +3589,7 @@ dataLayer.<span class="fn">push</span>({ event: <span class="string">'generate_l
       <tr><td>"Clear" / consent withdrawn</td><td><code>POST {api}/public/ma/revoke</code> <code>{ visitorId }</code> first, then the profile goes locally whatever the answer. Sent whenever the <code>visitorId</code> was ever handed to a form — 2destate links on the field alone, even when the page saw no lead (ma.13). Consent withdrawn between visits is caught on the next page view: the id is read from <code>d2ma</code> just for the revoke, then the database goes; a browser without <code>d2ma</code> doesn't get one (ma.15)</td></tr>
       <tr><td><code>d2-ma-hot-lead</code> other than <code>https://api.2destate.com/…</code></td><td>ma.23: console warning and no <code>/visit</code> or <code>/revoke</code> request at all (any other host, <code>http</code>, a port or a login). ma.13 fell back to the production API</td></tr>
     </table>
-    <p class="muted">The module never submits or blocks the form itself — it only fills the hidden field in the capture phase, before your handler. Pin MA with a tag (<code>@v1.9.0-ma.N/dist/digi2-loader.min.js</code>), never <code>@latest</code>.</p>
+    <p class="muted">The module never submits or blocks the form itself — it only fills the hidden field in the capture phase, before your handler. Pin MA with a stable tag (<code>@v1.12.1/dist/digi2-loader.min.js</code>), not <code>@latest</code>; never a commit hash or <code>ma.N</code> on production.</p>
     <p class="muted">A working page with fake units, both search engines simulated and a webhook that never leaves the browser: <code>sandbox/ma.html</code>.</p>
   </section>
 

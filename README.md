@@ -152,7 +152,9 @@ Keep the loader in the **global site head** (no flags) and request modules **per
   element only loads the google module (consent manager): **the GTM container
   id is read only from the loader tag** (v1.12.1), and only in the
   `GTM-XXXX` form (`/^GTM-[A-Z0-9]{4,12}$/`, surrounding spaces trimmed,
-  lower case upper-cased). A second loader keeps the site loader's id. An
+  lower case upper-cased). A second loader keeps the site loader's id; only
+  when the site loader has no `d2-gtm`, the id on the second loader's own tag
+  is used (an Embed loader may bring GTM to a site without it). An
   id on a declaration, or one in another form, is ignored with a
   `console.warn`. The id decides which JS Tag Manager runs on the page, so one
   attribute in page content (CMS, an Embed) must not swap or add a container.
@@ -1420,9 +1422,13 @@ does the same around an embedded map.
 
 > **Demo — contract v0.** The format lives in the engine repo,
 > `docs/architecture/marketing-automation.md` §13, and may change without a
-> transition period until spec M1. Load a pinned build (`@v1.9.0-ma.1` or a
-> commit). A new tag that becomes `@latest` reaches every client site at once,
-> and this module is not ready for that.
+> transition period until spec M1. On a client site load a **pinned stable
+> version** (`@v1.12.1/dist/digi2-loader.min.js`): `ma.min.js` is in every
+> stable tag since v1.10.0. A new tag that becomes `@latest` reaches every
+> client site at once, and this module is not ready for that. Prerelease tags
+> (`ma.N`) and commit hashes only on staging (`*.webflow.io`) or in a test
+> browser — semver only on production (Filip 2026-12-03, CLAUDE.md; audit
+> 2026-12-09).
 
 The page remembers which units a visitor looked at, keeps the profile in the
 visitor's own browser and runs the scenarios published from digi2.app.
@@ -2201,10 +2207,12 @@ login means no `/visit` and no `/revoke` request at all, with one `console.warn`
 - **Attribute value:** anything that isn't `https://…` (a typo,
   `http://localhost`) logs a warning and falls back to production — on
   purpose, so a broken value never sends to an unchecked host.
-- **Pinning:** load MA from a tag, `@v1.9.0-ma.N/dist/digi2-loader.min.js`,
-  never `@latest`. jsDelivr resolves `@latest` per file: `dist/modules/ma.min.js`
-  is missing from the latest stable tag, so `@latest` serves the newest tag that
-  has it. Loader 1.8.0 doesn't know d2-ma and never asks for it.
+- **Pinning:** on a client site load MA from a stable tag,
+  `@v1.12.1/dist/digi2-loader.min.js` (semver only — never a commit hash or a
+  `ma.N` prerelease on production), and not `@latest` while the envelope
+  contract is v0. Until v1.10.0 `dist/modules/ma.min.js` was missing from the
+  stable tags, so jsDelivr served `@latest` from the newest prerelease that had
+  it; since v1.10.0 every stable tag carries it.
 - **Envelope from 2destate:** `d2-ma` already takes any URL, so switching the
   source is `d2-ma="https://api.2destate.com/api/v1/public/ma/scenario/<site>.json"`
   — same v0 shape, no code change.
@@ -5971,9 +5979,10 @@ do not tag. `scripts/release.sh vX.Y.Z "…"` runs it first and stops on red.
 
 | Step | Fails when |
 |---|---|
+| dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine. Note: `npm ci` deletes and recreates `node_modules` in the checkout the gate runs in (a worktree with its own `node_modules` too), so a locally added package that is not in the lockfile is gone after the gate |
 | version (only with an argument) | not `vX.Y.Z[-pre]`; tag already exists locally or on origin; origin cannot be asked; no `## vX.Y.Z` heading in `CHANGELOG.md`; for a stable tag: HEAD is neither on `origin/main` nor the tip of `origin/release/vX.Y.Z` |
-| build | terser fails, or `dist/` differs from the committed build (the tag would ship something nobody tested) |
-| `npm test` | any node:test suite fails |
+| build | terser fails on any file (since v1.13 `npm run build` exits with 1; before, it logged the error, exited with 0 and left the OLD dist file in place, so the gate compared a stale build with itself), or `dist/` differs from the committed build (the tag would ship something nobody tested) |
+| `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (exceptions listed with a reason: `modules/floating-dock.min.js`, no source since v1.0.0) and no stray file (`.DS_Store`) |
 | browser gate | `npx playwright test --update-snapshots=none` fails — see below — or a screenshot baseline changed / appeared during the run |
 
 **Only a commit checked for that version can be tagged.** On green, with a
@@ -5986,6 +5995,42 @@ it. A hand-made `git tag` or `npm version` stops at the push.
 `npm install` enables the hook (`core.hooksPath .githooks`), and so does
 `scripts/release.sh`. `git push --no-verify` still gets past it — without CI
 that cannot be closed, but skipping the gate is now a deliberate act.
+
+### Pinning, integrity (SRI) and rollback
+
+Audit 2026-12-09. Every stable tag is `@latest` for every client site at once,
+so a bad release reaches them all within the jsDelivr cache time (12 h on the
+CDN, up to 7 days in a returning visitor's browser).
+
+**Sites with forms, payments or bookings** pin a version instead of `@latest`,
+and may add Subresource Integrity on the loader tag:
+
+```bash
+curl -s https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.12.1/dist/digi2-loader.min.js | openssl dgst -sha384 -binary | openssl base64 -A
+```
+```html
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.12.1/dist/digi2-loader.min.js"
+  integrity="sha384-…" crossorigin="anonymous" d2-forms></script>
+```
+
+Honest limit: SRI covers the loader file only. The modules it fetches are
+added without `integrity` (the loader does not carry their hashes yet), so a
+pinned version is the real protection — a tag's files never change. SRI only
+works on a pinned version: `@latest` changes the file and the hash.
+
+**Rollback.** A published tag is never deleted or moved — jsDelivr and the
+browsers already hold its files, and `@latest` would keep pointing wherever
+their cache says. Instead:
+
+1. Sites pinned to the bad version: point them back to the previous version
+   (Webflow → Site Settings → Custom Code → publish). This takes effect at
+   once for new page loads.
+2. `@latest`: release a fix forward. Branch `release/vX.Y.(Z+1)` from the last
+   good tag (or revert the bad commits on `main`), add a CHANGELOG entry
+   ("wycofanie vX.Y.Z: …"), and run `scripts/release.sh vX.Y.(Z+1) "…"` — it
+   runs the gate, tags, pushes and purges the changed `dist/` files.
+3. Returning visitors may keep the bad file for up to 7 days
+   (`max-age=604800`): a site that cannot wait pins the good version (step 1).
 
 `scripts/release.sh` also refuses a dirty tree, untracked files included, and
 cuts stable tags only from `main` or `release/vX.Y.Z` (a patch from the
