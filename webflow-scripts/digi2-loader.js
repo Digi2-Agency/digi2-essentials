@@ -1051,7 +1051,7 @@
     // does not lose it in this change.
     'floating-dock',
   ];
-  var _warnedUnknown = {};
+  var _warnedUnknown = Object.create(null);
 
   function _isKnownModule(name) {
     return typeof name === 'string' && KNOWN_MODULES.indexOf(name) !== -1;
@@ -1477,8 +1477,10 @@
         if (bookingKey) window.digi2._bookingKey = bookingKey;
         _pushModule(into, 'booking');
       } else if (name === 'd2-debug-mode' || name === 'd2-module' || name === 'd2-modules'
-        || name === 'd2-attribution' || name.indexOf('d2-attribution-') === 0) {
-        // not a module flag (d2-attribution is part of the loader itself)
+        || name === 'd2-attribution' || name.indexOf('d2-attribution-') === 0
+        || name === 'd2-ab-datalayer') {
+        // not a module flag (d2-attribution is part of the loader itself,
+        // d2-ab-datalayer is an option ab-tests reads from the loader tag)
       } else if (name.indexOf('d2-') === 0) {
         var m = name.substring(3); // "d2-popups" -> "popups"
         if (m.indexOf('format-') === 0) m = 'format'; // format-price/-number/-sum → format

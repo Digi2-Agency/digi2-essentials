@@ -95,3 +95,26 @@ test('aliases still resolve to their module', () => {
   const p = page({ 'd2-gtm': 'GTM-TEST123', 'd2-accordion': '', 'd2-dropdown': '', 'd2-country-picker-only': 'pl', 'd2-format-price': '' });
   assert.deepEqual(p.srcs().sort(), ['google', 'tabs', 'dropdowns', 'country-picker', 'format'].map((n) => BASE + n + '.min.js').sort());
 });
+
+test('names are matched exactly: case, encoded dots, non-strings', async () => {
+  const p = page({ 'd2-modules': 'Forms %2e%2e/x FORMS' });
+  assert.deepEqual(p.srcs(), []);
+  await assert.rejects(p.window.digi2.modules.require(['forms']), /Unknown module/);
+  await assert.rejects(p.window.digi2.modules.require('__proto__'), /Unknown module/);
+  assert.ok(p.warnings.some((w) => w.indexOf('"__proto__"') !== -1), 'warns for prototype names too');
+  assert.deepEqual(p.srcs(), []);
+});
+
+test('d2-ab-datalayer on the loader tag is an option, not a module', () => {
+  const p = page({ 'd2-ab-tests': 'sitemap', 'd2-ab-datalayer': 'false' });
+  assert.deepEqual(p.srcs(), [BASE + 'ab-tests.min.js']);
+  assert.deepEqual(p.warnings, []);
+});
+
+test('every file in dist/modules is on the list (floating-dock included)', () => {
+  const dir = path.join(__dirname, '..', 'dist', 'modules');
+  const names = fs.readdirSync(dir).filter((f) => f.endsWith('.min.js')).map((f) => f.slice(0, -7));
+  const p = page({ 'd2-modules': names.join(' ') });
+  assert.deepEqual(p.srcs().sort(), names.map((n) => BASE + n + '.min.js').sort());
+  assert.deepEqual(p.warnings, []);
+});

@@ -162,7 +162,12 @@ Keep the loader in the **global site head** (no flags) and request modules **per
   loader fetch any file jsDelivr serves, and an unknown `d2-x` fetched
   `modules/x` from a prerelease tag through `@latest`. A new module needs its
   file name added to `KNOWN_MODULES`; `tests/loader-allowlist.test.js` fails
-  until it is.
+  until it is. With two loaders the first one on the page (the host) handles
+  `digi2.modules.require()` and `<digi2-module>` declarations: a host older
+  than 1.12.1 has no list, so the protection holds only once the site-wide
+  loader is on 1.12.1 or later.
+- Because an unknown flag makes no request, a page that had one no longer
+  waits for its two failed 404 attempts: `digi2.onReady` fires sooner.
 
 ---
 

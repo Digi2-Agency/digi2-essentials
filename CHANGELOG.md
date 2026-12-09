@@ -31,7 +31,13 @@ Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SO
   modułem, przestaje robić żądanie 404 (było `console.error`, jest
   `console.warn`). Wszystkie dotychczasowe moduły i aliasy (`d2-gtm`,
   `d2-accordion`, `d2-dropdown`, `d2-format-*`, `d2-country-picker-*`…) oraz
-  `floating-dock` ładują się jak dotąd.
+  `floating-dock` ładują się jak dotąd. Strona z taką flagą nie czeka już
+  na dwie nieudane próby pobrania, więc `digi2.onReady` rusza wcześniej.
+  `d2-ab-datalayer` na tagu loadera jest opcją `ab-tests`, nie modułem: bez
+  ostrzeżenia i bez żądania.
+- **Dwa loadery:** ochronę daje loader witryny (pierwszy na stronie). Gdy jest
+  starszy niż 1.12.1, a nowy jest tylko w Embedzie, deklaracje i
+  `digi2.modules.require()` obsługuje stary loader bez listy.
 - Dokumentacja: przykłady osadzenia w `docs/` nie wskazują już `@main`, a
   przykład dwóch loaderów przypina `@v1.12.0` zamiast tagu przedpremierowego.
 
