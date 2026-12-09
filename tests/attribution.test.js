@@ -427,3 +427,45 @@ test('fill() without ad_storage empties the GOOGLE_ADS_ID field of the site', ()
   p.attribution.fill(form);
   assert.equal(ads.value, '');
 });
+
+// ---------------------------------------------------------------------------
+// digi2.consent(category) — v1.13, for forms.js / popups.js (also without the flag)
+// ---------------------------------------------------------------------------
+
+test('v1.13 digi2.consent: unknown without any signal, on every site (no flag needed)', () => {
+  const p = pageview({ flag: false });
+  assert.equal(typeof p.window.digi2.consent, 'function');
+  assert.equal(p.window.digi2.consent('analytics_storage'), 'unknown');
+  assert.equal(p.window.digi2.consent(), 'unknown', 'analytics_storage by default');
+});
+
+test('v1.13 digi2.consent: a default denial is unknown, an update decides, read live', () => {
+  const dl = [gtagArgs('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied' })];
+  const p = pageview({ flag: false, dataLayer: dl });
+  assert.equal(p.window.digi2.consent('analytics_storage'), 'unknown');
+  dl.push(gtagArgs('consent', 'update', { analytics_storage: 'granted', ad_storage: 'denied' }));
+  assert.equal(p.window.digi2.consent('analytics_storage'), 'granted');
+  assert.equal(p.window.digi2.consent('ad_storage'), 'denied');
+});
+
+test('v1.13 digi2.consent: the google module saved choice and the Google tag state count', () => {
+  const saved = pageview({ flag: false, storage: makeStorage({ consentModeV2: ALL }) });
+  assert.equal(saved.window.digi2.consent('ad_storage'), 'granted');
+  const tag = pageview({ flag: false });
+  tag.window.google_tag_data = { ics: { entries: { ad_storage: { default: false, update: true } } } };
+  assert.equal(tag.window.digi2.consent('ad_storage'), 'granted');
+  tag.window.google_tag_data.ics.entries.ad_storage.update = false;
+  assert.equal(tag.window.digi2.consent('ad_storage'), 'denied');
+});
+
+test('v1.13 digi2.consent: a plain array is not a gtag command; a regional default denial stays unknown', () => {
+  const p = pageview({ flag: false, dataLayer: [['consent', 'update', { analytics_storage: 'granted' }],
+    gtagArgs('consent', 'default', { analytics_storage: 'granted' }),
+    gtagArgs('consent', 'default', { analytics_storage: 'denied', region: ['PL'] })] });
+  // As in d2-attribution and ma.js: a regional denial beats a general default
+  // (without the tag state we cannot tell the visitor is not in that region).
+  assert.equal(p.window.digi2.consent('analytics_storage'), 'unknown');
+  const g = pageview({ flag: false, dataLayer: [['consent', 'update', { analytics_storage: 'granted' }],
+    gtagArgs('consent', 'default', { analytics_storage: 'granted' })] });
+  assert.equal(g.window.digi2.consent('analytics_storage'), 'granted', 'the array is ignored, the default counts');
+});

@@ -205,6 +205,7 @@ function createEnvironment(opts) {
       Event,
       setTimeout,
       URLSearchParams,
+      URL,
       getComputedStyle: () => ({ display: opts.computedDisplay || '', visibility: '', opacity: '1' }),
       fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
     }),
@@ -448,7 +449,7 @@ test('createAll binds wrappers using the data-d2-form fallback and injects UTM',
   };
 
   const context = vm.createContext({
-    window, document, console, Event, setTimeout, URLSearchParams,
+    window, document, console, Event, setTimeout, URLSearchParams, URL,
     getComputedStyle: () => ({ display: '', visibility: '', opacity: '1' }),
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
   });
@@ -1161,7 +1162,7 @@ function attributionEnv(fields) {
     location: { search: '?utm_source=url-value&gclid=zzz', href: 'https://example.com/contact' },
   };
   const context = vm.createContext({
-    window, document, console, Event, setTimeout, URLSearchParams,
+    window, document, console, Event, setTimeout, URLSearchParams, URL,
     getComputedStyle: () => ({ display: '', visibility: '', opacity: '1' }),
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
   });
@@ -1260,4 +1261,186 @@ test('d2-attribution: PAGE_URL comes from digi2.attribution.pageUrl() (no click 
   env.window.digi2.attribution.pageUrl = () => 'https://example.com/contact?from=layer';
   env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
   assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact?from=layer');
+});
+
+// ---------------------------------------------------------------------------
+// v1.13 (audit 2026-12-09): without d2-attribution cookies only with consent,
+// PAGE_URL without foreign query keys, PAGE_REFERRER without its query
+// ---------------------------------------------------------------------------
+
+function consentEnv({ search = '', href, consent = null, cookie = '', referrer = '', protocol = 'https:' } = {}) {
+  const body = createElement('body');
+  const wrapper = createElement('div', { 'd2-form': 'lead' });
+  const form = createElement('form');
+  wrapper.appendChild(form);
+  body.appendChild(wrapper);
+  const writes = [];
+  let jar = cookie;
+  const document = {
+    body, head: createElement('head'), title: 'Oferta', referrer,
+    createElement(tagName) { return createElement(tagName); },
+    querySelector(selector) { return body.querySelector(selector); },
+    querySelectorAll(selector) { return body.querySelectorAll(selector); },
+  };
+  Object.defineProperty(document, 'cookie', { get: () => jar, set: (v) => { writes.push(v); } });
+  const busListeners = {};
+  const winListeners = {};
+  const state = Object.assign({}, consent || {});
+  const digi2 = {
+    log() {},
+    on(ev, fn) { (busListeners[ev] = busListeners[ev] || []).push(fn); },
+    off(ev, fn) { busListeners[ev] = (busListeners[ev] || []).filter((f) => f !== fn); },
+  };
+  if (consent) digi2.consent = (c) => state[c] || 'unknown';
+  const window = {
+    digi2,
+    location: { search, href: href || ('https://example.com/oferta' + search), protocol },
+    addEventListener(ev, fn) { (winListeners[ev] = winListeners[ev] || []).push(fn); },
+    removeEventListener(ev, fn) { winListeners[ev] = (winListeners[ev] || []).filter((f) => f !== fn); },
+  };
+  const context = vm.createContext({
+    window, document, console, Event, setTimeout, URLSearchParams, URL,
+    getComputedStyle: () => ({ display: '', visibility: '', opacity: '1' }),
+    fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+  });
+  vm.runInContext(fs.readFileSync(modulePath, 'utf8'), context, { filename: modulePath });
+  const val = (n) => { const i = form.querySelector(`input[name="${n}"]`); return i ? i.value : undefined; };
+  const fire = (ev) => (busListeners[ev] || []).slice().forEach((fn) => fn({}));
+  const leave = () => (winListeners.pagehide || []).slice().forEach((fn) => fn({}));
+  const submit = () => form.dispatchEvent({ type: 'submit', preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} });
+  const written = (name) => writes.filter((w) => w.indexOf(name + '=') === 0 && w.indexOf('1970') === -1);
+  const deleted = (name) => writes.filter((w) => w.indexOf(name + '=;') === 0 && w.indexOf('1970') !== -1);
+  return { window, form, writes, state, val, fire, leave, submit, written, deleted, setJar: (v) => { jar = v; } };
+}
+
+const LEAD_OPTS = { autoValidation: false };
+
+test('v1.13: no consent decision — the form gets the URL campaign, no cookie is written', () => {
+  const env = consentEnv({ search: '?utm_source=meta&utm_campaign=zima&gclid=Cj0abc', consent: {} });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('UTM_SOURCE'), 'meta');
+  assert.equal(env.val('UTM_CAMPAIGN'), 'zima');
+  assert.equal(env.val('GCLID'), undefined, 'no click id value without ad_storage');
+  assert.deepEqual(env.writes, [], 'nothing stored before consent');
+});
+
+test('v1.13: a loader without digi2.consent (older or none) stores nothing', () => {
+  const env = consentEnv({ search: '?utm_source=meta' });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('UTM_SOURCE'), 'meta');
+  assert.deepEqual(env.writes, []);
+  env.leave();
+  assert.deepEqual(env.writes, []);
+});
+
+test('v1.13: analytics_storage stores utm_* only; ad_storage adds the click ids', () => {
+  const env = consentEnv({ search: '?utm_source=meta&gclid=Cj0abc', consent: { analytics_storage: 'granted' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.written('utm_source').length, 1);
+  assert.match(env.written('utm_source')[0], /;Secure$/, 'Secure on https');
+  assert.equal(env.written('gclid').length, 0);
+  assert.equal(env.val('GCLID'), undefined);
+
+  const ads = consentEnv({ search: '?gclid=Cj0abc', consent: { analytics_storage: 'granted', ad_storage: 'granted' } });
+  ads.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(ads.written('gclid').length, 1);
+  assert.equal(ads.val('GCLID'), 'Cj0abc');
+});
+
+test('v1.13: consent given after load is stored on consent:updated, on submit and on pagehide', () => {
+  const env = consentEnv({ search: '?utm_source=meta&gclid=Cj0abc', consent: {} });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.deepEqual(env.writes, []);
+  env.state.analytics_storage = 'granted';
+  env.state.ad_storage = 'granted';
+  env.fire('consent:updated');
+  assert.equal(env.written('utm_source').length >= 1, true);
+  assert.equal(env.val('GCLID'), 'Cj0abc', 'click id joins the form once ad_storage is granted');
+
+  const late = consentEnv({ search: '?utm_source=meta', consent: {} });
+  late.window.digi2.forms.create('lead', LEAD_OPTS);
+  late.state.analytics_storage = 'granted';   // a GTM banner: no consent:updated
+  late.leave();
+  assert.equal(late.written('utm_source').length, 1, 'stored before the next page');
+});
+
+test('v1.13: an explicit refusal deletes the stored campaign cookies', () => {
+  const env = consentEnv({ cookie: 'utm_source=old; gclid=Cj0old; gaclientid=1.2', consent: { analytics_storage: 'denied', ad_storage: 'denied' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.deleted('utm_source').length, 1);
+  assert.equal(env.deleted('gclid').length, 1);
+  assert.equal(env.deleted('gaclientid').length, 1);
+  assert.equal(env.val('GCLID'), undefined, 'a stored click id is not sent after refusal');
+});
+
+test('v1.13: analytics_storage refused — no GOOGLE_ANALYTICS_ID in the lead, even with an old _ga cookie', () => {
+  const env = consentEnv({ cookie: '_ga=GA1.1.111.222; gaclientid=111.222', consent: { analytics_storage: 'denied' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '');
+
+  const ok = consentEnv({ cookie: '_ga=GA1.1.111.222', consent: { analytics_storage: 'granted' } });
+  ok.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(ok.val('GOOGLE_ANALYTICS_ID'), '111.222');
+});
+
+test('v1.13: a stored campaign from an earlier page still reaches the form', () => {
+  const env = consentEnv({ cookie: 'utm_source=newsletter; gclid=Cj0old', consent: { analytics_storage: 'granted', ad_storage: 'granted' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('UTM_SOURCE'), 'newsletter');
+  assert.equal(env.val('GCLID'), 'Cj0old');
+});
+
+test('v1.13: PAGE_URL keeps origin, path and consented campaign keys only — no e-mail, token or hash', () => {
+  const href = 'https://example.com/oferta?email=jan%40x.pl&token=abc&utm_source=meta&gclid=Cj0&lokal=A12#formularz';
+  const none = consentEnv({ search: '?email=jan%40x.pl&token=abc&utm_source=meta&gclid=Cj0&lokal=A12', href, consent: {} });
+  none.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(none.val('PAGE_URL'), 'https://example.com/oferta');
+
+  const all = consentEnv({ search: '?email=jan%40x.pl&token=abc&utm_source=meta&gclid=Cj0&lokal=A12', href,
+    consent: { analytics_storage: 'granted', ad_storage: 'granted' } });
+  all.window.digi2.forms.create('lead', Object.assign({ pageUrlParams: 'lokal' }, LEAD_OPTS));
+  assert.equal(all.val('PAGE_URL'), 'https://example.com/oferta?utm_source=meta&gclid=Cj0&lokal=A12');
+});
+
+test('v1.13: d2-form-page-url-params on the wrapper keeps the listed keys', () => {
+  const env = consentEnv({ search: '?lokal=A12&id=7&email=x', consent: {} });
+  env.form.parentElement.setAttribute('d2-form-page-url-params', 'lokal|id');
+  env.form.closest = function (sel) {
+    return sel.indexOf('d2-form-page-url-params') !== -1 ? this.parentElement : null;
+  };
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('PAGE_URL'), 'https://example.com/oferta?lokal=A12&id=7');
+});
+
+test('v1.13: PAGE_REFERRER is origin and path of the previous page', () => {
+  const env = consentEnv({ referrer: 'https://example.com/szukaj?q=jan%40x.pl#top', consent: {} });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('PAGE_REFERRER'), 'https://example.com/szukaj');
+});
+
+test('v1.13: a campaign value is cut to 200 characters in the form and in the cookie', () => {
+  const long = 'x'.repeat(5000);
+  const env = consentEnv({ search: '?utm_campaign=' + long, consent: { analytics_storage: 'granted' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('UTM_CAMPAIGN').length, 200);
+  assert.ok(env.written('utm_campaign')[0].length < 400);
+});
+
+test('v1.13: a cookie with a stray % does not break reading the jar', () => {
+  const env = consentEnv({ cookie: 'utm_source=50%off', consent: {} });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('UTM_SOURCE'), '50%off');
+});
+
+test('v1.13: a site field keeps its own value after consent comes', () => {
+  const env = consentEnv({ search: '?utm_source=meta', consent: {} });
+  const own = createElement('input', { type: 'hidden', name: 'UTM_SOURCE' });
+  own.value = 'site-script';
+  env.form.appendChild(own);
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  env.state.analytics_storage = 'granted';
+  env.fire('consent:updated');
+  env.submit();
+  assert.equal(own.value, 'site-script');
+  assert.equal(env.form.querySelectorAll('input[name="UTM_SOURCE"]').length, 1);
 });

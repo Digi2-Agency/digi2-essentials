@@ -16,9 +16,89 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); utwardzenie DOM: lazy, toasty, popupy, CMS, interakcje; dotyczy stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 
-Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 58e56879).
+### Zgody i prywatność
+
+Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
+
+- **Formularze bez `d2-attribution`: ciasteczka kampanii dopiero po zgodzie.**
+  Do v1.12 pierwsza odsłona z `utm_*`, `gclid`, `fbclid` albo `msclkid` w
+  adresie zapisywała ciasteczka na 365 dni przed odpowiedzią na baner. Teraz
+  `utm_*` i `gaclientid` zapisują się przy zgodzie `analytics_storage`,
+  identyfikatory kliknięć przy `ad_storage`, a jawna odmowa je kasuje. Zgoda
+  udzielona później (baner z GTM, Cookiebot) jest łapana przy
+  `consent:updated`, przy wysłaniu formularza i przy wyjściu ze strony
+  (`pagehide`). **Przy podbijaniu wersji:** formularz na stronie wejścia
+  dostaje UTM z adresu jak dotąd, ale bez zgody kampania nie przechodzi na
+  kolejną podstronę, a pola `GCLID` / `FBCLID` / `MSCLKID` są puste bez
+  zgody reklamowej (tak jak z `d2-attribution`). Strona bez banera zgód
+  (zgoda zawsze nieznana) traci UTM na kolejnych podstronach i wartości
+  kliknięć w leadach. Przy odmowie `analytics_storage` pole
+  `GOOGLE_ANALYTICS_ID` jest puste, także gdy w przeglądarce zostało stare
+  `_ga` (też z `d2-attribution`).
+- **`PAGE_URL` bez obcych parametrów.** Było `location.href`, więc e-mail,
+  token resetu hasła albo link logowania z adresu trafiał z leadem do CRM.
+  Teraz: adres strony bez query i `#hash` plus `utm_*` (przy zgodzie
+  analitycznej) i identyfikatory kliknięć (przy zgodzie reklamowej). Strona,
+  która potrzebuje innego klucza (np. `?lokal=A12`), dopisuje go:
+  `d2-form-page-url-params="lokal|id"` na divie z `d2-form` albo opcją JS
+  `pageUrlParams`. `PAGE_REFERRER` bez query poprzedniej strony.
+  **Przy podbijaniu wersji:** sprawdź w Make / CRM, czy coś nie czyta
+  parametru z `PAGE_URL`.
+- **`d2-popup-utm`: ciasteczko kampanii tylko po zgodzie** — klucze kliknięć
+  (`gclid`, `fbclid`, `msclkid`, `gbraid`, `wbraid`, `ttclid`, `li_fat_id`)
+  przy `ad_storage`, reszta przy `analytics_storage`; odmowa kasuje. Bez
+  zgody bramka działa tylko na stronie wejścia.
+- **Nowe w loaderze: `digi2.consent(kategoria)`** → `'granted'` | `'denied'` |
+  `'unknown'`, na każdej stronie, bez flagi. Te same źródła i kolejność co
+  `d2-attribution` i `d2-ma`. Moduły z v1.13 z loaderem starszym niż 1.13
+  (dwa loadery) nie zapisują ciasteczek kampanii wcale.
+- **`d2-ma`: koperta nie wyłącza już zgody.** Do v1.12 tag bez
+  `d2-ma-consent-required` brał `consentRequired` z koperty, więc koperta
+  opublikowana z `false` (ustawienie demo, błąd w panelu) włączała
+  profilowanie bez zgody. Teraz zgodę wyłącza wyłącznie
+  `d2-ma-consent-required="false"` na tagu, a koperta może ją tylko wymusić
+  (`true` wygrywa). **Przy podbijaniu wersji:** demo z kopertą `false`, które
+  ma działać bez banera, potrzebuje `d2-ma-consent-required="false"` na tagu
+  (wg 2destate 2026-12-09: kopertę `false` ma tylko Osiedle Demo, a jego tag
+  ma `"true"` — bez zmian w działaniu).
+- Drobne: wartości UTM ucięte do 200 znaków, ciasteczka z `Secure` na https,
+  ciasteczko z pojedynczym `%` nie psuje odczytu pozostałych, nazwy pól i
+  komunikaty w podsumowaniu błędów formularza wstawiane jako tekst
+  (`summaryMessage` dalej jako HTML), zapis wyboru zgody w module `google`
+  nie przerywa się na zablokowanym `localStorage`.
+
+### Build, bramka wydania i dokumentacja wersji
+
+Zadanie CRM ed09dc41. Kod stron bez zmian poza usuniętym `dist/.DS_Store`.
+
+- **Build kończy się kodem 1, gdy któryś plik się nie zminifikuje.** Do v1.12
+  `npm run build` logował błąd tersera, kończył się kodem 0 i zostawiał w
+  `dist/` STARY plik, więc bramka wydania porównywała stary build sam ze sobą
+  i przepuszczała wydanie bez tej zmiany.
+- **Bramka wydania zaczyna od `npm ci --ignore-scripts`**: buduje i testuje
+  dokładnie na zależnościach z `package-lock.json` (w `package.json` wersje
+  bez daszka), a skrypty instalacyjne zależności nie uruchamiają się na
+  maszynie wydania.
+- **`dist/` = zbudowane źródła.** Nowy test sprawdza, że każdy plik w `dist/`
+  ma źródło w `webflow-scripts/` (wyjątek z powodem: `floating-dock.min.js`,
+  bez źródła od v1.0.0 — czy go usunąć, decyduje Piotr) i że nie ma plików
+  obcych. `.DS_Store` z repo i z `dist/` usunięty (był serwowany z CDN).
+- **Dokumentacja MA:** na stronie klienta przypięta wersja stabilna
+  (`@v1.12.1`), nie tag `ma.N` ani hash commita — zgodnie z regułą „tylko
+  semver na produkcji” (Filip 2026-12-03). `ma.min.js` jest w każdym
+  stabilnym tagu od v1.10.0.
+- **Nowe w dokumentacji: wybór wersji, SRI i wycofanie wydania** (README →
+  Build, `docs.html` → Installation, `docs/` → Wprowadzenie). SRI chroni sam
+  loader; wycofanie = przypięcie poprzedniej wersji i nowe wydanie z
+  poprawką, nigdy usunięcie tagu.
+- Dokumentacja `d2-gtm`: drugi loader bierze ID ze swojego tagu, gdy loader
+  witryny nie ma `d2-gtm` (tak działał od v1.12.1, opis był węższy; test).
+
+### Utwardzenie DOM
+
+Zadanie CRM 58e56879.
 
 - **`d2-lazy` na `<video>` i `<iframe>`: tylko adres http(s), `//…` albo
   względny.** Wartość z pola CMS z `javascript:` w ramce uruchamiała skrypt
