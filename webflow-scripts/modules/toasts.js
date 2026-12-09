@@ -22,6 +22,8 @@
  *   animation:  'slide'       — slide | fade
  *   onClick:    null           — callback(toast)
  *   onDismiss:  null           — callback(toast)
+ *   html:       false          — v1.13: true = message is HTML (only your own, never
+ *                                 visitor or CMS text); default: shown as plain text
  */
 (function () {
   'use strict';
@@ -61,6 +63,7 @@
     animation: 'slide',
     onClick: null,
     onDismiss: null,
+    html: false,
   };
 
   // ---------------------------------------------------------------------------
@@ -175,15 +178,28 @@
     toast.className = 'd2-toast d2-toast--' + opts.type + ' d2-toast-enter-' + opts.animation;
     toast.setAttribute('d2-toast-id', id);
 
-    var html = '';
+    // Built node by node (v1.13, audit 2026-12-09): the message is text unless
+    // html: true — a toast showing a form error or a URL value must not run
+    // markup. The icon is our own constant SVG.
     if (ICONS[opts.type]) {
-      html += '<span class="d2-toast-icon">' + ICONS[opts.type] + '</span>';
+      var icon = document.createElement('span');
+      icon.className = 'd2-toast-icon';
+      icon.innerHTML = ICONS[opts.type];
+      toast.appendChild(icon);
     }
-    html += '<span class="d2-toast-msg">' + message + '</span>';
+    var msgEl = document.createElement('span');
+    msgEl.className = 'd2-toast-msg';
+    if (opts.html === true) msgEl.innerHTML = message;
+    else msgEl.textContent = message == null ? '' : String(message);
+    toast.appendChild(msgEl);
+    var closeBtn = null;
     if (opts.dismissible) {
-      html += '<button class="d2-toast-close">&times;</button>';
+      closeBtn = document.createElement('button');
+      closeBtn.className = 'd2-toast-close';
+      closeBtn.setAttribute('aria-label', 'Close');
+      closeBtn.textContent = '\u00d7';
+      toast.appendChild(closeBtn);
     }
-    toast.innerHTML = html;
 
     // Click handler
     if (typeof opts.onClick === 'function') {
@@ -197,7 +213,7 @@
 
     // Close button
     if (opts.dismissible) {
-      toast.querySelector('.d2-toast-close').addEventListener('click', function () {
+      closeBtn.addEventListener('click', function () {
         dismissToast(id);
       });
     }

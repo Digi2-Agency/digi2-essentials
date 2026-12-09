@@ -10,6 +10,8 @@
  *   <img d2-lazy="image.jpg" alt="...">
  *   <video d2-lazy="video.mp4" poster="poster.jpg"></video>
  *   <iframe d2-lazy="https://youtube.com/embed/xxx"></iframe>
+ *   v1.13: video / iframe take only http(s), //… or relative addresses —
+ *   javascript:, data: and other schemes are not loaded (d2-lazy-error)
  *
  *   Background images:
  *   <div d2-lazy-bg="image.jpg">...</div>
@@ -104,8 +106,27 @@
     }
   }
 
+  // v1.13 (audit 2026-12-09): d2-lazy often comes from a CMS field, and a
+  // javascript: (or data:) value in an iframe's src runs script in the page.
+  // Video and iframe take only http(s) and relative addresses; anything else
+  // is not loaded (console.warn, the d2-lazy-error class).
+  function safeMediaSrc(src) {
+    var raw = String(src == null ? '' : src).trim();
+    if (!raw) return null;
+    try {
+      var u = new URL(raw, window.location.href);
+      return u.protocol === 'https:' || u.protocol === 'http:' ? raw : null;
+    } catch (e) { return null; }
+  }
+
   function loadMedia(el, src) {
     var tag = el.tagName.toLowerCase();
+
+    if ((tag === 'video' || tag === 'iframe') && !safeMediaSrc(src)) {
+      console.warn('[digi2.lazy] ' + tag + ' src is not an http(s) or relative address — not loaded:', String(src).slice(0, 80));
+      onError(el);
+      return;
+    }
 
     if (tag === 'img') {
       var img = new Image();
@@ -143,7 +164,10 @@
   function loadBackground(el, src) {
     var img = new Image();
     img.onload = function () {
-      el.style.backgroundImage = 'url("' + src + '")';
+      // Quote-safe: a " or \ in the value cannot end the url() early.
+      el.style.backgroundImage = 'url("' + String(src).replace(/["\\\n\r]/g, function (c) {
+        return c === '\n' || c === '\r' ? '' : '\\' + c;
+      }) + '")';
       onLoaded(el);
     };
     img.onerror = function () { onError(el); };

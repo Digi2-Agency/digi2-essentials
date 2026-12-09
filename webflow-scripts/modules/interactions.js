@@ -139,6 +139,13 @@
     _log('instance registry → ' + INSTANCE_REGISTRY.size);
   }
 
+  // Value for a quoted CSS attribute selector. Escaping only " let a value
+  // ending in \ (or carrying a newline) break out of the string — and the
+  // preload rule goes into a <style> element (audit 2026-12-09).
+  function _cssAttrValue(v) {
+    return String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\n\r\f]/g, ' ');
+  }
+
   function getInstanceElement(id) {
     if (!id) return null;
     if (INSTANCE_REGISTRY.has(id)) {
@@ -148,7 +155,7 @@
     }
     var el = null;
     try {
-      el = document.querySelector('[d2-instance="' + id.replace(/"/g, '\\"') + '"]');
+      el = document.querySelector('[d2-instance="' + _cssAttrValue(id) + '"]');
     } catch (_e) { /* invalid selector */ }
     if (el) INSTANCE_REGISTRY.set(id, el);
     return el;
@@ -677,7 +684,7 @@
     if (ids.size === 0) return;
     var sels = [];
     ids.forEach(function (id) {
-      sels.push('[d2-instance="' + id.replace(/"/g, '\\"') + '"]:not([data-d2-visible])');
+      sels.push('[d2-instance="' + _cssAttrValue(id) + '"]:not([data-d2-visible])');
     });
     var css = sels.join(',') + '{opacity:0!important;visibility:hidden!important;pointer-events:none!important}';
     var style = document.createElement('style');

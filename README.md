@@ -650,7 +650,7 @@ digi2.popups.create('newsletter', {
 | `rageClickWindow` | `1000` | ms window for rage-click |
 | `openOnSelectAbandon` | `null` | Form selector — fires on `<select>` interaction without change + mouseleave |
 | `openOnScrollSpeed` | `null` | px/sec or `{ speed, direction }` — fast-scroll trigger |
-| `interceptLinks` | `false` | `true` · selector · `{ device, selector }` — intercept link clicks, navigate on close |
+| `interceptLinks` | `false` | `true` · selector · `{ device, selector }` — intercept link clicks, navigate on close. v1.13: only http(s) links (checked on the parsed protocol, so `java\tscript:` or ` javascript:` is never followed) |
 | `schedule` | `null` | `{ from, to }` or `'YYYY-MM-DD HH:MM, YYYY-MM-DD HH:MM'` — only show within this window. See [Scheduling](#scheduling) |
 | `minPageViews` | `null` | `2` — never open *automatically* before the visitor has seen this many pages this session. A gate, so it combines with any trigger. Also readable from `d2-popup-min-pageviews` |
 | `startOn` | `null` | `'intro:done'` or `{ event, timeout }` — hold the automatic triggers until that milestone. See [Waiting for an intro](#waiting-for-an-intro--the-starton-option) |
@@ -1258,7 +1258,8 @@ Skip a popup on chosen subpages — straight from the Designer, on the popup ele
 <div class="popup__overlay" d2-popup-include="/oferta|/produkty">…</div>
 ```
 
-- Fragments match against `location.href` (`/wyszukiwarka` also blocks `/wyszukiwarka?floor=3`). A full `https://…` value requires an exact match.
+- Fragments match against the **path** (`/wyszukiwarka` also blocks `/wyszukiwarka/mapa` and `/wyszukiwarka?floor=3`). A fragment with `?` or `=` (`lang=en`) also looks in the query; `#hash` counts only when the fragment has `#`. A full `https://…` value must equal the address without `#hash` — and without the query, unless the value has one.
+- v1.13 (audit 2026-12-09): until v1.12 fragments matched the whole `location.href`, so `/kontakt` in a query (`/oferta?from=/kontakt`) or a hash also matched — a link could switch a popup on or off on any page.
 - The block is **hard**: on an excluded page no trigger fires — not auto-triggers, not `d2-show-popup` clicks, not even `digi2.popups.show()`.
 - `data-d2-popup-exclude` / `data-d2-popup-include` work too.
 - JS equivalents: `excludeUrls: […]` (merges with the attribute) and `containsUrls: […]` (the attribute replaces the default match-everything).
@@ -3512,6 +3513,12 @@ digi2.toasts.config({ position: 'bottom-center', duration: 4000 })
 | `animation` | `'slide'` | slide / fade |
 | `onClick` | `null` | Callback |
 | `onDismiss` | `null` | Callback |
+| `html` | `false` | v1.13: `true` = the message is HTML. Default: plain text |
+
+**v1.13 (audit 2026-12-09): the message is text.** Until v1.12 it went into
+`innerHTML`, so a toast showing a form error, a URL value or CMS text could run
+markup (`<img onerror>`). A toast that needs your own formatting passes
+`{ html: true }` — never with text from a visitor, the URL or the CMS.
 
 ---
 
@@ -3943,6 +3950,12 @@ digi2.lazy.load(element)   // manual load
 | `fadeIn` | `true` | Fade in after load |
 | `fadeDuration` | `0.4` | Seconds |
 | `onLoad` | `null` | Callback(element) |
+
+**v1.13 (audit 2026-12-09):** on `<video>` and `<iframe>` the `d2-lazy` value
+must be an http(s), protocol-relative (`//…`) or relative address. A
+`javascript:`, `data:` or other scheme — typically from a CMS field — is not
+loaded: `console.warn`, the `d2-lazy-error` class and `onError`. `d2-lazy-bg`
+escapes quotes, so the value cannot end the CSS `url()` early.
 | `onError` | `null` | Callback(element) |
 
 ---
@@ -4324,7 +4337,7 @@ An entry that doesn't apply at the current width clears the anchor rather than l
 | `filterMatchMode` | `'AND'` | `'AND'` across keys (always OR within a key's values) |
 | `emptySelector` | `null` | Selector for the empty-state element (defaults to `[d2-cms-empty][d2-cms-target="<name>"]`) |
 | `hiddenClass` | `null` | Optional CSS class for hidden items (default: inline `display:none`) |
-| `hideNativePagination` | `true` | Hide sibling `.w-pagination-wrapper` |
+| `hideNativePagination` | `true` | Hide sibling `.w-pagination-wrapper`. Load-more fetches the next page from its `.w-pagination-next` link — v1.13: only from this site (same origin); a link to another site is ignored with `console.warn` |
 | `onChange` | `null` | `(state) => {}` — fires after any sort / filter / reveal |
 | `onSort` | `null` | `(field, dir) => {}` |
 | `onFilter` | `null` | `(filters) => {}` |

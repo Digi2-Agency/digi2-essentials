@@ -1981,3 +1981,32 @@ test('the slider under the finger is not re-measured mid-drag', async () => {
   assert.equal(t.shown(t.area), duringDrag,
     'the value/pixel mapping held still while the handle was held');
 });
+
+// Audit 2026-12-09 (CRM 58e56879): load-more fetches only pages of this site.
+async function paginationEnv(href) {
+  const env = createEnvironment();
+  const dynList = createElement('div', { class: 'w-dyn-list' });
+  const list = createElement('div', { 'd2-cms-list': 'offers', 'd2-cms-per-page': '1', 'd2-cms-load-mode': 'more' });
+  const pagination = createElement('div', { class: 'w-pagination-wrapper' });
+  pagination.appendChild(createElement('a', { href, class: 'w-pagination-next' }));
+  list.appendChild(createItem({ status: 'Dostępne' }));
+  dynList.appendChild(list);
+  dynList.appendChild(pagination);
+  env.body.appendChild(dynList);
+  const warnings = [];
+  env.context.console = { log() {}, error() {}, warn: (...a) => warnings.push(a.join(' ')) };
+  loadCmsModule(env);
+  await flushTimers();
+  return { env, inst: env.window.digi2.cms.get('offers'), warnings };
+}
+
+test('v1.13: a pagination link to another site is ignored — no fetch of foreign HTML', async () => {
+  const foreign = await paginationEnv('https://evil.example/offers?offers_page=2');
+  assert.equal(foreign.inst._nextPageUrl, null);
+  assert.ok(foreign.warnings.some((w) => w.includes('another site')));
+  assert.equal(foreign.inst._parsePageParam('https://evil.example/offers?offers_page=2'), null);
+
+  const own = await paginationEnv('?offers_page=2');
+  assert.equal(own.inst._nextPageUrl, 'https://example.com/offers?offers_page=2');
+  assert.ok(own.inst._parsePageParam('/offers?offers_page=3'));
+});

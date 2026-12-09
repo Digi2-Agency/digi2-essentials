@@ -16,6 +16,36 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); utwardzenie DOM: lazy, toasty, popupy, CMS, interakcje; dotyczy stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
+
+Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 58e56879).
+
+- **`d2-lazy` na `<video>` i `<iframe>`: tylko adres http(s), `//…` albo
+  względny.** Wartość z pola CMS z `javascript:` w ramce uruchamiała skrypt
+  na stronie. Inny schemat (`javascript:`, `data:`…) się nie ładuje:
+  `console.warn`, klasa `d2-lazy-error`, `onError`. `d2-lazy-bg` escapuje
+  cudzysłowy w `url()`.
+- **Toasty: treść jako tekst.** Do v1.12 każda wiadomość szła do
+  `innerHTML`. **Przy podbijaniu wersji:** toast z własnym HTML-em
+  (`<strong>`, link) pokaże znaczniki jako tekst — dopisz `{ html: true }`
+  (tylko przy własnej treści, nigdy z tekstem gościa, z adresu ani z CMS).
+- **`d2-popup-exclude` / `d2-popup-include`: fragment porównywany ze
+  ścieżką strony.** Do v1.12 z całym `href`, więc `/kontakt` w query
+  (`/oferta?from=/kontakt`) albo w hashu też pasował i link mógł włączyć albo
+  wyłączyć popup na dowolnej stronie. Fragment z `?` albo `=` (`lang=en`)
+  dalej patrzy też w query, z `#` w hash; pełny `https://…` = adres bez
+  hasha (i bez query, gdy reguła go nie ma). **Przy podbijaniu wersji:**
+  reguła, która celowo łapała parametr bez `=` w nazwie, przestaje pasować.
+- **`interceptLinks`: tylko linki http(s)**, sprawdzane po sparsowanym
+  protokole — `java\tscript:` albo ` javascript:` z odstępem przechodziły
+  przez stare wyrażenie i popup potem przechodził pod ten adres.
+- **CMS, doładowanie z paginacji Webflow: tylko strona tej samej witryny.**
+  Link `.w-pagination-next` do innej domeny jest pomijany z ostrzeżeniem,
+  więc obcy HTML nie trafia do listy.
+- **Interakcje:** identyfikator `d2-instance` z `\` albo znakiem nowej linii
+  nie wyrwie się już z selektora w arkuszu `<style>` ładowania (escapowane
+  `\` i `"`).
+
 ## v1.12.1 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-12-09 („scal i wdróż - digi2-essentials #96, #97 … masz akceptację na wydanie nowej wersji”, „AKCEPTUJĘ”); loader ładuje tylko znane moduły, ID kontenera GTM tylko z tagu loadera; dotyczy każdej strony z loaderem
 
 Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SOC 2).
