@@ -121,9 +121,10 @@ na stagingu (`*.webflow.io`) albo we własnej przeglądarce testowej, i wraca do
 semver przed publikacją. Nowa wersja = tag `vX.Y.Z` wyłącznie przez
 `scripts/release.sh` (wyżej); nie ma tagu, nie ma czego podpinać.
 
-Wyjątek zapisany: **mapeciaki.pl** stoi od 2026-12-03 na `@58ec5e0`
-(zatwierdził Filip, zadanie CRM f77cea39) do czasu wydania v1.12.0; potem wraca
-na `@latest`. Nowe wyjątki tylko za zgodą Filipa i z wpisem tutaj.
+Wyjątków dziś brak. Ostatni, **mapeciaki.pl** na `@58ec5e0` od 2026-12-03
+(zatwierdził Filip, zadanie CRM f77cea39), wygasł z wydaniem v1.12.0: strona
+stoi na `@latest` (odczyt sesji webflow, zapisany w zadaniu CRM ed09dc41
+2026-12-09). Nowe wyjątki tylko za zgodą Filipa i z wpisem tutaj.
 
 Trzy pułapki jsDelivr, sprawdzone 2026-10-21:
 

@@ -4,7 +4,7 @@
 #   npm run release:check                 # gate only
 #   npm run release:check -- v1.9.3       # + version checks (CHANGELOG entry, tag free, branch)
 #
-# Steps: build → dist/ committed → node tests → browser gate (Playwright, any
+# Steps: npm ci → build → dist/ committed → node tests → browser gate (Playwright, any
 # installed Chromium — tests/browser/browser.js; pixels strict only with
 # D2_GATE_PIXELS=strict — tests/browser/visual.js;
 # Chromium headless, sandbox/gate-*.html on 127.0.0.1, dist/ files only).
@@ -50,6 +50,13 @@ if [ -n "$VERSION" ]; then
     fi
   fi
 fi
+
+step "dependencies (npm ci)"
+# Audit 2026-12-09: the gate built and tested with whatever node_modules the
+# machine had. npm ci installs exactly package-lock.json (exact versions in
+# package.json since v1.13), and --ignore-scripts keeps install scripts of
+# dependencies from running on the release machine.
+npm ci --ignore-scripts --no-audit --no-fund >/dev/null || fail "npm ci (package-lock.json out of date or registry unreachable)"
 
 step "build"
 npm run --silent build >/dev/null || fail "build failed"

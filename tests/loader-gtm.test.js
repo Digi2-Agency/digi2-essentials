@@ -121,6 +121,15 @@ test('a second loader does not replace the site loader container', () => {
   assert.ok(p.warnings.some((w) => w.indexOf('GTM-OTHER99') !== -1));
 });
 
+test('a second loader brings its own container when the site loader has none', () => {
+  // Documented since the #97 review: the second loader's own tag (never a
+  // declaration) may set the id when the site loader did not.
+  const p = page({});
+  assert.equal(p.window.digi2._gtmId || null, null);
+  p.runSecond('https://cdn.jsdelivr.net/gh/x/y@v1.12.1/dist/digi2-loader.min.js', { 'd2-gtm': 'GTM-OTHER99' });
+  assert.equal(p.window.digi2._gtmId, 'GTM-OTHER99');
+});
+
 function runGoogle(gtmId) {
   const scripts = [];
   const warnings = [];

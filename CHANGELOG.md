@@ -16,7 +16,9 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`
+
+### Zgody i prywatność
 
 Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
 
@@ -66,6 +68,33 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   komunikaty w podsumowaniu błędów formularza wstawiane jako tekst
   (`summaryMessage` dalej jako HTML), zapis wyboru zgody w module `google`
   nie przerywa się na zablokowanym `localStorage`.
+
+### Build, bramka wydania i dokumentacja wersji
+
+Zadanie CRM ed09dc41. Kod stron bez zmian poza usuniętym `dist/.DS_Store`.
+
+- **Build kończy się kodem 1, gdy któryś plik się nie zminifikuje.** Do v1.12
+  `npm run build` logował błąd tersera, kończył się kodem 0 i zostawiał w
+  `dist/` STARY plik, więc bramka wydania porównywała stary build sam ze sobą
+  i przepuszczała wydanie bez tej zmiany.
+- **Bramka wydania zaczyna od `npm ci --ignore-scripts`**: buduje i testuje
+  dokładnie na zależnościach z `package-lock.json` (w `package.json` wersje
+  bez daszka), a skrypty instalacyjne zależności nie uruchamiają się na
+  maszynie wydania.
+- **`dist/` = zbudowane źródła.** Nowy test sprawdza, że każdy plik w `dist/`
+  ma źródło w `webflow-scripts/` (wyjątek z powodem: `floating-dock.min.js`,
+  bez źródła od v1.0.0 — czy go usunąć, decyduje Piotr) i że nie ma plików
+  obcych. `.DS_Store` z repo i z `dist/` usunięty (był serwowany z CDN).
+- **Dokumentacja MA:** na stronie klienta przypięta wersja stabilna
+  (`@v1.12.1`), nie tag `ma.N` ani hash commita — zgodnie z regułą „tylko
+  semver na produkcji” (Filip 2026-12-03). `ma.min.js` jest w każdym
+  stabilnym tagu od v1.10.0.
+- **Nowe w dokumentacji: wybór wersji, SRI i wycofanie wydania** (README →
+  Build, `docs.html` → Installation, `docs/` → Wprowadzenie). SRI chroni sam
+  loader; wycofanie = przypięcie poprzedniej wersji i nowe wydanie z
+  poprawką, nigdy usunięcie tagu.
+- Dokumentacja `d2-gtm`: drugi loader bierze ID ze swojego tagu, gdy loader
+  witryny nie ma `d2-gtm` (tak działał od v1.12.1, opis był węższy; test).
 
 ## v1.12.1 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-12-09 („scal i wdróż - digi2-essentials #96, #97 … masz akceptację na wydanie nowej wersji”, „AKCEPTUJĘ”); loader ładuje tylko znane moduły, ID kontenera GTM tylko z tagu loadera; dotyczy każdej strony z loaderem
 
