@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.12.1 — niewydana (czeka na decyzję Piotra); loader ładuje tylko znane moduły; dotyczy każdej strony z loaderem
+## v1.12.1 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-12-09 („scal i wdróż - digi2-essentials #96, #97 … masz akceptację na wydanie nowej wersji”, „AKCEPTUJĘ”); loader ładuje tylko znane moduły, ID kontenera GTM tylko z tagu loadera; dotyczy każdej strony z loaderem
 
 Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SOC 2).
 
