@@ -1976,7 +1976,12 @@
         const href = link.getAttribute('href');
         if (!href) return;
         if (href.startsWith('#')) return;
-        if (/^(javascript:|mailto:|tel:|sms:)/i.test(href)) return;
+        // The parsed protocol, not a regex on the raw text: "java\tscript:" or
+        // " javascript:" got past the regex and was later followed as a page
+        // address (audit 2026-12-09). Only http(s) links are intercepted.
+        let protocol = '';
+        try { protocol = link.protocol || new URL(href, window.location.href).protocol; } catch (err) { return; }
+        if (protocol !== 'http:' && protocol !== 'https:') return;
 
         e.preventDefault();
         this._pendingNavigation = link.href;
@@ -2038,23 +2043,11 @@
     }
 
     _shouldContainUrl() {
-      const href = window.location.href;
-      return this.options.containsUrls.some((url) => {
-        if (url.startsWith('http://') || url.startsWith('https://')) {
-          return href === url;
-        }
-        return new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(href);
-      });
+      return this.options.containsUrls.some(_pageRuleMatches);
     }
 
     _shouldExcludeUrl() {
-      const href = window.location.href;
-      return this.options.excludeUrls.some((url) => {
-        if (url.startsWith('http://') || url.startsWith('https://')) {
-          return href === url;
-        }
-        return new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(href);
-      });
+      return this.options.excludeUrls.some(_pageRuleMatches);
     }
   }
 
@@ -2105,6 +2098,33 @@
       document.cookie = name + '=' + encodeURIComponent(value)
         + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax' + secure;
     } catch (e) { /* cookies blocked — the URL read still works this pageview */ }
+  }
+
+  // One page rule of include / exclude (v1.13, audit 2026-12-09). Rules were
+  // matched against the whole href, so "/kontakt" also matched
+  // "/oferta?from=/kontakt" or "#kontakt" — a link could switch a popup on or
+  // off on any page. Now: a full URL rule compares with the address without
+  // #hash (and without the query unless the rule has one), a fragment rule
+  // looks in the path — or in path + query when it carries "?" or "=".
+  // #hash only when the rule itself has "#".
+  function _pageRuleMatches(rule) {
+    const r = String(rule == null ? '' : rule);
+    if (!r) return false;
+    // Everything from href (one source; a page that rewrote it with pushState
+    // keeps the parts consistent).
+    const href = String((window.location && window.location.href) || '');
+    const m = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)?([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(href) || [];
+    const origin = m[1] || '';
+    const pathname = m[2] || '/';
+    const search = m[3] || '';
+    const hashPart = m[4] || '';
+    const hash = r.indexOf('#') !== -1 ? hashPart : '';
+    if (r.startsWith('http://') || r.startsWith('https://')) {
+      const withQuery = r.indexOf('?') !== -1 ? search : '';
+      return origin + pathname + withQuery + hash === r;
+    }
+    const where = (r.indexOf('?') !== -1 || r.indexOf('=') !== -1) ? pathname + search : pathname;
+    return (where + hash).indexOf(r) !== -1;
   }
 
   // Consent Mode state for a traffic key (v1.13): click ids are advertising,

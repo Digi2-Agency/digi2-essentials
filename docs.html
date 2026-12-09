@@ -1140,7 +1140,7 @@ digi2.<span class="fn">log</span>(<span class="string">'myModule'</span>, <span 
       <tr><td><code>rageClickWindow</code></td><td><code>1000</code></td><td>ms window for rage-click detection</td></tr>
       <tr><td><code>openOnSelectAbandon</code></td><td><code>null</code></td><td>CSS selector for a form/container — fires if user focuses a <code>&lt;select&gt;</code> inside, doesn't change it, then mouses out</td></tr>
       <tr><td><code>openOnScrollSpeed</code></td><td><code>null</code></td><td>Number (px/sec) or <code>{ speed, direction: 'up'|'down'|'any' }</code> — open on fast scroll</td></tr>
-      <tr><td><code>interceptLinks</code></td><td><code>false</code></td><td><code>true</code> · CSS selector · <code>{ device: 'mobile'|'desktop'|'both', selector }</code> — intercept link clicks, show popup first, navigate on close (skips <code>target=_blank</code>, modifier-clicks, <code>#hash</code>, <code>mailto:</code>/<code>tel:</code>)</td></tr>
+      <tr><td><code>interceptLinks</code></td><td><code>false</code></td><td><code>true</code> · CSS selector · <code>{ device: 'mobile'|'desktop'|'both', selector }</code> — intercept link clicks, show popup first, navigate on close (skips <code>target=_blank</code>, modifier-clicks, <code>#hash</code>, <code>mailto:</code>/<code>tel:</code>; v1.13: only http(s) links, checked on the parsed protocol)</td></tr>
       <tr><td><code>schedule</code></td><td><code>null</code></td><td><code>{ from, to }</code> or <code>'YYYY-MM-DD HH:MM, YYYY-MM-DD HH:MM'</code> — only show within this date/time window. Also readable from <code>d2-popup-schedule</code> on the popup element. See <a href="#popups-schedule">Scheduling</a></td></tr>
       <tr><td><code>manageFocus</code></td><td><code>true</code></td><td>Focus to the close button (or the dialog — never a form field), and for 2 s after opening it is brought back if the page moves it away (e.g. Webflow's anchor scroll); Tab stays inside, focus returns on close; <code>role="dialog"</code>, <code>aria-modal</code>, <code>aria-labelledby</code> from the first heading where the page didn't set them</td></tr>
       <tr><td><code>closeOnEsc</code></td><td><code>true</code></td><td>Esc closes like the close button (cookie included); works with <code>manageFocus: false</code> too</td></tr>
@@ -1153,6 +1153,8 @@ digi2.<span class="fn">log</span>(<span class="string">'myModule'</span>, <span 
       <tr><td><code>utmExclude</code></td><td><code>null</code></td><td><code>'utm_medium:cpc'</code> — never show to that traffic. Beats <code>utm</code></td></tr>
       <tr><td><code>utmCookie</code></td><td><code>true</code></td><td>Remember the campaign on first touch, so the gate still matches after the visitor navigates. v1.13: only with consent (click ids: <code>ad_storage</code>, other keys: <code>analytics_storage</code>), a refusal deletes it. Ignored with <a href="#attribution">d2-attribution</a></td></tr>
       <tr><td><code>utmCookieDays</code></td><td><code>365</code></td><td>How long that memory lasts</td></tr>
+      <tr><td><code>excludeUrls</code> / <code>d2-popup-exclude</code></td><td><code>[]</code></td><td><code>'/kontakt|/koszyk'</code> — never on these pages (hard block, also for clicks). A fragment matches the <strong>path</strong>; with <code>?</code> or <code>=</code> also the query, with <code>#</code> also the hash; a full <code>https://…</code> value equals the address without hash (v1.13 — until v1.12 the whole href, so a query like <code>?from=/kontakt</code> matched too). A domain without scheme (<code>digi2.pl/kontakt</code>) no longer matches — use the path or the full <code>https://…</code></td></tr>
+      <tr><td><code>containsUrls</code> / <code>d2-popup-include</code></td><td><code>['/']</code></td><td><code>'/oferta|/produkty'</code> — ONLY on these pages, same matching</td></tr>
       <tr><td><code>sequence</code></td><td><code>null</code></td><td><code>[4, {after: 60, afterPageChange: true}, 180]</code> — show this popup repeatedly across the visit. See <a href="#popups-sequences">Sequences</a></td></tr>
     </table>
   </section>
@@ -2635,6 +2637,7 @@ digi2.toasts.<span class="fn">dismissAll</span>()</code></pre>
       <tr><td><code>type</code></td><td><code>'default'</code></td><td>default | success | error | warning | info</td></tr>
       <tr><td><code>duration</code></td><td><code>3000</code></td><td>ms (0 = no auto-dismiss)</td></tr>
       <tr><td><code>position</code></td><td><code>'top-right'</code></td><td>top/bottom + left/center/right</td></tr>
+      <tr><td><code>html</code></td><td><code>false</code></td><td>v1.13: <code>true</code> = the message is HTML (your own markup only). Default: plain text — until v1.12 every message went into <code>innerHTML</code></td></tr>
     </table>
   </section>
 
@@ -2728,6 +2731,7 @@ digi2.lazy.<span class="fn">refresh</span>()       <span class="comment">// afte
       <tr><td><code>blurAmount</code></td><td><code>15</code></td><td>px blur</td></tr>
       <tr><td><code>rootMargin</code></td><td><code>'200px 0px'</code></td><td>Preload distance</td></tr>
     </table>
+    <p class="muted">v1.13: on <code>&lt;video&gt;</code> and <code>&lt;iframe&gt;</code> the value must be an http(s), <code>//…</code> or relative address. <code>javascript:</code>, <code>data:</code> and other schemes (often from a CMS field) are not loaded: console warning, <code>d2-lazy-error</code> class, <code>onError</code>.</p>
   </section>
 
   <!-- ── COUNTDOWN ── -->
@@ -2838,6 +2842,7 @@ digi2.lazy.<span class="fn">refresh</span>()       <span class="comment">// afte
 &lt;button <span class="prop">d2-cms-target</span>=<span class="string">"products"</span> <span class="prop">d2-cms-sort</span>=<span class="string">"price"</span> <span class="prop">d2-cms-sort-type</span>=<span class="string">"number"</span>&gt;Price&lt;/button&gt;
 &lt;button <span class="prop">d2-cms-target</span>=<span class="string">"products"</span> <span class="prop">d2-cms-filter</span>=<span class="string">"category:shoes"</span>&gt;Shoes&lt;/button&gt;
 &lt;button <span class="prop">d2-cms-target</span>=<span class="string">"products"</span> <span class="prop">d2-cms-load-more</span>&gt;Load more&lt;/button&gt;</code></pre>
+    <p class="muted">With Webflow's native pagination the next page is fetched from the <code>.w-pagination-next</code> link and its items appended. v1.13: only a page of this site (same origin) — a link to another site is ignored with a console warning, so foreign HTML never lands in the list.</p>
   </section>
 
   <section id="cms-range">

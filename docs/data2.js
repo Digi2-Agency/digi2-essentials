@@ -575,7 +575,7 @@
     ],
 
     attrs: [
-      { a: 'd2-lazy', v: 'URL', el: 'Image / Video / Iframe', req: true, d: 'Docelowy adres zasobu — ładowany przed wejściem w viewport.' },
+      { a: 'd2-lazy', v: 'URL', el: 'Image / Video / Iframe', req: true, d: 'Docelowy adres zasobu — ładowany przed wejściem w viewport.', n: 'v1.13: na Video i Iframe tylko adres http(s), <code>//…</code> albo względny — <code>javascript:</code>, <code>data:</code> i inne schematy (np. z pola CMS) się nie ładują: ostrzeżenie w konsoli i klasa <code>d2-lazy-error</code>' },
       { a: 'd2-lazy-srcset', v: 'srcset', el: 'Image', d: 'Responsywny srcset ładowany razem z src.' },
       { a: 'd2-lazy-bg', v: 'URL', el: 'dowolny blok', d: 'Leniwe tło (background-image).' },
       { a: 'd2-lazy-loaded', v: '', el: 'element', set: true, d: 'Klasa po załadowaniu — hook do zdjęcia blura.' },

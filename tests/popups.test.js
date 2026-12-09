@@ -2443,3 +2443,44 @@ test('without d2-attribution an explicit utmCookie option does not warn', () => 
   } finally { console.warn = orig; }
   assert.equal(warnings.filter((w) => /d2-attribution/.test(w)).length, 0);
 });
+
+// Audit 2026-12-09 (CRM 58e56879): page rules look at the path, not at the query or #hash.
+test('v1.13: d2-popup-exclude matches the path — a query or #hash carrying the rule does not', () => {
+  const at = (href, rule, attr = 'd2-popup-exclude') => {
+    const env = createEnvironment();
+    env.window.location.href = href;
+    loadPopupsModule(env);
+    env.body.appendChild(createElement('div', { class: 'popup__overlay', [attr]: rule }));
+    return env.window.digi2.popups.create('promo', { animation: 'none', openOnLoad: true, cookieName: null }).isVisible;
+  };
+  assert.equal(at('https://example.com/kontakt', '/kontakt'), false, 'the path still excludes');
+  assert.equal(at('https://example.com/oferta?from=/kontakt', '/kontakt'), true, 'query no longer excludes');
+  assert.equal(at('https://example.com/oferta#/kontakt', '/kontakt'), true, 'hash no longer excludes');
+  assert.equal(at('https://example.com/oferta?lang=en', 'lang=en'), false, 'a rule with = still looks in the query');
+  assert.equal(at('https://example.com/kontakt?utm_source=x', 'https://example.com/kontakt'), false, 'full URL rule ignores the query');
+  assert.equal(at('https://example.com/oferta?x=/promo', '/promo', 'd2-popup-include'), false, 'include via query no longer opens it');
+  assert.equal(at('https://example.com/promo', '/promo', 'd2-popup-include'), true);
+});
+
+test('v1.13: interceptLinks follows the parsed protocol — a disguised javascript: link is never taken over', () => {
+  const env = createEnvironment();
+  loadPopupsModule(env);
+  env.body.appendChild(createElement('div', { class: 'popup__overlay' }));
+  const inst = env.window.digi2.popups.create('promo', { animation: 'none', cookieName: null, interceptLinks: true });
+  const click = (href, protocol) => {
+    const a = createElement('a', { href });
+    a.protocol = protocol;
+    env.body.appendChild(a);
+    return env.dispatchDoc('click', a);
+  };
+  // A tab or leading space got past the old regex; the browser parses it as javascript:.
+  const bad = click('java\tscript:alert(1)', 'javascript:');
+  assert.equal(bad.defaultPrevented, false);
+  assert.equal(inst.isVisible, false);
+  assert.equal(inst._pendingNavigation, undefined);
+  const data = click('data:text/html,x', 'data:');
+  assert.equal(data.defaultPrevented, false);
+  const ok = click('/oferta', 'https:');
+  assert.equal(ok.defaultPrevented, true, 'an ordinary page link is intercepted as before');
+  assert.equal(inst.isVisible, true);
+});

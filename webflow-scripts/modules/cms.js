@@ -494,6 +494,26 @@
   // ---------------------------------------------------------------------------
   // CMSList (internal)
   // ---------------------------------------------------------------------------
+
+  // Load-more fetches the next page and inserts its nodes into this one. Only
+  // a page of this site (same origin) is fetched: a pagination link pointing
+  // elsewhere — edited markup, an injected element — would otherwise put a
+  // foreign page's HTML into ours (audit 2026-12-09). null = no next page.
+  function _pageOrigin() {
+    try { return new URL(window.location.href).origin; } catch (e) { return ''; }
+  }
+
+  function _sameOriginUrl(href) {
+    try {
+      var u = new URL(href, window.location.href);
+      if (u.origin !== _pageOrigin()) {
+        console.warn('[digi2.cms] pagination link to another site ignored:', u.origin);
+        return null;
+      }
+      return u.toString();
+    } catch (e) { return null; }
+  }
+
   class CMSList {
     constructor(name, options) {
       this.name = name;
@@ -596,8 +616,7 @@
           var _nextLink = sib.querySelector('.w-pagination-next');
           var _nextHref = _nextLink && _nextLink.getAttribute('href');
           if (_nextHref) {
-            try { this._nextPageUrl = new URL(_nextHref, window.location.href).toString(); }
-            catch (e) { this._nextPageUrl = _nextHref; }
+            this._nextPageUrl = _sameOriginUrl(_nextHref);
           }
           // Also capture total page count ("1 / 5") for parallel loadAll().
           var _pageCount = sib.querySelector('.w-page-count');
@@ -1471,6 +1490,7 @@
     _parsePageParam(url) {
       try {
         var u = new URL(url, window.location.href);
+        if (u.origin !== _pageOrigin()) return null;   // audit 2026-12-09
         var pageKey = null;
         u.searchParams.forEach(function (_v, k) {
           if (/(^|_|-)page$/i.test(k)) pageKey = k;
@@ -1601,8 +1621,7 @@
           var nextLink = nextWrapper && nextWrapper.querySelector('.w-pagination-next');
           var newHref = nextLink && nextLink.getAttribute('href');
           if (newHref) {
-            try { self._nextPageUrl = new URL(newHref, window.location.href).toString(); }
-            catch (e) { self._nextPageUrl = newHref; }
+            self._nextPageUrl = _sameOriginUrl(newHref);
           } else {
             self._nextPageUrl = null;
           }

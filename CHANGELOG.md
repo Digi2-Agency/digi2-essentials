@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 
 ### Zgody i prywatność
 
@@ -95,6 +95,40 @@ Zadanie CRM ed09dc41. Kod stron bez zmian poza usuniętym `dist/.DS_Store`.
   poprawką, nigdy usunięcie tagu.
 - Dokumentacja `d2-gtm`: drugi loader bierze ID ze swojego tagu, gdy loader
   witryny nie ma `d2-gtm` (tak działał od v1.12.1, opis był węższy; test).
+
+### Utwardzenie DOM
+
+Zadanie CRM 58e56879.
+
+- **`d2-lazy` na `<video>` i `<iframe>`: tylko adres http(s), `//…` albo
+  względny.** Wartość z pola CMS z `javascript:` w ramce uruchamiała skrypt
+  na stronie. Inny schemat (`javascript:`, `data:`…) się nie ładuje:
+  `console.warn`, klasa `d2-lazy-error`, `onError`. `d2-lazy-bg` escapuje
+  cudzysłowy w `url()`.
+- **Toasty: treść jako tekst.** Do v1.12 każda wiadomość szła do
+  `innerHTML`. **Przy podbijaniu wersji:** toast z własnym HTML-em
+  (`<strong>`, link) pokaże znaczniki jako tekst — dopisz `{ html: true }`
+  (tylko przy własnej treści, nigdy z tekstem gościa, z adresu ani z CMS).
+- **`d2-popup-exclude` / `d2-popup-include`: fragment porównywany ze
+  ścieżką strony.** Do v1.12 z całym `href`, więc `/kontakt` w query
+  (`/oferta?from=/kontakt`) albo w hashu też pasował i link mógł włączyć albo
+  wyłączyć popup na dowolnej stronie. Fragment z `?` albo `=` (`lang=en`)
+  dalej patrzy też w query, z `#` w hash; pełny `https://…` = adres bez
+  hasha (i bez query, gdy reguła go nie ma). **Przy podbijaniu wersji:**
+  reguła, która celowo łapała parametr bez `=` w nazwie, przestaje pasować,
+  a także fragment z domeną bez `https://` (`digi2.pl/kontakt`,
+  `www.example.com`) — ścieżka nie zawiera domeny. Przejrzyj atrybuty
+  `d2-popup-exclude` / `-include` na stronie: zostaw samą ścieżkę
+  (`/kontakt`) albo wpisz pełny adres `https://…`.
+- **`interceptLinks`: tylko linki http(s)**, sprawdzane po sparsowanym
+  protokole — `java\tscript:` albo ` javascript:` z odstępem przechodziły
+  przez stare wyrażenie i popup potem przechodził pod ten adres.
+- **CMS, doładowanie z paginacji Webflow: tylko strona tej samej witryny.**
+  Link `.w-pagination-next` do innej domeny jest pomijany z ostrzeżeniem,
+  więc obcy HTML nie trafia do listy.
+- **Interakcje:** identyfikator `d2-instance` z `\` albo znakiem nowej linii
+  nie wyrwie się już z selektora w arkuszu `<style>` ładowania (escapowane
+  `\` i `"`).
 
 ## v1.12.1 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-12-09 („scal i wdróż - digi2-essentials #96, #97 … masz akceptację na wydanie nowej wersji”, „AKCEPTUJĘ”); loader ładuje tylko znane moduły, ID kontenera GTM tylko z tagu loadera; dotyczy każdej strony z loaderem
 
