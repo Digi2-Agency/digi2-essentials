@@ -35,7 +35,11 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 58e56879).
   wyłączyć popup na dowolnej stronie. Fragment z `?` albo `=` (`lang=en`)
   dalej patrzy też w query, z `#` w hash; pełny `https://…` = adres bez
   hasha (i bez query, gdy reguła go nie ma). **Przy podbijaniu wersji:**
-  reguła, która celowo łapała parametr bez `=` w nazwie, przestaje pasować.
+  reguła, która celowo łapała parametr bez `=` w nazwie, przestaje pasować,
+  a także fragment z domeną bez `https://` (`digi2.pl/kontakt`,
+  `www.example.com`) — ścieżka nie zawiera domeny. Przejrzyj atrybuty
+  `d2-popup-exclude` / `-include` na stronie: zostaw samą ścieżkę
+  (`/kontakt`) albo wpisz pełny adres `https://…`.
 - **`interceptLinks`: tylko linki http(s)**, sprawdzane po sparsowanym
   protokole — `java\tscript:` albo ` javascript:` z odstępem przechodziły
   przez stare wyrażenie i popup potem przechodził pod ten adres.

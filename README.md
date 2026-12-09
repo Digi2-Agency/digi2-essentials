@@ -1259,7 +1259,7 @@ Skip a popup on chosen subpages — straight from the Designer, on the popup ele
 ```
 
 - Fragments match against the **path** (`/wyszukiwarka` also blocks `/wyszukiwarka/mapa` and `/wyszukiwarka?floor=3`). A fragment with `?` or `=` (`lang=en`) also looks in the query; `#hash` counts only when the fragment has `#`. A full `https://…` value must equal the address without `#hash` — and without the query, unless the value has one.
-- v1.13 (audit 2026-12-09): until v1.12 fragments matched the whole `location.href`, so `/kontakt` in a query (`/oferta?from=/kontakt`) or a hash also matched — a link could switch a popup on or off on any page.
+- v1.13 (audit 2026-12-09): until v1.12 fragments matched the whole `location.href`, so `/kontakt` in a query (`/oferta?from=/kontakt`) or a hash also matched — a link could switch a popup on or off on any page. A fragment with a domain but no scheme (`digi2.pl/kontakt`) no longer matches, because the path has no domain: use the path alone or the full `https://…` address.
 - The block is **hard**: on an excluded page no trigger fires — not auto-triggers, not `d2-show-popup` clicks, not even `digi2.popups.show()`.
 - `data-d2-popup-exclude` / `data-d2-popup-include` work too.
 - JS equivalents: `excludeUrls: […]` (merges with the attribute) and `containsUrls: […]` (the attribute replaces the default match-everything).
