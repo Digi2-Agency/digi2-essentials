@@ -1812,7 +1812,7 @@ digi2.forms.<span class="fn">validate</span>(<span class="string">''</span>, { <
       <tr><td><code>GCLID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
       <tr><td><code>FBCLID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
       <tr><td><code>MSCLKID</code></td><td>URL param, else the cookie — only with <code>ad_storage</code> (skipped when empty)</td><td><code>clickIdTracking</code></td></tr>
-      <tr><td><code>GOOGLE_ANALYTICS_ID</code></td><td><code>gaclientid</code> cookie, else <code>_ga</code></td><td><code>gaClientId</code></td></tr>
+      <tr><td><code>GOOGLE_ANALYTICS_ID</code></td><td><code>gaclientid</code> cookie, else <code>_ga</code> — empty when <code>analytics_storage</code> is denied (v1.13)</td><td><code>gaClientId</code></td></tr>
       <tr><td><code>PAGE_URL</code></td><td>Origin + path, campaign keys consent allows, keys from <code>pageUrlParams</code>. No other query, no <code>#hash</code> (v1.13)</td><td><code>pageMeta</code>, <code>pageUrlParams</code></td></tr>
       <tr><td><code>PAGE_TITLE</code></td><td><code>document.title</code></td><td><code>pageMeta</code></td></tr>
       <tr><td><code>PAGE_REFERRER</code></td><td>Origin + path of <code>document.referrer</code>, no query (v1.13)</td><td><code>pageMeta</code></td></tr>

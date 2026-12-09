@@ -1544,7 +1544,7 @@
         this._attributionNames = names;
       }
       var f = attribution.fields();
-      f.GOOGLE_ANALYTICS_ID = this._getGAClientId() || '';
+      f.GOOGLE_ANALYTICS_ID = _consent(CAT_UTM) === 'denied' ? '' : (this._getGAClientId() || '');
       f.PAGE_URL = typeof attribution.pageUrl === 'function' ? attribution.pageUrl() : window.location.href;
       this._attributionNames.forEach(function (n) {
         var v = f[n] || '';
@@ -1577,7 +1577,10 @@
         });
       }
       if (this.options.gaClientId) {
-        this._setTrackingField('GOOGLE_ANALYTICS_ID', _getCookie('gaclientid') || this._getGAClientId() || '', false);
+        // analytics_storage refused: no GA client id in the lead, even if an
+        // old _ga / gaclientid cookie is still there (review #98).
+        var ga = _consent(CAT_UTM) === 'denied' ? '' : (_getCookie('gaclientid') || this._getGAClientId() || '');
+        this._setTrackingField('GOOGLE_ANALYTICS_ID', ga, false);
       }
     }
 

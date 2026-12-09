@@ -32,7 +32,9 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   kolejną podstronę, a pola `GCLID` / `FBCLID` / `MSCLKID` są puste bez
   zgody reklamowej (tak jak z `d2-attribution`). Strona bez banera zgód
   (zgoda zawsze nieznana) traci UTM na kolejnych podstronach i wartości
-  kliknięć w leadach.
+  kliknięć w leadach. Przy odmowie `analytics_storage` pole
+  `GOOGLE_ANALYTICS_ID` jest puste, także gdy w przeglądarce zostało stare
+  `_ga` (też z `d2-attribution`).
 - **`PAGE_URL` bez obcych parametrów.** Było `location.href`, więc e-mail,
   token resetu hasła albo link logowania z adresu trafiał z leadem do CRM.
   Teraz: adres strony bez query i `#hash` plus `utm_*` (przy zgodzie

@@ -2861,7 +2861,7 @@ by name (a CRM, a Make scenario) needs the names as written here.
 | `UTM_CONTENT` | same |
 | `UTM_TERM` | same |
 | `GCLID` / `FBCLID` / `MSCLKID` | URL param, else the cookie — only with `ad_storage` granted (v1.13); skipped when empty |
-| `GOOGLE_ANALYTICS_ID` | `gaclientid` cookie, else the `_ga` cookie |
+| `GOOGLE_ANALYTICS_ID` | `gaclientid` cookie, else the `_ga` cookie — empty when `analytics_storage` is denied (v1.13) |
 | `ATTRIBUTION_PATH` / `ATTRIBUTION_STATUS` | only with `d2-attribution` on the loader |
 | `PAGE_URL` | origin + path, `utm_*` with `analytics_storage`, click ids with `ad_storage`, keys from `pageUrlParams`; no other query, no `#hash` (v1.13) |
 | `PAGE_TITLE` | `document.title` |

@@ -1373,6 +1373,16 @@ test('v1.13: an explicit refusal deletes the stored campaign cookies', () => {
   assert.equal(env.val('GCLID'), undefined, 'a stored click id is not sent after refusal');
 });
 
+test('v1.13: analytics_storage refused — no GOOGLE_ANALYTICS_ID in the lead, even with an old _ga cookie', () => {
+  const env = consentEnv({ cookie: '_ga=GA1.1.111.222; gaclientid=111.222', consent: { analytics_storage: 'denied' } });
+  env.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '');
+
+  const ok = consentEnv({ cookie: '_ga=GA1.1.111.222', consent: { analytics_storage: 'granted' } });
+  ok.window.digi2.forms.create('lead', LEAD_OPTS);
+  assert.equal(ok.val('GOOGLE_ANALYTICS_ID'), '111.222');
+});
+
 test('v1.13: a stored campaign from an earlier page still reaches the form', () => {
   const env = consentEnv({ cookie: 'utm_source=newsletter; gclid=Cj0old', consent: { analytics_storage: 'granted', ad_storage: 'granted' } });
   env.window.digi2.forms.create('lead', LEAD_OPTS);
