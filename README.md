@@ -151,6 +151,18 @@ Keep the loader in the **global site head** (no flags) and request modules **per
 - `d2-gtm="GTM-XXX"` and `d2-ab-tests="configName"` work on the element too.
 - Calling a module API auto-loads it on demand; use `<digi2-module>` for declarative features (`d2-show-popup`, consent masters, auto-format) that need the module present without a JS call.
 - `digi2.modules.require('forms')` loads a module programmatically (returns a Promise).
+- **Only known module names load** (v1.12.1). The name goes straight into the
+  script URL, so the loader fetches only modules this release ships
+  (`KNOWN_MODULES` in `digi2-loader.js`: the files in
+  `webflow-scripts/modules/` plus the legacy `floating-dock`). Anything else —
+  an unknown `d2-x` flag, a typo in `d2-modules`, a name with `/` or `..` —
+  is skipped with one `console.warn`, and `digi2.modules.require()` rejects
+  with `Unknown module "…"` without a request. Before 1.12.1 the name was used
+  as is: `d2-modules="../../../npm/pkg@1/x"` (e.g. from CMS content) made the
+  loader fetch any file jsDelivr serves, and an unknown `d2-x` fetched
+  `modules/x` from a prerelease tag through `@latest`. A new module needs its
+  file name added to `KNOWN_MODULES`; `tests/loader-allowlist.test.js` fails
+  until it is.
 
 ---
 
@@ -162,7 +174,7 @@ pinned for one module, typically `d2-booking` in an Embed:
 ```html
 <script src=".../digi2-essentials@latest/dist/digi2-loader.min.js" d2-forms d2-popups></script>
 <!-- Embed on the booking page -->
-<script src=".../digi2-essentials@v1.9.0-ma.46/dist/digi2-loader.min.js" d2-booking="pk_live_…"></script>
+<script src=".../digi2-essentials@v1.12.0/dist/digi2-loader.min.js" d2-booking="pk_live_…"></script>
 ```
 
 From v1.9.0-ma.46 a loader that finds one already on the page (`digi2.on`,

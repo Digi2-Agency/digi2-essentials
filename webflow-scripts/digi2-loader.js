@@ -29,6 +29,9 @@
  *                                       payment, the return from the checkout and the guest's own
  *                                       manage page, answered by the 2destate public site API
  *
+ * Only modules this release ships are fetched (KNOWN_MODULES, v1.12.1): an
+ * unknown d2-x flag or d2-modules name is skipped with a console.warn.
+ *
  * ─── Loader Attributes ──────────────────────────────────────────────────────
  *
  *   d2-gtm="GTM-XXXXXXX"               GTM container ID — auto-loads google module
@@ -1032,7 +1035,41 @@
     return !!found;
   }
 
+  // Only the modules this release ships are ever fetched. The name goes
+  // straight into the script URL, so without this list one attribute on the
+  // page (d2-modules="../../../npm/pkg@1/x", from CMS content or an embed)
+  // would load any file jsDelivr serves, and an unknown d2-x would load
+  // modules/x from a prerelease tag through @latest (see CLAUDE.md).
+  // A new module = its file name here (tests/loader-allowlist.test.js
+  // fails when a file in webflow-scripts/modules is missing from the list).
+  var KNOWN_MODULES = [
+    'ab-tests', 'animate', 'booking', 'cms', 'cookies', 'copy', 'countdown',
+    'country-picker', 'datalayer', 'dropdowns', 'filter', 'format', 'forms',
+    'google', 'interactions', 'lazy', 'lightbox', 'ma', 'popups', 'promo',
+    'scroll', 'sliders', 'tabs', 'toasts', 'webflow',
+    // In dist/ since v1.0.0 without a source file; kept so a page that uses it
+    // does not lose it in this change.
+    'floating-dock',
+  ];
+  var _warnedUnknown = {};
+
+  function _isKnownModule(name) {
+    return typeof name === 'string' && KNOWN_MODULES.indexOf(name) !== -1;
+  }
+
+  function _warnUnknownModule(name) {
+    var key = String(name);
+    if (_warnedUnknown[key]) return;
+    _warnedUnknown[key] = true;
+    console.warn('[digi2] Unknown module "' + key + '" — not loaded. Known: ' + KNOWN_MODULES.join(', ') + '.');
+  }
+
   function loadModule(moduleName) {
+    if (!_isKnownModule(moduleName)) {
+      _warnUnknownModule(moduleName);
+      return Promise.reject(new Error('[digi2] Unknown module "' + moduleName + '"'));
+    }
+
     // Already loaded
     if (window.digi2._loaded[moduleName]) {
       return Promise.resolve(moduleName);
@@ -1400,7 +1437,9 @@
   // the DOM is ready.
 
   function _pushModule(into, name) {
-    if (name && into.indexOf(name) === -1) into.push(name);
+    if (!name || into.indexOf(name) !== -1) return;
+    if (!_isKnownModule(name)) { _warnUnknownModule(name); return; }
+    into.push(name);
   }
 
   // Read module flags from one element's d2-* attributes (+ d2-modules list).
