@@ -973,7 +973,7 @@
 
     <div class="callout callout--info">
       <span class="ic">ℹ︎</span>
-      <p>Flags on the loader tag and every <code>&lt;digi2-module&gt;</code> on the page are merged and de-duplicated. You can still keep global modules on the loader tag and add page-specific ones with the element. <code>d2-gtm="GTM-XXX"</code> and <code>d2-ab-tests="configName"</code> work on the element too.</p>
+      <p>Flags on the loader tag and every <code>&lt;digi2-module&gt;</code> on the page are merged and de-duplicated. You can still keep global modules on the loader tag and add page-specific ones with the element. <code>d2-ab-tests="configName"</code> works on the element too. <code>d2-gtm</code> on the element only loads the google module: from v1.12.1 the GTM container id is read <strong>only from the loader tag</strong> and only in the <code>GTM-XXXX</code> form (lower case is upper-cased; a second loader keeps the site loader’s id) — an id on a declaration, or in another form, is ignored with a <code>console.warn</code>, so page content cannot swap or add a container.</p>
     </div>
     <h3>Only known module names load</h3>
     <p>From v1.12.1 the loader fetches only the modules its release ships. Anything else is skipped with one <code>console.warn</code> and no request.</p>

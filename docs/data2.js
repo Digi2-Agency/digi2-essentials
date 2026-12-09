@@ -852,7 +852,7 @@
     ],
 
     attrs: [
-      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', req: true, d: 'ID kontenera GTM — włącza moduł i ładowanie kontenera.' },
+      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', req: true, d: 'ID kontenera GTM — włącza moduł i ładowanie kontenera.', n: 'od v1.12.1 ID wyłącznie z tagu loadera i tylko w formie GTM-XXXX (4–12 liter i cyfr, małe litery zamieniane na wielkie; drugi loader nie zmienia ID loadera witryny); ID na deklaracji <code>&lt;digi2-module&gt;</code> albo w innej formie = <code>console.warn</code> i brak kontenera' },
       { a: 'd2-google', v: '', el: 'tag <script> loadera', d: 'Ładuje moduł bez kontenera GTM — sam Consent Mode (gdy GTM wstrzykujesz w inny sposób).' }
     ],
 
@@ -920,7 +920,7 @@
 
     attrs: [
       { a: 'd2-cms / d2-forms / d2-popups / …', v: '', el: 'tag <script> loadera lub <digi2-module>', d: 'Flagi modułów — pełna lista w kreatorze na stronie startowej.', n: 'aliasy: <code>d2-accordion</code> → tabs, <code>d2-dropdown</code> → dropdowns, <code>d2-format-*</code> (price/number/sum) → format' },
-      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', d: 'Włącza moduł google i ładuje kontener GTM.' },
+      { a: 'd2-gtm', v: 'GTM-XXXXXXX', el: 'tag <script> loadera', d: 'Włącza moduł google i ładuje kontener GTM. Na deklaracji (<code>&lt;digi2-module&gt;</code>, <code>[d2-modules]</code>) od v1.12.1 tylko ładuje moduł google — ID kontenera bierze się wyłącznie z tagu loadera.' },
       { a: 'd2-ab-tests', v: 'nazwaConfigu', el: 'tag <script> loadera', d: 'Włącza moduł A/B testów.' },
       { a: 'd2-debug-mode', v: '', el: 'tag <script> loadera', d: 'Logowanie akcji wszystkich modułów w konsoli.' },
       { a: 'd2-modules', v: 'np. forms popups, cookies', el: '<digi2-module> lub dowolny element', d: 'Deklaracja per podstrona w formie listy — nazwy bez prefiksu <code>d2-</code> (prefiks też przejdzie, a <code>gtm</code> mapuje się na google). Od v1.12.1 loader pobiera wyłącznie moduły ze swojej wersji (lista <code>KNOWN_MODULES</code>): nieznana nazwa, literówka albo nazwa ze ścieżką (<code>../</code>) = brak żądania i jedno <code>console.warn</code>, a <code>digi2.modules.require()</code> odrzuca obietnicę błędem <code>Unknown module</code>. Wcześniej nazwa szła wprost do adresu skryptu, więc atrybut z CMS mógł załadować dowolny plik z jsDelivr.', n: 'alias markera elementu: <code>d2-module</code>' },

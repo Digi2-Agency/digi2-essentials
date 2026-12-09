@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.12.1 — niewydana (czeka na decyzję Piotra); loader ładuje tylko znane moduły; dotyczy każdej strony z loaderem
+## v1.12.1 — wersja stabilna (`@latest`), po poleceniu Piotra 2026-12-09 („scal i wdróż - digi2-essentials #96, #97 … masz akceptację na wydanie nowej wersji”, „AKCEPTUJĘ”); loader ładuje tylko znane moduły, ID kontenera GTM tylko z tagu loadera; dotyczy każdej strony z loaderem
 
 Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SOC 2).
 
@@ -38,6 +38,15 @@ Audyt bezpieczeństwa 2026-12-09 (zlecenie Piotra przez sesję właściciela, SO
 - **Dwa loadery:** ochronę daje loader witryny (pierwszy na stronie). Gdy jest
   starszy niż 1.12.1, a nowy jest tylko w Embedzie, deklaracje i
   `digi2.modules.require()` obsługuje stary loader bez listy.
+- **ID kontenera GTM tylko z tagu loadera.** `d2-gtm` na deklaracji
+  (`<digi2-module>`, `[d2-modules]`) nadpisywał `digi2._gtmId`, więc jeden
+  atrybut w treści strony ładował cudzy kontener GTM, czyli dowolny JS. Teraz
+  ID bierze się wyłącznie z tagu loadera i tylko w formie `GTM-XXXX` (małe
+  litery zamieniane na wielkie, drugi loader nie zmienia ID loadera witryny); inne =
+  `console.warn` i brak kontenera. `d2-gtm` na deklaracji dalej ładuje moduł
+  google (menedżer zgód). **Przy podbijaniu wersji:** strona, która podawała
+  ID kontenera tylko na `<digi2-module d2-gtm="…">`, przestaje ładować GTM —
+  przenieś atrybut na tag loadera.
 - Dokumentacja: przykłady osadzenia w `docs/` nie wskazują już `@main`, a
   przykład dwóch loaderów przypina `@v1.12.0` zamiast tagu przedpremierowego.
 

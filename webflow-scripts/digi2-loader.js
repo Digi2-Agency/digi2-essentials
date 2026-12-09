@@ -35,6 +35,7 @@
  * ─── Loader Attributes ──────────────────────────────────────────────────────
  *
  *   d2-gtm="GTM-XXXXXXX"               GTM container ID — auto-loads google module
+ *                                      (id only from this tag, GTM-XXXX form; v1.12.1)
  *   d2-attribution                     v1.11, opt-in: digi2.attribution — visit sources (UTM, ad
  *                                      clicks, referrers) for forms / popups; memory only without
  *                                      analytics_storage, localStorage d2_attribution with it;
@@ -1443,14 +1444,34 @@
   }
 
   // Read module flags from one element's d2-* attributes (+ d2-modules list).
-  function _collectModules(el, into) {
+  // The GTM container id says which JS Google Tag Manager runs on the page,
+  // so it is taken only from the loader tag (site code) and only in the
+  // GTM-XXXX form. A d2-gtm on a page declaration still loads the google
+  // module (consent manager), but its id is ignored: one attribute in page
+  // content must not swap or add a container.
+  var GTM_ID_RE = /^GTM-[A-Z0-9]{4,12}$/;
+
+  function _collectModules(el, into, fromLoaderTag) {
     if (!el || !el.attributes) return;
     var a = el.attributes;
     for (var i = 0; i < a.length; i++) {
       var name = a[i].name;
       if (name === 'd2-gtm') {
         var id = el.getAttribute('d2-gtm');
-        if (id) window.digi2._gtmId = id;
+        // Container ids are upper case; a lower-case entry is the same id.
+        id = id === null ? '' : String(id).trim().toUpperCase();
+        if (id && !fromLoaderTag) {
+          if (id !== window.digi2._gtmId) {
+            console.warn('[digi2] d2-gtm="' + id + '" on a page declaration is ignored — the GTM id is read only from the loader tag.');
+          }
+        } else if (id && !GTM_ID_RE.test(id)) {
+          console.warn('[digi2] d2-gtm="' + id + '" is not a GTM container id (GTM-XXXX) — GTM not loaded.');
+        } else if (id && _host && window.digi2._gtmId && window.digi2._gtmId !== id) {
+          // A second loader (guest) keeps the site loader's container.
+          console.warn('[digi2] d2-gtm="' + id + '" on the second loader is ignored — the page already uses ' + window.digi2._gtmId + '.');
+        } else if (id) {
+          window.digi2._gtmId = id;
+        }
         _pushModule(into, 'google');
       } else if (name === 'd2-ab-tests') {
         var cfg = el.getAttribute('d2-ab-tests');
@@ -1525,7 +1546,7 @@
   }
 
   var modules = [];
-  _collectModules(loaderScript, modules); // loader tag (global)
+  _collectModules(loaderScript, modules, true); // loader tag (global)
   // Page declarations are the host's: it scans them too, and two loaders
   // fetching the same declared module would run it twice.
   if (!_host) _scanDeclarations(modules); // declarations already in the DOM
