@@ -546,7 +546,7 @@ function page(opts) {
   // The address bar. The manage link carries the token in the fragment, so the
   // test has to see what the module leaves behind in it.
   const location = {
-    origin: 'https://example.org',
+    origin: o.origin || 'https://example.org',
     pathname: '/apartament',
     search: o.search || '',
     hash: o.hash || '',
@@ -763,11 +763,11 @@ test('the module asks /config once for the whole page, with no credentials', asy
 test('the base address comes raw from the loader tag, so ; and @ survive', async () => {
   // MUTACJA: read d2-booking-api through digi2.attr and everything after ';'
   // is cut off, so the address points somewhere else.
-  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://stage.example.org/api/v1;x@2' } });
+  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://api.2destate.com/api/v1;x@2' } });
   await env.settled();
   assert.equal(
     env.calls[0].url,
-    'https://stage.example.org/api/v1;x@2/public/sites/pk_test_123/config'
+    'https://api.2destate.com/api/v1;x@2/public/sites/pk_test_123/config'
   );
 });
 
@@ -6517,4 +6517,74 @@ test('a slot that cannot take the place\'s data leaves no unhandled rejection be
   assert.deepEqual(seen.map(String), []);
   const said = env.warnings.filter((w) => w.indexOf('could not be shown') >= 0);
   assert.equal(said.length, 1, 'said once in the console: ' + env.warnings.join(' | '));
+});
+
+// v1.13 (audit 2026-12-09, hosts agreed with 2destate 2026-12-10): the guest's
+// data goes only to *.2destate.com, the guest is sent only to Stripe Checkout,
+// local addresses only on a local page or *.webflow.io.
+
+test('v1.13: an https API outside 2destate is refused and production is used', async () => {
+  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://evil.example.org/api/v1' } });
+  await env.settled();
+  assert.ok(env.calls[0].url.indexOf('https://api.2destate.com/api/v1/') === 0, env.calls[0].url);
+  assert.ok(env.warnings.some((w) => w.indexOf('d2-booking-api') >= 0), env.warnings.join(' | '));
+});
+
+test('v1.13: a host that only ends with the text 2destate.com is not 2destate', async () => {
+  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://evil2destate.com/api/v1' } });
+  await env.settled();
+  assert.ok(env.calls[0].url.indexOf('https://api.2destate.com/api/v1/') === 0, env.calls[0].url);
+});
+
+test('v1.13: a local API only on a local page or a Webflow staging', async () => {
+  const live = page({ loaderAttrs: { 'd2-booking-api': 'http://127.0.0.1:5179/api/v1' } });
+  await live.settled();
+  assert.ok(live.calls[0].url.indexOf('https://api.2destate.com/api/v1/') === 0, 'not on a live site: ' + live.calls[0].url);
+
+  const local = page({ origin: 'http://127.0.0.1:5179', loaderAttrs: { 'd2-booking-api': 'http://127.0.0.1:5179/api/v1' } });
+  await local.settled();
+  assert.ok(local.calls[0].url.indexOf('http://127.0.0.1:5179/api/v1/') === 0, local.calls[0].url);
+
+  const staging = page({ origin: 'https://rajska-77.webflow.io', loaderAttrs: { 'd2-booking-api': 'https://api.2destate.local/api/v1' } });
+  await staging.settled();
+  assert.ok(staging.calls[0].url.indexOf('https://api.2destate.local/api/v1/') === 0, staging.calls[0].url);
+});
+
+test('v1.13: an https checkout outside Stripe is not followed', async () => {
+  const env = await paySubmit(payPage({ checkout: { checkout_url: 'https://evil.example.org/pay' } }));
+  assert.deepEqual(env.redirects, []);
+  assert.ok(env.warnings.some((w) => w.indexOf('checkout_url') >= 0), env.warnings.join(' | '));
+  assert.ok(errorTextOf(env.form, 'form').length > 10);
+});
+
+test('v1.13: a checkout back on the page itself only on a local page', async () => {
+  const live = await paySubmit(payPage({ checkout: { checkout_url: 'https://example.org/apartament?payment=success' } }));
+  assert.deepEqual(live.redirects, [], 'a live site is never its own checkout');
+  const local = await paySubmit(payPage({ origin: 'http://127.0.0.1:5179', checkout: { checkout_url: 'http://127.0.0.1:5179/a?payment=success' } }));
+  assert.deepEqual(local.redirects, ['http://127.0.0.1:5179/a?payment=success']);
+});
+
+test('v1.13: user info, a backslash or a foreign port in the checkout address is not Stripe', async () => {
+  // Review #103: the browser opens the host after '@', not before it.
+  const bad = [
+    'https://checkout.stripe.com@evil.example/pay',
+    'https://checkout.stripe.com:443@evil.example/pay',
+    'https://user:pw@checkout.stripe.com/pay',
+    'https://evil.example\\@checkout.stripe.com/pay',
+    'https://checkout.stripe.com:8443/pay',
+  ];
+  for (const url of bad) {
+    const env = await paySubmit(payPage({ checkout: { checkout_url: url } }));
+    assert.deepEqual(env.redirects, [], url);
+  }
+  const ok = await paySubmit(payPage({ checkout: { checkout_url: 'https://checkout.stripe.com:443/c/pay/cs_test_x' } }));
+  assert.deepEqual(ok.redirects, ['https://checkout.stripe.com:443/c/pay/cs_test_x']);
+  const local = await paySubmit(payPage({ origin: 'http://127.0.0.1:5179', checkout: { checkout_url: 'https://checkout.stripe.com@127.0.0.1/pay' } }));
+  assert.deepEqual(local.redirects, [], 'not even on a local page');
+});
+
+test('v1.13: user info in the API address is refused', async () => {
+  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://api.2destate.com@evil.example/api/v1' } });
+  await env.settled();
+  assert.ok(env.calls[0].url.indexOf('https://api.2destate.com/api/v1/') === 0, env.calls[0].url);
 });
