@@ -71,6 +71,47 @@ Podział plików: `data.js` to config, start, cms, filter, forms, popups, toasts
 Do tego nagłówek komentarza w samym module (dla kogoś, kto czyta kod) i blok
 opcji modułu w `webflow-scripts/digi2-loader.js`, jeśli doszła opcja JS.
 
+## Kto scala PR
+
+Decyzja Piotra 2026-12-09 (dialog w czacie `wlasciciel`; w tym repo
+potwierdzona przez Piotra 2026-12-10 w czacie `digi2-essentials`: „tak,
+otwórz PR z regułą scalania”). Ta sama reguła w silniku: PR #3252.
+
+PR w tym repo scala sama sesja, która go prowadzi, gdy spełnione są trzy
+warunki:
+
+1. ostatni werdykt `pr-review` (tryb ogólny) w komentarzu PR to `APPROVE` na
+   bieżącym HEAD (`gh pr view <nr> --json headRefOid`),
+2. `gh pr view <nr> --json mergeable` = `MERGEABLE`,
+3. nikt nie scala własnego PR-a bez recenzji koordynatora.
+
+W treści merge commita albo w komentarzu PR dodajesz znacznik
+„Merge: <nazwa sesji> [zespół <osoba>, <DIGI2_ZESPOL>] po recenzji pr-review”.
+
+Wyjątek: gałąź albo akcja oznaczona „TAK” w tabeli „merge = produkcja
+klienta” (skill `/digi2-wypchnij:pr-repo`, sekcja „Scalanie”, w repo
+silnika). Tam scalasz dopiero po „AKCEPTUJĘ” Piotra, Grzegorza albo Filipa
+z imieniem i numerem PR, a znacznik zawiera ten cytat.
+
+Drugi wyjątek (Piotr 2026-12-10, czat `wlasciciel`; lista wyjątków żyje w
+sekcji „Scalanie” skilla `/digi2-wypchnij:pr-repo`): PR, który zmienia
+`.claude/**`, hooki albo skrypty uruchamiane przy starcie sesji, przy
+commicie lub pushu, scala człowiek, nie sesja. W tym repo to `.claude/**`,
+`.githooks/**` (`pre-push` pilnuje bramki wydania) i skrypt `prepare` w
+`package.json`, który te hooki włącza.
+
+Prawo merge nie jest zgodą na wdrożenie, publikację ani wydanie, to dalej
+osobny krok wg reguł tego repo. W tym repo dodatkowo:
+
+- **Wydanie** (tag przez `scripts/release.sh`, czyli zmiana dla każdej strony
+  klienta na `@latest`) zawsze wymaga „AKCEPTUJĘ” Piotra, Grzegorza albo
+  Filipa z imieniem i numerem wersji. Merge tego nie zastępuje.
+- **Merge do `main`** sesja robi sama tylko wtedy, gdy opis PR ma sprawdzenie
+  z dnia merge, że żadna strona nie ładuje `@main` (strona na gałęzi dostaje
+  merge od razu, z pominięciem tagu — niżej, „Trzy pułapki jsDelivr”):
+  data, sposób (np. `curl` stron z listy klientów) i wynik. Bez tego
+  sprawdzenia merge czeka na słowo właściciela.
+
 ## Wydanie
 
 `@latest` na jsDelivr wskazuje **najnowszy tag semver**, więc sam push niczego
