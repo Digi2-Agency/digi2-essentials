@@ -93,6 +93,13 @@ klienta” (skill `/digi2-wypchnij:pr-repo`, sekcja „Scalanie”, w repo
 silnika). Tam scalasz dopiero po „AKCEPTUJĘ” Piotra, Grzegorza albo Filipa
 z imieniem i numerem PR, a znacznik zawiera ten cytat.
 
+Drugi wyjątek (Piotr 2026-12-10, czat `wlasciciel`; lista wyjątków żyje w
+sekcji „Scalanie” skilla `/digi2-wypchnij:pr-repo`): PR, który zmienia
+`.claude/**`, hooki albo skrypty uruchamiane przy starcie sesji, przy
+commicie lub pushu, scala człowiek, nie sesja. W tym repo to `.claude/**`,
+`.githooks/**` (`pre-push` pilnuje bramki wydania) i skrypt `prepare` w
+`package.json`, który te hooki włącza.
+
 Prawo merge nie jest zgodą na wdrożenie, publikację ani wydanie, to dalej
 osobny krok wg reguł tego repo. W tym repo dodatkowo:
 
