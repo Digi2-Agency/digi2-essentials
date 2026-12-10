@@ -18,6 +18,10 @@
  *   digi2.google.consent.denyAll()                          Deny everything
  *   digi2.google.consent.get()                              Get current consent state
  *   digi2.google.consent.reset()                            Clear saved consent (resets to denied)
+ *
+ * Saved consent is valid 365 days (v1.13): the date sits in
+ * localStorage 'consentModeV2:savedAt'; an older choice is removed and the
+ * defaults (all denied) apply until the visitor chooses again.
  *   digi2.google.dataLayerPush(data)                        Push to dataLayer
  */
 (function () {
@@ -46,6 +50,35 @@
   // Consent categories
   // ---------------------------------------------------------------------------
   var STORAGE_KEY = 'consentModeV2';
+  // v1.13 (audit 2026-12-09): when the choice was saved, in its own key so
+  // the consentModeV2 object other readers pass to gtag stays as it was
+  // (the d2-cookies banner, digi2.consent, d2-attribution, d2-ma).
+  // { t: ms, h: the consentModeV2 text it belongs to } — a banner that saves
+  // consentModeV2 itself changes h, and the date starts again.
+  var STAMP_KEY = 'consentModeV2:savedAt';
+  var MAX_AGE_DAYS = 365;
+
+  function _stamp(raw) {
+    try { localStorage.setItem(STAMP_KEY, JSON.stringify({ t: Date.now(), h: raw })); } catch (e) { /* storage blocked */ }
+  }
+
+  // The saved choice, or null when there is none or it is older than
+  // MAX_AGE_DAYS (then it is removed and the visitor is asked again).
+  function _readSaved() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    var stamp = null;
+    try { stamp = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) { stamp = null; }
+    if (!stamp || stamp.h !== raw || !Number(stamp.t)) {
+      _stamp(raw);                       // first sight of this choice: count from now
+    } else if (Date.now() - Number(stamp.t) > MAX_AGE_DAYS * 86400000) {
+      _log('saved consent expired', { savedAt: stamp.t });
+      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAMP_KEY); } catch (e) { /* storage blocked */ }
+      return null;
+    }
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
 
   var CONSENT_CATEGORIES = [
     'ad_personalization',
@@ -77,13 +110,7 @@
   // ---------------------------------------------------------------------------
   // 2. Consent Mode V2 — set defaults
   // ---------------------------------------------------------------------------
-  var saved = null;
-  try {
-    var raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) saved = JSON.parse(raw);
-  } catch (e) {
-    // corrupted data — ignore
-  }
+  var saved = _readSaved();
 
   if (saved) {
     _log('consent defaults restored from localStorage', saved);
@@ -134,10 +161,8 @@
   // 4. Consent manager — public API
   // ---------------------------------------------------------------------------
   function getCurrentConsent() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
+    var saved = _readSaved();
+    if (saved) return saved;
 
     // Return a copy of defaults
     var state = {};
@@ -152,7 +177,11 @@
 
     // Persist. Storage blocked (Safari private mode, full quota) must not stop
     // the gtag update below: the visitor's choice still applies on this page.
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(consentState)); } catch (e) { _log('consent not saved', e); }
+    try {
+      var raw = JSON.stringify(consentState);
+      localStorage.setItem(STORAGE_KEY, raw);
+      _stamp(raw);
+    } catch (e) { _log('consent not saved', e); }
 
     // Push update to GTM
     gtag('consent', 'update', consentState);
@@ -233,7 +262,7 @@
        * Reset — clear saved consent, reverts to denied on next page load.
        */
       reset: function () {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage blocked */ }
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAMP_KEY); } catch (e) { /* storage blocked */ }
         var state = {};
         CONSENT_CATEGORIES.forEach(function (cat) {
           state[cat] = 'denied';

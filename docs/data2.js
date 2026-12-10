@@ -822,7 +822,7 @@
     desc: 'Czyste API JavaScript do ciasteczek (bez atrybutów i bez UI): zapis z czasem życia, odczyt, usuwanie, sprawdzanie istnienia. Używane wewnętrznie przez popupy (cookie „nie pokazuj”) i formularze (cookies UTM) — przydatne też do własnych skryptów.',
     attrs: [],
     api: {
-      code: "digi2.cookies.set('lang', 'pl', {\n  days: 30,          // brak = cookie sesyjne\n  path: '/',\n  secure: true,\n  sameSite: 'Lax'    // Lax | Strict | None (None wymaga secure)\n});\n\ndigi2.cookies.get('lang');        // 'pl' albo null\ndigi2.cookies.has('lang');        // true / false\ndigi2.cookies.getAll();           // { lang: 'pl', ... }\ndigi2.cookies.remove('lang', { path: '/' });"
+      code: "digi2.cookies.set('lang', 'pl', {\n  days: 30,          // brak = cookie sesyjne\n  path: '/',\n  secure: true,      // v1.13: domyślnie true na https (false wyłącza)\n  sameSite: 'Lax'    // Lax | Strict | None (None wymusza secure)\n});\n// v1.13: path w postaci /sklep, domain = ta strona albo domena nadrzędna;\n// inna wartość (np. ze średnikiem) → ostrzeżenie i domyślna.\n\ndigi2.cookies.get('lang');        // 'pl' albo null\ndigi2.cookies.has('lang');        // true / false\ndigi2.cookies.getAll();           // { lang: 'pl', ... }\ndigi2.cookies.remove('lang', { path: '/' });"
     }
   };
 
@@ -857,7 +857,7 @@
     ],
 
     api: {
-      desc: 'Zgody zapisują się w localStorage i są przywracane przy kolejnych wizytach.',
+      desc: 'Zgody zapisują się w localStorage i są przywracane przy kolejnych wizytach. Od v1.13 zapisana zgoda jest ważna 365 dni (data w osobnym kluczu <code>consentModeV2:savedAt</code>), potem znika i wracają domyślne „denied”, aż gość wybierze ponownie.',
       code: "digi2.onReady(function () {\n  var banner = document.getElementById('cookie-banner');\n  if (!digi2.cookies.get('cc_done')) banner.style.display = 'block';\n\n  document.getElementById('cc-accept').addEventListener('click', function () {\n    digi2.google.consent.grantAll();\n    digi2.cookies.set('cc_done', '1', { days: 180 });\n    banner.style.display = 'none';\n  });\n\n  document.getElementById('cc-reject').addEventListener('click', function () {\n    digi2.google.consent.denyAll();\n    digi2.cookies.set('cc_done', '1', { days: 180 });\n    banner.style.display = 'none';\n  });\n\n  // granularnie:\n  // digi2.google.consent.grant('analytics_storage');\n  // digi2.google.consent.update({ ad_storage: 'granted' });\n  // digi2.google.consent.get();\n  // digi2.google.dataLayerPush({ event: 'lead_form_sent' });\n});"
     }
   };
@@ -883,7 +883,7 @@
     ],
 
     api: {
-      desc: 'Eventy dataLayer: <code>digi2_ab_assigned</code> (ab_test, ab_variant) i <code>digi2_ab_click</code> (+ ab_target_url). Przydział trzymany w localStorage pod kluczem <code>d2ab:&lt;test&gt;</code>.',
+      desc: 'Eventy dataLayer: <code>digi2_ab_assigned</code> (ab_test, ab_variant) i <code>digi2_ab_click</code> (+ ab_target_url). Przydział pod kluczem <code>d2ab:&lt;test&gt;</code> z datą, ważny 90 dni. Od v1.13 w localStorage tylko przy zgodzie <code>analytics_storage</code>, wcześniej w sessionStorage; odmowa go kasuje. <code>ab_target_url</code> bez query i <code>#hash</code>.',
       code: "digi2.abTests.get('cennik');       // przypisany wariant, np. 'B'\ndigi2.abTests.assign('cennik');    // przypisz (lub zwróć istniejący)\ndigi2.abTests.list();\ndigi2.abTests.rewriteLinks();      // po dorenderowaniu DOM"
     }
   };

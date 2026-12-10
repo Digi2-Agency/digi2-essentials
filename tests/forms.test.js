@@ -1275,6 +1275,7 @@ function consentEnv({ search = '', href, consent = null, cookie = '', referrer =
   wrapper.appendChild(form);
   body.appendChild(wrapper);
   const writes = [];
+  const fetches = [];
   let jar = cookie;
   const document = {
     body, head: createElement('head'), title: 'Oferta', referrer,
@@ -1301,7 +1302,7 @@ function consentEnv({ search = '', href, consent = null, cookie = '', referrer =
   const context = vm.createContext({
     window, document, console, Event, setTimeout, URLSearchParams, URL,
     getComputedStyle: () => ({ display: '', visibility: '', opacity: '1' }),
-    fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+    fetch: (u) => { fetches.push(u); return Promise.resolve({ json: () => Promise.resolve({ ip: '203.0.113.7' }) }); },
   });
   vm.runInContext(fs.readFileSync(modulePath, 'utf8'), context, { filename: modulePath });
   const val = (n) => { const i = form.querySelector(`input[name="${n}"]`); return i ? i.value : undefined; };
@@ -1310,7 +1311,7 @@ function consentEnv({ search = '', href, consent = null, cookie = '', referrer =
   const submit = () => form.dispatchEvent({ type: 'submit', preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} });
   const written = (name) => writes.filter((w) => w.indexOf(name + '=') === 0 && w.indexOf('1970') === -1);
   const deleted = (name) => writes.filter((w) => w.indexOf(name + '=;') === 0 && w.indexOf('1970') !== -1);
-  return { window, form, writes, state, val, fire, leave, submit, written, deleted, setJar: (v) => { jar = v; } };
+  return { window, form, writes, fetches, state, val, fire, leave, submit, written, deleted, setJar: (v) => { jar = v; } };
 }
 
 const LEAD_OPTS = { autoValidation: false };
@@ -1443,4 +1444,32 @@ test('v1.13: a site field keeps its own value after consent comes', () => {
   env.submit();
   assert.equal(own.value, 'site-script');
   assert.equal(env.form.querySelectorAll('input[name="UTM_SOURCE"]').length, 1);
+});
+
+test('v1.13: ipTracking asks the IP service only with analytics_storage granted', async () => {
+  const none = consentEnv({ consent: {} });
+  let ready = 0;
+  none.window.digi2.forms.create('lead', Object.assign({ ipTracking: true, onReady: () => { ready++; } }, LEAD_OPTS));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(none.fetches, [], 'no request before consent');
+  assert.equal(none.val('IP_ADDRESS'), '');
+  assert.equal(ready, 1, 'onReady still fires');
+
+  none.state.analytics_storage = 'granted';
+  none.fire('consent:updated');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(none.fetches.length, 1, 'fetched once consent comes');
+  assert.equal(none.val('IP_ADDRESS'), '203.0.113.7');
+  assert.equal(ready, 1, 'onReady not fired twice');
+
+  const denied = consentEnv({ consent: { analytics_storage: 'denied' } });
+  denied.window.digi2.forms.create('lead', Object.assign({ ipTracking: true }, LEAD_OPTS));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(denied.fetches, []);
+
+  const ok = consentEnv({ consent: { analytics_storage: 'granted' } });
+  ok.window.digi2.forms.create('lead', Object.assign({ ipTracking: true }, LEAD_OPTS));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(ok.fetches.length, 1);
+  assert.equal(ok.val('IP_ADDRESS'), '203.0.113.7');
 });
