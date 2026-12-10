@@ -5601,7 +5601,8 @@ Submit is the whole way: `POST …/bookings` creates the booking, then
 goes to the address the answer carries. The checkout route takes **no body** —
 what is paid and where the provider returns to is the backend's business
 (`KONTRAKT.md`: Stripe comes back to `manage_url`). Only a Stripe Checkout address
-(`https://checkout.stripe.com/…`, v1.13) is followed; on a local page or
+(`https://checkout.stripe.com/…`, v1.13; port 443 or none, no user info —
+`https://checkout.stripe.com@evil.example/` goes to evil.example) is followed; on a local page or
 `*.webflow.io` also `localhost`, `*.2destate.local` and the page itself (the
 sandbox mocks). Anything else is a console warning naming `checkout_url`, one sentence for the guest and no
 redirect. A redirect is the one thing a tampered answer could use.

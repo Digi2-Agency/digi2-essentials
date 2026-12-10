@@ -74,7 +74,7 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   `d2-booking-api` przyjmował dowolny adres https, więc atrybut na stronie
   mógł wysłać dane z formularza gdzie indziej, a `checkout_url` z odpowiedzi
   przekierowywał na dowolny host. Teraz API tylko na `*.2destate.com`,
-  płatność tylko na `checkout.stripe.com`; `localhost` i `*.2destate.local`
+  płatność tylko na `checkout.stripe.com` (bez `login@` przed hostem i bez obcego portu); `localhost` i `*.2destate.local`
   tylko na stronie lokalnej albo stagingu `*.webflow.io`. Linki z odpowiedzi
   (strona obiektu, konto gościa) bez zmian. **Przy podbijaniu wersji:**
   strona z `d2-booking-api` na innym hoście wraca do produkcji 2destate z

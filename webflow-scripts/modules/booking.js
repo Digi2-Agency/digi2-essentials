@@ -631,9 +631,23 @@
   var DEV_PAGE_RE = /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*2destate\.local|[a-z0-9-]+\.webflow\.io)$/;
   var CHECKOUT_HOSTS = { 'checkout.stripe.com': 1 };
 
+  // The whole authority up to the first / ? # (or \, which a browser reads
+  // as /). User info ('@') or a backslash in it = no host: in
+  // https://checkout.stripe.com@evil.example/ the browser goes to
+  // evil.example (review #103).
+  function authorityOf(url) {
+    var m = /^([a-z][a-z0-9+.-]*):\/\/([^\/?#\\]*)/i.exec(String(url || ''));
+    if (!m) return null;
+    var auth = m[2];
+    if (!auth || /[@\s]/.test(auth)) return null;
+    var hp = /^([^:]+)(?::(\d*))?$/.exec(auth);
+    if (!hp) return null;
+    return { scheme: m[1].toLowerCase(), host: hp[1].toLowerCase(), port: hp[2] || '' };
+  }
+
   function hostOf(url) {
-    var m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#:@\s]+)(:\d+)?/i.exec(String(url || ''));
-    return m ? m[1].toLowerCase() : '';
+    var a = authorityOf(url);
+    return a ? a.host : '';
   }
 
   function pageHost() {
@@ -4038,8 +4052,10 @@
     var text = url === null || url === undefined ? '' : String(url);
     if (!text) return false;
     var host = hostOf(text);
-    if (CHECKOUT_URL_RE.test(text) && CHECKOUT_HOSTS[host] === 1) return true;
-    if (!devPage()) return false;
+    var auth = authorityOf(text);
+    if (CHECKOUT_URL_RE.test(text) && auth && auth.scheme === 'https' &&
+        CHECKOUT_HOSTS[host] === 1 && (auth.port === '' || auth.port === '443')) return true;
+    if (!devPage() || !auth) return false;
     return LOCAL_CHECKOUT_RE.test(text) ||
       (CHECKOUT_URL_RE.test(text) && (DEV_HOST_RE.test(host) || host === pageHost()));
   }

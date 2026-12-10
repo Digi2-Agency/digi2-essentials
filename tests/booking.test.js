@@ -6563,3 +6563,28 @@ test('v1.13: a checkout back on the page itself only on a local page', async () 
   const local = await paySubmit(payPage({ origin: 'http://127.0.0.1:5179', checkout: { checkout_url: 'http://127.0.0.1:5179/a?payment=success' } }));
   assert.deepEqual(local.redirects, ['http://127.0.0.1:5179/a?payment=success']);
 });
+
+test('v1.13: user info, a backslash or a foreign port in the checkout address is not Stripe', async () => {
+  // Review #103: the browser opens the host after '@', not before it.
+  const bad = [
+    'https://checkout.stripe.com@evil.example/pay',
+    'https://checkout.stripe.com:443@evil.example/pay',
+    'https://user:pw@checkout.stripe.com/pay',
+    'https://evil.example\\@checkout.stripe.com/pay',
+    'https://checkout.stripe.com:8443/pay',
+  ];
+  for (const url of bad) {
+    const env = await paySubmit(payPage({ checkout: { checkout_url: url } }));
+    assert.deepEqual(env.redirects, [], url);
+  }
+  const ok = await paySubmit(payPage({ checkout: { checkout_url: 'https://checkout.stripe.com:443/c/pay/cs_test_x' } }));
+  assert.deepEqual(ok.redirects, ['https://checkout.stripe.com:443/c/pay/cs_test_x']);
+  const local = await paySubmit(payPage({ origin: 'http://127.0.0.1:5179', checkout: { checkout_url: 'https://checkout.stripe.com@127.0.0.1/pay' } }));
+  assert.deepEqual(local.redirects, [], 'not even on a local page');
+});
+
+test('v1.13: user info in the API address is refused', async () => {
+  const env = page({ loaderAttrs: { 'd2-booking-api': 'https://api.2destate.com@evil.example/api/v1' } });
+  await env.settled();
+  assert.ok(env.calls[0].url.indexOf('https://api.2destate.com/api/v1/') === 0, env.calls[0].url);
+});
