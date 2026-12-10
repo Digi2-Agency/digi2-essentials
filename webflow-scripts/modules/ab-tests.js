@@ -32,6 +32,10 @@
   var STORAGE_PREFIX = 'd2ab:';
   var PENDING_EVENTS_KEY = 'd2ab:pendingEvents';
   var LINK_SELECTOR = 'a[href], [d2-ab-link]';
+  // v1.13 (audit 2026-12-09): an assignment is kept 90 days, and in
+  // localStorage only with analytics_storage granted (sessionStorage until
+  // then; an explicit refusal deletes the stored one).
+  var STORE_DAYS = 90;
 
   var _configName = null;
   var _tests = {};
@@ -59,6 +63,41 @@
     try {
       if (window.localStorage) window.localStorage.setItem(key, value);
     } catch (e) {}
+  }
+
+  function _storageRemove(key) {
+    try {
+      if (window.localStorage) window.localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  // Consent Mode state from the loader (digi2.consent, v1.13); 'unknown'
+  // with an older loader.
+  function _consent() {
+    var f = window.digi2 && window.digi2.consent;
+    if (typeof f !== 'function') return 'unknown';
+    try { return f('analytics_storage'); } catch (e) { return 'unknown'; }
+  }
+
+  // Stored value → { v, t } or null. A plain value from before v1.13 has no
+  // date (t = 0) and is rewritten with one the next time it is read with
+  // consent.
+  function _readEntry(raw) {
+    if (!raw) return null;
+    if (raw.charAt(0) === '{') {
+      try {
+        var e = JSON.parse(raw);
+        if (!e || typeof e.v !== 'string') return null;
+        var t = Number(e.t) || 0;
+        if (t && Date.now() - t > STORE_DAYS * 86400000) return null;
+        return { v: e.v, t: t };
+      } catch (err) { return null; }
+    }
+    return { v: raw, t: 0 };
+  }
+
+  function _entry(variant) {
+    return JSON.stringify({ v: variant, t: Date.now() });
   }
 
   function _sessionGet(key) {
@@ -178,8 +217,20 @@
 
   function _getStoredVariant(testName) {
     var test = _tests[testName];
-    var stored = _storageGet(_storageKey(testName));
-    return _variantExists(test, stored) ? stored : null;
+    var key = _storageKey(testName);
+    var consent = _consent();
+    if (consent === 'denied') _storageRemove(key);
+    var local = consent === 'denied' ? null : _readEntry(_storageGet(key));
+    if (local && _variantExists(test, local.v)) {
+      if (!local.t && consent === 'granted') _storageSet(key, _entry(local.v));
+      return local.v;
+    }
+    var session = _readEntry(_sessionGet(key));
+    if (session && _variantExists(test, session.v)) {
+      if (consent === 'granted') _storageSet(key, _entry(session.v));
+      return session.v;
+    }
+    return null;
   }
 
   function _chooseVariant(test) {
@@ -303,7 +354,8 @@
       event: 'digi2_ab_click',
       ab_test: testName,
       ab_variant: variant,
-      ab_target_url: targetUrl,
+      // without query and #hash: a link can carry an e-mail or a token
+      ab_target_url: String(targetUrl == null ? '' : targetUrl).split('#')[0].split('?')[0],
     };
 
     _pushDataLayer(payload);
@@ -314,7 +366,13 @@
     var test = _tests[testName];
     if (!_variantExists(test, variant)) return null;
 
-    _storageSet(_storageKey(testName), variant);
+    var key = _storageKey(testName);
+    var consent = _consent();
+    if (consent === 'granted') _storageSet(key, _entry(variant));
+    else {
+      if (consent === 'denied') _storageRemove(key);
+      _sessionSet(key, _entry(variant));
+    }
     _trackAssigned(testName, variant, options && options.defer);
     return variant;
   }

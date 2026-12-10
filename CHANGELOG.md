@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty, A/B testy, IP w formularzach, ważność zgody `d2-gtm` i walidacja `digi2.cookies`; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 
 ### Zgody i prywatność
 
@@ -68,6 +68,41 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   komunikaty w podsumowaniu błędów formularza wstawiane jako tekst
   (`summaryMessage` dalej jako HTML), zapis wyboru zgody w module `google`
   nie przerywa się na zablokowanym `localStorage`.
+
+- **`d2-ab-tests`: przydział wariantu po zgodzie i na 90 dni** (zadanie
+  CRM 211bcea9, drobne znaleziska). Do v1.12 wariant leżał w
+  `localStorage` bez końca i bez pytania o zgodę. Teraz zapis
+  `d2ab:<test>` ma datę i wygasa po 90 dniach, w `localStorage` trafia
+  tylko przy zgodzie `analytics_storage`, a wcześniej siedzi w
+  `sessionStorage` (po zgodzie przechodzi do `localStorage`); odmowa go
+  kasuje. `digi2_ab_click` wysyła `ab_target_url` bez query i `#hash`.
+  **Przy podbijaniu wersji:** gość bez decyzji w banerze dostaje ten sam
+  wariant do końca karty, a w nowej karcie może wylosować inny — w
+  raporcie testu A/B to kilka procent „przeskoków”, zanim gość kliknie
+  baner. Stare zapisy bez daty dalej działają i dostają datę.
+- **`ipTracking` w formularzach dopiero po zgodzie.** Adres IP gościa szedł
+  do api.ipify.org przy każdym wejściu na stronę z formularzem. Teraz
+  dopiero przy zgodzie `analytics_storage` (zgoda później → pobranie po
+  `consent:updated`); do tego czasu `IP_ADDRESS` jest puste.
+  **Przy podbijaniu wersji:** lead od gościa, który nie zgodził się na
+  analitykę (albo wysłał formularz przed decyzją), ma puste `IP_ADDRESS` —
+  sprawdź, czy scenariusz w Make albo reguła w CRM nie wymaga tego pola.
+- **`d2-gtm` / `d2-google`: zapisana zgoda ważna 365 dni.** Data w
+  osobnym kluczu `consentModeV2:savedAt`, więc obiekt `consentModeV2`,
+  który czyta baner d2-cookies i inne moduły, się nie zmienia. Po roku
+  zgoda znika i wracają domyślne „denied”, aż gość wybierze ponownie.
+  Wybór sprzed v1.13 liczy się od pierwszej wizyty po aktualizacji.
+  Baner d2-cookies 0.1.7 otwiera się sam, gdy `consentModeV2` nie ma
+  (`d2-cookies.js:274`, repo webflow), więc po wygaśnięciu gość dostaje
+  pytanie ponownie — najpóźniej na kolejnej odsłonie, bo moduł Google
+  ładuje się asynchronicznie i może skasować wpis już po starcie banera.
+  Sam baner terminu ważności nie ma. Dziś żadna strona główna klienta nie
+  ma `d2-gtm` (przegląd 2026-12-09), więc zmiana nikogo jeszcze nie dotyczy.
+- **`digi2.cookies.set()` / `remove()`: `path`, `domain` i `sameSite`
+  sprawdzane** — wartość ze średnikiem nie dopisze atrybutów ciasteczka,
+  domena spoza strony jest pomijana (ostrzeżenie w konsoli), `secure`
+  domyślnie włączone na https (`secure: false` wyłącza), `SameSite=None`
+  wymusza `secure`. `get()` i `getAll()` nie wybuchają na obcym `%`.
 
 ### Build, bramka wydania i dokumentacja wersji
 

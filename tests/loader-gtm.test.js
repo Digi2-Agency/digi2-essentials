@@ -161,3 +161,63 @@ test('google.js on its own injects GTM only for a GTM-XXXX id', () => {
   assert.deepEqual(bad.srcs, []);
   assert.ok(bad.warnings.length > 0);
 });
+
+// v1.13 (audit 2026-12-09): saved consent carries a date and is valid 365 days.
+function runGoogleWith(store) {
+  const data = Object.assign({}, store);
+  const localStorage = {
+    data,
+    getItem: (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+  };
+  const first = { parentNode: { insertBefore() {} } };
+  const document = {
+    readyState: 'complete', addEventListener() {},
+    getElementsByTagName: () => [first],
+    createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }),
+    body: { insertBefore() {}, appendChild() {}, firstChild: null },
+    querySelector: () => null, querySelectorAll: () => [],
+  };
+  const window = {
+    document, dataLayer: [], addEventListener() {}, localStorage,
+    digi2: { _gtmId: 'GTM-ABC1234', on() {}, emit() {}, log() {}, attr: () => null },
+  };
+  const quiet = Object.assign({}, console, { warn: () => {}, log: () => {} });
+  const context = vm.createContext({ window, document, console: quiet, localStorage, setTimeout, clearTimeout });
+  try { vm.runInContext(fs.readFileSync(GOOGLE, 'utf8'), context, { filename: GOOGLE }); } catch (e) { /* rest of the module needs more DOM */ }
+  const def = window.dataLayer.find((a) => a && a[0] === 'consent' && a[1] === 'default');
+  return { data, window, def: def && def[2] };
+}
+
+const SAVED = JSON.stringify({ analytics_storage: 'granted', ad_storage: 'denied' });
+
+test('v1.13: a saved choice without a date is kept and gets one', () => {
+  const r = runGoogleWith({ consentModeV2: SAVED });
+  assert.equal(r.def.analytics_storage, 'granted');
+  const stamp = JSON.parse(r.data['consentModeV2:savedAt']);
+  assert.equal(stamp.h, SAVED);
+  assert.ok(stamp.t > 0);
+  assert.equal(r.data.consentModeV2, SAVED, 'the object other readers use is unchanged');
+});
+
+test('v1.13: a saved choice older than 365 days is removed — defaults apply', () => {
+  const old = JSON.stringify({ t: Date.now() - 366 * 86400000, h: SAVED });
+  const r = runGoogleWith({ consentModeV2: SAVED, 'consentModeV2:savedAt': old });
+  assert.equal(r.def.analytics_storage, 'denied');
+  assert.equal(r.data.consentModeV2, undefined);
+});
+
+test('v1.13: a banner that saves consentModeV2 itself restarts the date', () => {
+  const old = JSON.stringify({ t: Date.now() - 366 * 86400000, h: 'an earlier choice' });
+  const r = runGoogleWith({ consentModeV2: SAVED, 'consentModeV2:savedAt': old });
+  assert.equal(r.def.analytics_storage, 'granted');
+  assert.ok(Date.now() - JSON.parse(r.data['consentModeV2:savedAt']).t < 60000);
+});
+
+test('v1.13: grant() saves the choice with its date', () => {
+  const r = runGoogleWith({});
+  r.window.digi2.google.consent.grant('analytics_storage');
+  const stamp = JSON.parse(r.data['consentModeV2:savedAt']);
+  assert.equal(stamp.h, r.data.consentModeV2);
+});

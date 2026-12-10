@@ -1579,9 +1579,10 @@ digi2.cookies.<span class="fn">remove</span>(<span class="string">'theme'</span>
       <tr><td><code>days</code></td><td>—</td><td>Expiration in days. Omit for session cookie</td></tr>
       <tr><td><code>path</code></td><td><code>'/'</code></td><td>Cookie path</td></tr>
       <tr><td><code>domain</code></td><td>—</td><td>Cookie domain</td></tr>
-      <tr><td><code>secure</code></td><td><code>false</code></td><td>HTTPS only</td></tr>
-      <tr><td><code>sameSite</code></td><td><code>'Lax'</code></td><td>Lax | Strict | None</td></tr>
+      <tr><td><code>secure</code></td><td><code>true</code> on https (v1.13)</td><td>HTTPS only; <code>false</code> turns it off</td></tr>
+      <tr><td><code>sameSite</code></td><td><code>'Lax'</code></td><td>Lax | Strict | None (None forces <code>secure</code>)</td></tr>
     </table>
+    <p class="muted">v1.13: <code>path</code> must look like <code>/shop</code> and <code>domain</code> must be this host or its parent — a value with <code>;</code> or a foreign domain logs a warning and falls back to the default. Reading never throws on a stray <code>%</code>.</p>
   </section>
 
   <!-- ── FORMS ── -->
@@ -1827,7 +1828,7 @@ digi2.forms.<span class="fn">validate</span>(<span class="string">''</span>, { <
       <tr><td><code>PAGE_TITLE</code></td><td><code>document.title</code></td><td><code>pageMeta</code></td></tr>
       <tr><td><code>PAGE_REFERRER</code></td><td>Origin + path of <code>document.referrer</code>, no query (v1.13)</td><td><code>pageMeta</code></td></tr>
       <tr><td><code>ATTRIBUTION_PATH</code> / <code>ATTRIBUTION_STATUS</code></td><td>Only with <a href="#attribution">d2-attribution</a></td><td><code>utmTracking</code></td></tr>
-      <tr><td><code>IP_ADDRESS</code></td><td>ipify.org API</td><td><code>ipTracking</code></td></tr>
+      <tr><td><code>IP_ADDRESS</code></td><td>ipify.org API — only with <code>analytics_storage</code> granted (v1.13)</td><td><code>ipTracking</code></td></tr>
     </table>
     <p class="muted">Names are uppercase — that is what Make scenarios map. With <a href="#attribution">d2-attribution</a> on the loader every UTM / click id field comes from <code>digi2.attribution</code> instead of cookies: nothing written before consent, and never a set mixed from two campaigns. See <a href="#attribution-fields">Lead Fields &amp; Path</a>.</p>
 
@@ -2174,6 +2175,7 @@ digi2.google.consent.<span class="fn">reset</span>()
 digi2.google.consent.<span class="fn">categories</span>()
 digi2.google.<span class="fn">dataLayerPush</span>({ <span class="prop">event</span>: <span class="string">'custom'</span> })
 digi2.google.<span class="fn">getGtmId</span>()</code></pre>
+    <p class="muted">v1.13: a saved choice is valid 365 days. The date sits in <code>localStorage['consentModeV2:savedAt']</code>, so <code>consentModeV2</code> itself is unchanged for other readers. An older choice is removed and the defaults (all denied) apply until the visitor chooses again; a banner that writes <code>consentModeV2</code> itself restarts the date.</p>
   </section>
 
   <!-- ── ATTRIBUTION ── -->
@@ -2278,7 +2280,8 @@ window.sitemap = {
     <h3>Assignment</h3>
     <ul>
       <li>Each visitor gets one stable variant per test.</li>
-      <li>The selected variant is stored as <code>localStorage["d2ab:&lt;testName&gt;"]</code>.</li>
+      <li>The selected variant is stored as <code>d2ab:&lt;testName&gt;</code> with its date and kept 90 days — in <code>localStorage</code> only with <code>analytics_storage</code> granted, before that in <code>sessionStorage</code>; a refusal deletes it (v1.13).</li>
+      <li><code>digi2_ab_click</code> sends <code>ab_target_url</code> without query and <code>#hash</code> (v1.13).</li>
       <li>No <code>weights</code> means an even split across all variants.</li>
       <li><code>weights</code> only affects new visitors without a stored variant.</li>
       <li>If the stored variant no longer exists, the module assigns a new valid variant.</li>

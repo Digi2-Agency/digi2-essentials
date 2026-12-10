@@ -308,6 +308,8 @@ digi2.google.dataLayerPush({ event: 'custom' })
 digi2.google.getGtmId()
 ```
 
+A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its own key, `localStorage['consentModeV2:savedAt'] = { t, h }` (`h` = the `consentModeV2` text it belongs to), so the `consentModeV2` object other readers pass to gtag is unchanged. An older choice is removed and the defaults (all denied) apply until the visitor chooses again. A banner that writes `consentModeV2` itself changes `h`, so the date starts again; a choice from before v1.13 starts counting at the first visit after the update.
+
 ---
 
 ## Attribution (`d2-attribution`)
@@ -478,7 +480,7 @@ For each test, the module:
 2. Uses that object as the test map.
 3. Checks whether the current URL matches a test `base` URL or one of its variant URLs.
 4. Assigns a visitor to one variant once.
-5. Saves the assignment in `localStorage` as `d2ab:<testName>`.
+5. Saves the assignment as `d2ab:<testName>` — `{ v: variant, t: date }`, valid 90 days. Since v1.13 (audit 2026-12-09) in `localStorage` only with `analytics_storage` granted (`digi2.consent()`); before that in `sessionStorage`, promoted once consent comes; an explicit refusal deletes the stored one. A plain value from before v1.13 is still read and gets a date.
 6. Redirects from the base URL to the assigned variant URL.
 7. Rewrites links on the page that point to the base URL or variant URLs so they keep the visitor on the assigned variant.
 8. Watches later DOM changes with `MutationObserver` and rewrites newly added or changed links too.
@@ -486,8 +488,10 @@ For each test, the module:
 Example storage entry:
 
 ```js
-localStorage['d2ab:pricing'] = 'B'
+localStorage['d2ab:pricing'] = '{"v":"B","t":1765324800000}'
 ```
+
+`digi2_ab_click` sends `ab_target_url` without query and `#hash` (v1.13) — a link can carry an e-mail or a token.
 
 The stored variant is stable. Weight changes do not affect visitors who already have an assignment. To reset an experiment, use a new test name, for example `pricing_v2`.
 
@@ -2650,8 +2654,10 @@ digi2.cookies.remove('theme')
 | `days` | — | Expiration (omit for session) |
 | `path` | `'/'` | Cookie path |
 | `domain` | — | Cookie domain |
-| `secure` | `false` | HTTPS only |
-| `sameSite` | `'Lax'` | Lax / Strict / None |
+| `secure` | `true` on https (v1.13) | HTTPS only; `false` turns it off |
+| `sameSite` | `'Lax'` | Lax / Strict / None (None forces `secure`) |
+
+v1.13 (audit 2026-12-09): `path` must look like `/shop` and `domain` must be this host or its parent (`.example.com`); anything else — e.g. a value with `;` that would add attributes — logs a warning and falls back to `/` and the current host. `get()` / `getAll()` no longer throw on a stray `%`.
 
 ---
 
@@ -2694,7 +2700,7 @@ digi2.forms.create('contact', {
 | `utmTracking` | `true` | Capture UTM params |
 | `clickIdTracking` | `true` | gclid, fbclid, msclkid |
 | `gaClientId` | `true` | GA4 client ID |
-| `ipTracking` | `false` | Fetch visitor IP |
+| `ipTracking` | `false` | Fetch visitor IP — since v1.13 only with `analytics_storage` granted; consent given later fetches it then |
 | `pageMeta` | `true` | page_url, page_title, page_referrer |
 | `autoValidation` | `true` | Auto-detect standard field names |
 | `validation` | `null` | Override/extend rules |
@@ -2875,7 +2881,7 @@ by name (a CRM, a Make scenario) needs the names as written here.
 | `PAGE_URL` | origin + path, `utm_*` with `analytics_storage`, click ids with `ad_storage`, keys from `pageUrlParams`; no other query, no `#hash` (v1.13) |
 | `PAGE_TITLE` | `document.title` |
 | `PAGE_REFERRER` | origin + path of the previous page, no query (v1.13) |
-| `IP_ADDRESS` | ipify — off by default (`ipTracking: true`) |
+| `IP_ADDRESS` | ipify — off by default (`ipTracking: true`), only with `analytics_storage` granted (v1.13); empty until then |
 
 With [`d2-attribution`](#attribution-d2-attribution) on the loader every UTM /
 click id field comes from `digi2.attribution` instead of cookies, nothing is
