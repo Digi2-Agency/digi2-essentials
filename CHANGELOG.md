@@ -84,11 +84,20 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   do api.ipify.org przy każdym wejściu na stronę z formularzem. Teraz
   dopiero przy zgodzie `analytics_storage` (zgoda później → pobranie po
   `consent:updated`); do tego czasu `IP_ADDRESS` jest puste.
+  **Przy podbijaniu wersji:** lead od gościa, który nie zgodził się na
+  analitykę (albo wysłał formularz przed decyzją), ma puste `IP_ADDRESS` —
+  sprawdź, czy scenariusz w Make albo reguła w CRM nie wymaga tego pola.
 - **`d2-gtm` / `d2-google`: zapisana zgoda ważna 365 dni.** Data w
   osobnym kluczu `consentModeV2:savedAt`, więc obiekt `consentModeV2`,
   który czyta baner d2-cookies i inne moduły, się nie zmienia. Po roku
   zgoda znika i wracają domyślne „denied”, aż gość wybierze ponownie.
   Wybór sprzed v1.13 liczy się od pierwszej wizyty po aktualizacji.
+  Baner d2-cookies 0.1.7 otwiera się sam, gdy `consentModeV2` nie ma
+  (`d2-cookies.js:274`, repo webflow), więc po wygaśnięciu gość dostaje
+  pytanie ponownie — najpóźniej na kolejnej odsłonie, bo moduł Google
+  ładuje się asynchronicznie i może skasować wpis już po starcie banera.
+  Sam baner terminu ważności nie ma. Dziś żadna strona główna klienta nie
+  ma `d2-gtm` (przegląd 2026-12-09), więc zmiana nikogo jeszcze nie dotyczy.
 - **`digi2.cookies.set()` / `remove()`: `path`, `domain` i `sameSite`
   sprawdzane** — wartość ze średnikiem nie dopisze atrybutów ciasteczka,
   domena spoza strony jest pomijana (ostrzeżenie w konsoli), `secure`
