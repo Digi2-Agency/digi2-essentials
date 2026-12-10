@@ -4751,7 +4751,7 @@ refusal, `KONTRAKT.md` with the file format). Contract version **1**.
 | Attribute | Element | Description |
 |---|---|---|
 | `d2-booking="pk_…"` | loader tag | **Site key.** Public, non-secret: it sits in the page's HTML on purpose. The backend protects itself with the key's domain allowlist, rate limits and server-side prices — there is nothing to hide here. Read with `getAttribute`, not `digi2.attr`: a key is not a responsive value. |
-| `d2-booking-api="<base>"` | loader tag | API base address. Default `https://api.2destate.com/api/v1`. `https` only (`http://localhost` and `http://127.0.0.1` are allowed while building); anything else is refused with a console warning and the default is used. Read raw — an address may legally contain `;` and `@`. |
+| `d2-booking-api="<base>"` | loader tag | API base address. Default `https://api.2destate.com/api/v1`. Since v1.13 (audit 2026-12-09, hosts agreed with 2destate) `https` on `*.2destate.com` only; `localhost`, `127.0.0.1` and `*.2destate.local` only when the page itself is local or on `*.webflow.io`. Anything else is refused with a console warning and the default is used. Read raw — an address may legally contain `;` and `@`. |
 | `d2-booking-product="<uuid\|slug>"` | loader tag, the form, the calendar or the widget | Product (apartment) this page books — a uuid or a slug. The calendar may pick another one. **Optional:** with no attribute anywhere the module reads `?apartament=<slug>` off the address, which is how one booking page serves a whole CMS collection (`/rezerwacja?apartament=apartament-rynek-wroclaw`). An attribute always wins over the address; an empty or missing parameter is simply no product. |
 | `d2-booking-lang="<code>"` | loader tag | The language the guest reads — `pl`, `en`, `de` or `uk`, and one of the languages the key allows (`/config` `languages`). **Optional:** without it the key's `default_language` decides and `<html lang>` is **not read**; `d2-booking-lang="auto"` follows `<html lang>` instead (a site that sets it per language, e.g. Webflow Localization). A language the key does not allow, or one the module has no dictionary for, is refused in favour of the default with a console warning. Read with `digi2.attr`. See [Languages](#languages). |
 
@@ -5600,9 +5600,10 @@ Submit is the whole way: `POST …/bookings` creates the booking, then
 `POST /bookings/<id>/checkout-session` asks for the payment, then the browser
 goes to the address the answer carries. The checkout route takes **no body** —
 what is paid and where the provider returns to is the backend's business
-(`KONTRAKT.md`: Stripe comes back to `manage_url`). Only an `https` address is
-followed (`http://localhost|127.0.0.1` while building); anything else is a
-console warning naming `checkout_url`, one sentence for the guest and no
+(`KONTRAKT.md`: Stripe comes back to `manage_url`). Only a Stripe Checkout address
+(`https://checkout.stripe.com/…`, v1.13) is followed; on a local page or
+`*.webflow.io` also `localhost`, `*.2destate.local` and the page itself (the
+sandbox mocks). Anything else is a console warning naming `checkout_url`, one sentence for the guest and no
 redirect. A redirect is the one thing a tampered answer could use.
 
 **One booking per request.** The submit buttons (`[d2-booking-submit]`, and any
@@ -5668,7 +5669,7 @@ comes from two routes with different English text):
 | `payment_provider_unavailable` (502) | `d2-booking-payment="retry"`, the button opens again, the next submit pays the same booking. |
 | `too_many_requests` (429) | `d2-booking-payment="wait"`: the sentence names the seconds from `Retry-After` and the button opens again exactly that late. The **same** wait is honoured on the create-booking route, which is the one an impatient guest hammers; a submit that gets past the disabled button during the wait is handed the stored refusal and sends nothing. |
 | `payment_required: false` in the 201 | Nothing is paid: `d2-booking-payment="done"`, and the guest reads that the booking is in and the owner decides. |
-| no `checkout_url`, or one that is not https | `retry`: the booking is saved, the guest is told so and may try again. |
+| no `checkout_url`, or one that is not Stripe Checkout (v1.13) | `retry`: the booking is saved, the guest is told so and may try again. |
 
 A good-news sentence (the booking is in, taking you to the payment) goes into
 the same `[d2-booking-error="form"]` slot — the place the guest already looks —

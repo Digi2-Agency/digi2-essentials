@@ -21,7 +21,11 @@
  *                                allowlist, rate limits and server-side prices.
  *                                Read raw (a key is not a responsive value).
  *   d2-booking-api="<base>"      Base address of the API, default
- *                                https://api.2destate.com/api/v1. https only
+ *                                https://api.2destate.com/api/v1. https only,
+ *                                *.2destate.com only (v1.13); localhost and
+ *                                *.2destate.local only on a local page or
+ *                                *.webflow.io. checkout_url: Stripe Checkout
+ *                                (checkout.stripe.com) only
  *                                (http is allowed for localhost while building).
  *                                Read raw: an address may contain ';' and '@'.
  *   d2-booking-product="<ref>"   Product (apartment) this page books — a uuid
@@ -616,6 +620,30 @@
   // ever sends the browser to, so it is checked before it is followed.
   var CHECKOUT_URL_RE = /^https:\/\/[^\s"'<>]+$/;
   var LOCAL_CHECKOUT_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s"'<>]*)?$/;
+
+  // Hosts (v1.13, audit 2026-12-09; agreed with 2destate 2026-12-10). The
+  // guest's data goes only to the 2destate API and the guest is sent only to
+  // Stripe Checkout. A local address (localhost, *.2destate.local) — and a
+  // checkout back on the page itself, as the sandbox mocks do — only on a
+  // page that is itself local or a Webflow staging (*.webflow.io).
+  var API_HOST_RE = /^([a-z0-9-]+\.)*2destate\.com$/;
+  var DEV_HOST_RE = /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*2destate\.local)$/;
+  var DEV_PAGE_RE = /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*2destate\.local|[a-z0-9-]+\.webflow\.io)$/;
+  var CHECKOUT_HOSTS = { 'checkout.stripe.com': 1 };
+
+  function hostOf(url) {
+    var m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#:@\s]+)(:\d+)?/i.exec(String(url || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function pageHost() {
+    var loc = window.location || {};
+    return String(loc.hostname || hostOf(loc.origin || loc.href || '')).toLowerCase();
+  }
+
+  function devPage() {
+    return DEV_PAGE_RE.test(pageHost());
+  }
 
   // The address of a picture the answer carries. It goes into src and into a
   // style property, so it is read as an address first: a quote, a bracket or a
@@ -1796,8 +1824,14 @@
     var given = raw(cfgEl(), 'd2-booking-api');
     given = given === null ? '' : String(given).trim().replace(/\/+$/, '');
     if (!given) { _base = DEFAULT_API; return _base; }
-    if (HTTPS_BASE_RE.test(given) || LOCAL_BASE_RE.test(given)) { _base = given; return _base; }
-    _warn('d2-booking-api must be an https address — using ' + DEFAULT_API + ' instead of ' + given);
+    var host = hostOf(given);
+    if (HTTPS_BASE_RE.test(given) && API_HOST_RE.test(host)) { _base = given; return _base; }
+    if (devPage() && (LOCAL_BASE_RE.test(given) || (HTTPS_BASE_RE.test(given) && DEV_HOST_RE.test(host)) ||
+        /^http:\/\/([a-z0-9-]+\.)*2destate\.local(:\d+)?(\/[^\s?#]*)?$/i.test(given))) {
+      _base = given; return _base;
+    }
+    _warn('d2-booking-api must be an https address of 2destate (*.2destate.com; a local one only on a'
+      + ' local page or *.webflow.io) — using ' + DEFAULT_API + ' instead of ' + given);
     _base = DEFAULT_API;
     return _base;
   }
@@ -3993,9 +4027,21 @@
   // Payment
   // ---------------------------------------------------------------------------
 
-  function payableUrl(url) {
+  // A link the module draws (site_url, account_url): any https address, the
+  // guest clicks it — not limited to the payment hosts.
+  function linkUrl(url) {
     var text = url === null || url === undefined ? '' : String(url);
     return !!text && (CHECKOUT_URL_RE.test(text) || LOCAL_CHECKOUT_RE.test(text));
+  }
+
+  function payableUrl(url) {
+    var text = url === null || url === undefined ? '' : String(url);
+    if (!text) return false;
+    var host = hostOf(text);
+    if (CHECKOUT_URL_RE.test(text) && CHECKOUT_HOSTS[host] === 1) return true;
+    if (!devPage()) return false;
+    return LOCAL_CHECKOUT_RE.test(text) ||
+      (CHECKOUT_URL_RE.test(text) && (DEV_HOST_RE.test(host) || host === pageHost()));
   }
 
   function goTo(url) {
@@ -4089,7 +4135,7 @@
       var url = res.data ? res.data.checkout_url : null;
       if (!payableUrl(url)) {
         if (url) {
-          _warn('the checkout_url in the answer is not an https address, so the guest stays'
+          _warn('the checkout_url in the answer is not a Stripe Checkout address, so the guest stays'
             + ' on the page: ' + url);
         }
         var stuck = refusal('checkout_url_missing', res.status);
@@ -4491,7 +4537,7 @@
    */
   function blockLink(host, name, url, label) {
     var el = firstIn(host, name);
-    var good = payableUrl(url) ? String(url) : '';
+    var good = linkUrl(url) ? String(url) : '';
     if (!good) {
       if (el && el.parentNode) el.parentNode.removeChild(el);
       return null;
@@ -4912,7 +4958,7 @@
       if (!payableUrl(url)) {
         lockManage(host, false);
         if (url) {
-          _warn('the checkout_url of the balance is not an https address, so the guest stays'
+          _warn('the checkout_url of the balance is not a Stripe Checkout address, so the guest stays'
             + ' on the page: ' + url);
         }
         var stuck = refusal('checkout_url_missing', res.status);

@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
+## v1.13.0 — NIEWYDANA (czeka na akceptację Piotra); audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty, hosty `d2-booking` (API i płatność); build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 
 ### Zgody i prywatność
 
@@ -68,6 +68,18 @@ Audyt bezpieczeństwa 2026-12-09 (SOC 2, zadanie CRM 211bcea9).
   komunikaty w podsumowaniu błędów formularza wstawiane jako tekst
   (`summaryMessage` dalej jako HTML), zapis wyboru zgody w module `google`
   nie przerywa się na zablokowanym `localStorage`.
+
+- **`d2-booking`: dane gościa tylko do 2destate, płatność tylko w Stripe**
+  (zadanie CRM 58e56879, hosty ustalone z 2destate 2026-12-10). Do v1.12
+  `d2-booking-api` przyjmował dowolny adres https, więc atrybut na stronie
+  mógł wysłać dane z formularza gdzie indziej, a `checkout_url` z odpowiedzi
+  przekierowywał na dowolny host. Teraz API tylko na `*.2destate.com`,
+  płatność tylko na `checkout.stripe.com`; `localhost` i `*.2destate.local`
+  tylko na stronie lokalnej albo stagingu `*.webflow.io`. Linki z odpowiedzi
+  (strona obiektu, konto gościa) bez zmian. **Przy podbijaniu wersji:**
+  strona z `d2-booking-api` na innym hoście wraca do produkcji 2destate z
+  ostrzeżeniem w konsoli; własna domena płatności w Stripe wymaga dopisania
+  hosta w module.
 
 ### Build, bramka wydania i dokumentacja wersji
 
