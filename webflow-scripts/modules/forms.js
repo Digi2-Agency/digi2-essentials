@@ -674,10 +674,23 @@
         this.formElement.setAttribute('novalidate', '');
       }
 
-      // 6. IP tracking (async)
-      if (this.options.ipTracking) {
-        this._fetchAndInjectIp();
+      // 6. IP tracking (async). v1.13 (audit 2026-12-09): the visitor's
+      // address goes to the IP service only with analytics_storage granted;
+      // consent given later fetches it then (consent:updated).
+      if (this.options.ipTracking && _consent(CAT_UTM) === 'granted') {
+        this._fetchAndInjectIp(true);
       } else {
+        if (this.options.ipTracking) {
+          var selfIp = this;
+          this._injectField('IP_ADDRESS', '');
+          this._boundIpConsent = function () {
+            if (!selfIp.formElement || _consent(CAT_UTM) !== 'granted') return;
+            if (window.digi2.off) window.digi2.off('consent:updated', selfIp._boundIpConsent);
+            selfIp._boundIpConsent = null;
+            selfIp._fetchAndInjectIp(false);
+          };
+          if (window.digi2.on) window.digi2.on('consent:updated', this._boundIpConsent);
+        }
         this._fireReady();
       }
     }
@@ -728,6 +741,10 @@
         if (this.formElement) this.formElement.removeEventListener('submit', this._boundTrackingRefresh, true);
         if (window.digi2.off) window.digi2.off('consent:updated', this._boundTrackingRefresh);
         this._boundTrackingRefresh = null;
+      }
+      if (this._boundIpConsent) {
+        if (window.digi2.off) window.digi2.off('consent:updated', this._boundIpConsent);
+        this._boundIpConsent = null;
       }
       if (this._boundPersist) {
         try { window.removeEventListener('pagehide', this._boundPersist); } catch (e) { /* no window events */ }
@@ -1665,7 +1682,7 @@
 
     // ---- IP tracking --------------------------------------------------------
 
-    _fetchAndInjectIp() {
+    _fetchAndInjectIp(withReady) {
       var self = this;
 
       fetch(this.options.ipApiUrl)
@@ -1679,7 +1696,7 @@
           self._injectField('IP_ADDRESS', '');
         })
         .finally(function () {
-          self._fireReady();
+          if (withReady) self._fireReady();
         });
     }
 
