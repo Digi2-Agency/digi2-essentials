@@ -2196,6 +2196,12 @@ digi2.google.<span class="fn">getGtmId</span>()</code></pre>
         <span class="chip chip--note">← keep the history 30 days (default 395 = 13 months)</span>
       </div>
       <div class="wf-el">
+        <span class="wf-elname">Loader tag <span class="muted">(optional, v1.13.1)</span></span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-attribution-page-url-params</span>
+        <span class="chip chip--attr"><span class="k">Value</span> lokal|id</span>
+        <span class="chip chip--note">← query keys kept in PAGE_URL besides the campaign keys consent allows</span>
+      </div>
+      <div class="wf-el">
         <span class="wf-elname">Any <code>&lt;form&gt;</code> outside d2-forms</span>
         <span class="chip chip--attr"><span class="k">Name</span> d2-attribution-fill</span>
         <span class="chip chip--note">← same hidden fields (WordPress, Shopify, embeds)</span>
@@ -2226,14 +2232,14 @@ digi2.attribution.<span class="fn">value</span>(<span class="string">'utm_source
 digi2.attribution.<span class="fn">fill</span>(formEl)           <span class="comment">// add / update the fields in any form</span>
 digi2.attribution.<span class="fn">consent</span>(<span class="string">'ad_storage'</span>)  <span class="comment">// 'granted' | 'denied' | 'unknown'</span>
 digi2.attribution.<span class="fn">clear</span>()                <span class="comment">// delete the stored history</span>
-digi2.attribution.<span class="fn">pageUrl</span>()              <span class="comment">// PAGE_URL without what consent does not allow</span>
+digi2.attribution.<span class="fn">pageUrl</span>(<span class="string">'lokal|id'</span>)    <span class="comment">// PAGE_URL: origin + path + allowed keys (v1.13.1), argument optional</span>
 digi2.attribution.<span class="fn">onChange</span>(fn)           <span class="comment">// → unsubscribe(); each subscriber isolated</span>
 digi2.<span class="fn">on</span>(<span class="string">'attribution:change'</span>, fn)</code></pre>
   </section>
 
   <section id="attribution-fields">
     <h2>Lead Fields &amp; Path</h2>
-    <p>With the flag, <a href="#forms-tracking">d2-forms</a> and <code>&lt;form d2-attribution-fill&gt;</code> get these hidden inputs. They are filled when the form starts and again on submit and on <code>attribution:change</code> — consent usually comes later. A field the form already has gets the layer's value (v1.11.2): same name in any case, an alias (<code>GOOGLE_ADS_ID</code>, <code>META_ADS_ID</code>) or <code>data-input-name="utm_source_hidden"</code> / <code>gclid_hidden</code> of the old inline tracking script — no duplicate field. <strong>Remove any site script that writes <code>utm_*</code> / <code>gclid</code> cookies before turning the flag on</strong>: the layer deletes those cookies. <code>&lt;form d2-attribution-fill&gt;</code> is picked up once, at DOMContentLoaded — a form added later needs <code>digi2.attribution.fill(form)</code>. <code>PAGE_URL</code> drops click ids without <code>ad_storage</code> and <code>utm_*</code> without <code>analytics_storage</code> (<code>digi2.attribution.pageUrl()</code>).</p>
+    <p>With the flag, <a href="#forms-tracking">d2-forms</a> and <code>&lt;form d2-attribution-fill&gt;</code> get these hidden inputs. They are filled when the form starts and again on submit and on <code>attribution:change</code> — consent usually comes later. A field the form already has gets the layer's value (v1.11.2): same name in any case, an alias (<code>GOOGLE_ADS_ID</code>, <code>META_ADS_ID</code>) or <code>utm_source_hidden</code> / <code>gclid_hidden</code> of the old inline tracking script, in <code>data-input-name</code> or (v1.13.1) in <code>name</code> — no duplicate field. Since v1.13.1 <code>fill()</code> also writes <code>PAGE_URL</code> (or the old <code>page_url</code>), <code>page_title</code> and <code>gaclientid_hidden</code> / <code>GACLIENTID</code> (GA client id, only with <code>analytics_storage</code>) — only into fields the form already has; a form without them gets no new page fields. With the flag the form's own page-title field gets the page title, and the old fields replace <code>UTM_SOURCE</code>… / <code>PAGE_TITLE</code> next to them — check what the Make scenario reads. <strong>Remove any site script that writes <code>utm_*</code> / <code>gclid</code> cookies before turning the flag on</strong>: the layer deletes those cookies. <code>&lt;form d2-attribution-fill&gt;</code> is picked up once, at DOMContentLoaded — a form added later needs <code>digi2.attribution.fill(form)</code>. <code>PAGE_URL</code> (<code>digi2.attribution.pageUrl()</code>) is origin + path, <code>utm_*</code> with <code>analytics_storage</code>, click ids with <code>ad_storage</code> and the keys listed in <code>d2-attribution-page-url-params</code> (plus <code>pageUrlParams</code> of d2-forms). Every other query key — an e-mail from a link, a reset token — and the <code>#hash</code> are dropped (v1.13.1; until v1.13.0 only the campaign keys were).</p>
     <table>
       <tr><th>Field</th><th>Value</th></tr>
       <tr><td><code>UTM_SOURCE</code> … <code>UTM_TERM</code></td><td>The last visit with a source (UTM, ad click or foreign referrer) — empty when that source has no UTM</td></tr>

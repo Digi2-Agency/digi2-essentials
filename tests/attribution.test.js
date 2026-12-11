@@ -361,14 +361,14 @@ test('a throwing attribution:change listener stops neither the layer nor dataLay
   assert.equal(dl.length, 1, 'the push itself went through');
 });
 
-test('pageUrl(): click ids only with ad_storage, utm_* only with analytics_storage', () => {
-  const url = 'https://site.pl/oferta?utm_source=a&utm_medium=b&gclid=X&fbclid=Y&lokal=12';
+test('pageUrl(): click ids only with ad_storage, utm_* only with analytics_storage, nothing else (v1.13.1)', () => {
+  const url = 'https://site.pl/oferta?utm_source=a&utm_medium=b&gclid=X&fbclid=Y&lokal=12&email=jan%40x.pl';
   const none = pageview({ url, storage: makeStorage() });
-  assert.equal(none.attribution.pageUrl(), 'https://site.pl/oferta?lokal=12');
+  assert.equal(none.attribution.pageUrl(), 'https://site.pl/oferta');
   const stats = pageview({ url, storage: makeStorage({ consentModeV2: GRANTED }) });
-  assert.equal(stats.attribution.pageUrl(), 'https://site.pl/oferta?utm_source=a&utm_medium=b&lokal=12');
+  assert.equal(stats.attribution.pageUrl(), 'https://site.pl/oferta?utm_source=a&utm_medium=b');
   const all = pageview({ url, storage: makeStorage({ consentModeV2: ALL }) });
-  assert.equal(all.attribution.pageUrl(), url);
+  assert.equal(all.attribution.pageUrl(), 'https://site.pl/oferta?utm_source=a&utm_medium=b&gclid=X&fbclid=Y');
 });
 
 // ---- v1.11.2 ------------------------------------------------------------------
@@ -389,7 +389,8 @@ test('onChange: a throwing subscriber does not skip the next one', () => {
 test('pageUrl() reads the address now (pushState), not the one at load', () => {
   const p = pageview({ url: 'https://site.pl/a?gclid=X', storage: makeStorage() });
   p.window.location.href = 'https://site.pl/b?gclid=X&x=1';
-  assert.equal(p.attribution.pageUrl(), 'https://site.pl/b?x=1');
+  assert.equal(p.attribution.pageUrl(), 'https://site.pl/b');
+  assert.equal(p.attribution.pageUrl('x'), 'https://site.pl/b?x=1');
 });
 
 test('fill() writes into the fields of the old inline script (alias, data-input-name)', () => {
@@ -426,6 +427,103 @@ test('fill() without ad_storage empties the GOOGLE_ADS_ID field of the site', ()
   const p = pageview({ url: 'https://site.pl/?gclid=Cj0', storage: makeStorage({ consentModeV2: GRANTED }) });
   p.attribution.fill(form);
   assert.equal(ads.value, '');
+});
+
+// ---- v1.13.1 (webflow, b621ffed: d2-attribution on sites with the old inline script)
+
+test('v1.13.1 pageUrl(): the e-mail from the link never reaches PAGE_URL (szkola-mapeciaki, 11.12)', () => {
+  const p = pageview({ url: 'https://site.pl/?utm_source=a&email=test%40example.com', storage: makeStorage() });
+  assert.equal(p.attribution.pageUrl(), 'https://site.pl/');
+});
+
+test('v1.13.1 pageUrl(): keys to keep from d2-attribution-page-url-params and from the argument', () => {
+  const url = 'https://site.pl/lokal?lokal=12&id=7&email=a%40b.pl&gclid=X';
+  const tag = pageview({ url, storage: makeStorage(), scriptAttrs: { 'd2-attribution-page-url-params': 'lokal' } });
+  assert.equal(tag.attribution.pageUrl(), 'https://site.pl/lokal?lokal=12');
+  assert.equal(tag.attribution.pageUrl('id'), 'https://site.pl/lokal?lokal=12&id=7', 'tag + argument');
+  const arr = pageview({ url, storage: makeStorage() });
+  assert.equal(arr.attribution.pageUrl(['lokal', ' id ']), 'https://site.pl/lokal?lokal=12&id=7');
+  assert.equal(arr.attribution.pageUrl('lokal|id'), 'https://site.pl/lokal?lokal=12&id=7');
+  const alias = pageview({ url, storage: makeStorage(), scriptAttrs: { 'data-d2-attribution-page-url-params': 'id' } });
+  assert.equal(alias.attribution.pageUrl(), 'https://site.pl/lokal?id=7', 'data- alias');
+});
+
+test('v1.13.1 pageUrl(): keys of a plain JS object (constructor, toString, __proto__) are not "listed"', () => {
+  const url = 'https://site.pl/?constructor=jan%40x.pl&toString=t&valueOf=v&hasOwnProperty=h&__proto__=p&email=e';
+  const p = pageview({ url, storage: makeStorage({ consentModeV2: ALL }) });
+  assert.equal(p.attribution.pageUrl(), 'https://site.pl/');
+  assert.equal(p.attribution.pageUrl('__proto__|constructor'), 'https://site.pl/?constructor=jan%40x.pl&__proto__=p', 'only when listed');
+});
+
+test('v1.13.1 fill(): GACLIENTID / GA_CLIENT_ID fields get the GA id like in d2-forms', () => {
+  const form = legacyForm([['GACLIENTID']]);
+  const p = pageview({ url: 'https://site.pl/', storage: makeStorage({ consentModeV2: GRANTED }), cookie: '_ga=GA1.1.111.222' });
+  p.attribution.fill(form);
+  assert.equal(form.inputs[0].value, '111.222');
+});
+
+test('v1.13.1 pageUrl(): no #hash, a long value cut to 200 characters, an unreadable address → empty', () => {
+  const long = 'x'.repeat(300);
+  const p = pageview({ url: 'https://site.pl/a?utm_campaign=' + long + '#token=abc', storage: makeStorage({ consentModeV2: GRANTED }) });
+  assert.equal(p.attribution.pageUrl(), 'https://site.pl/a?utm_campaign=' + 'x'.repeat(200));
+  p.window.location.href = 'not a url';
+  assert.equal(p.attribution.pageUrl(), '');
+});
+
+function legacyForm(list) {
+  const inputs = list.map(([name, din, value]) => ({
+    name, value: value || '', getAttribute: (a) => (a === 'data-input-name' ? (din || null) : null),
+  }));
+  return {
+    inputs,
+    querySelector(sel) { const m = /name="([^"]+)"/.exec(sel); return inputs.find((i) => i.name === m[1]) || null; },
+    querySelectorAll() { return inputs; },
+    appendChild(el) { inputs.push(el); },
+    addEventListener() {},
+  };
+}
+
+test('v1.13.1 fill(): fields of the old script named in name (utm_source_hidden), no second UTM_SOURCE', () => {
+  const form = legacyForm([['utm_source_hidden'], ['UTM_MEDIUM_HIDDEN'], ['gclid_hidden']]);
+  const p = pageview({
+    url: 'https://site.pl/?utm_source=google&utm_medium=cpc&gclid=Cj0',
+    storage: makeStorage({ consentModeV2: ALL }),
+  });
+  p.attribution.fill(form);
+  assert.equal(form.inputs[0].value, 'google');
+  assert.equal(form.inputs[1].value, 'cpc', 'any case');
+  assert.equal(form.inputs[2].value, 'Cj0');
+  ['UTM_SOURCE', 'UTM_MEDIUM', 'GCLID'].forEach((n) => assert.equal(form.inputs.filter((i) => i.name === n).length, 0, 'no ' + n));
+});
+
+test('v1.13.1 fill(): PAGE_URL, page_title and the GA id go into the fields the form has', () => {
+  const form = legacyForm([['Adres', 'page_url', 'old'], ['page_title'], ['GA', 'gaclientid_hidden'], ['PAGE_URL']]);
+  const p = pageview({
+    url: 'https://site.pl/kontakt?utm_source=a&email=x%40y.pl',
+    storage: makeStorage({ consentModeV2: GRANTED }),
+    cookie: '_ga=GA1.1.111.222',
+  });
+  p.document.title = 'Kontakt';
+  p.attribution.fill(form);
+  const byName = (n) => form.inputs.find((i) => i.name === n);
+  assert.equal(byName('PAGE_URL').value, 'https://site.pl/kontakt?utm_source=a', 'exact name first');
+  assert.equal(byName('page_title').value, 'Kontakt', 'page_title in name');
+  assert.equal(byName('GA').value, '111.222', 'gaclientid_hidden with analytics_storage');
+  assert.equal(byName('Adres').value, 'old', 'PAGE_URL went to the field named PAGE_URL');
+  const only = legacyForm([['Adres', 'page_url', 'old']]);
+  p.attribution.fill(only);
+  assert.equal(only.inputs[0].value, 'https://site.pl/kontakt?utm_source=a', 'data-input-name="page_url"');
+});
+
+test('v1.13.1 fill(): no GA id without analytics_storage, and no page fields added to a form without them', () => {
+  const form = legacyForm([['GA', 'gaclientid_hidden', 'stale']]);
+  const p = pageview({ url: 'https://site.pl/', storage: makeStorage(), cookie: '_ga=GA1.1.111.222' });
+  p.attribution.fill(form);
+  assert.equal(form.inputs[0].value, '', 'unknown consent → empty');
+  const bare = legacyForm([]);
+  p.attribution.fill(bare);
+  ['PAGE_URL', 'PAGE_TITLE', 'GOOGLE_ANALYTICS_ID'].forEach((n) => assert.equal(bare.inputs.some((i) => i.name === n), false, n + ' not added'));
+  assert.ok(bare.inputs.some((i) => i.name === 'UTM_SOURCE'), 'lead fields still added as before');
 });
 
 // ---------------------------------------------------------------------------

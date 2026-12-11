@@ -42,6 +42,8 @@
  *                                      click id values only with ad_storage. Part of the loader,
  *                                      not a module. Alias data-d2-attribution.
  *   d2-attribution-days="395"          How long the visit history lasts (default 13 months)
+ *   d2-attribution-page-url-params="lokal|id"   v1.13.1: query keys kept in PAGE_URL besides
+ *                                      utm_* (analytics_storage) and click ids (ad_storage)
  *   d2-ab-tests="configName"           A/B test map on window[configName]
  *   d2-ma="URL"                        Scenario envelope JSON (digi2.app /api/ma/scenario/<site>.json;
  *                                      ma.23: only https://digi2.app or https://api.2destate.com)
@@ -930,14 +932,22 @@
 
     var OPTIONAL = { GCLID: 1, FBCLID: 1, MSCLKID: 1 };
     // The field a form already has for a lead field: same name in any case, an
-    // alias Make scenarios use, or the data-input-name of the sites' old inline
-    // tracking script (utm_source_hidden…) — same rules as d2-forms.
-    var ALIASES = { GCLID: ['GOOGLE_ADS_ID'], FBCLID: ['META_ADS_ID'], MSCLKID: ['BING_ADS_ID'] };
+    // alias Make scenarios use, or the name of the sites' old inline tracking
+    // script (utm_source_hidden, page_url…) — in data-input-name or, on some
+    // sites, in name itself (v1.13.1) — same rules as d2-forms.
+    var ALIASES = { GCLID: ['GOOGLE_ADS_ID'], FBCLID: ['META_ADS_ID'], MSCLKID: ['BING_ADS_ID'],
+      GOOGLE_ANALYTICS_ID: ['GACLIENTID', 'GA_CLIENT_ID'] };
+    var LEGACY_NAMES = { PAGE_URL: 'page_url', PAGE_TITLE: 'page_title', GOOGLE_ANALYTICS_ID: 'gaclientid_hidden' };
+    function legacyName(name) {
+      if (LEGACY_NAMES[name]) return LEGACY_NAMES[name];
+      return /^(UTM_[A-Z]+|GCLID|FBCLID|MSCLKID)$/.test(name) ? name.toLowerCase() + '_hidden' : null;
+    }
     function findField(form, name) {
       var exact = form.querySelector('input[name="' + name + '"]');
       if (exact) return exact;
       var want = [name].concat(ALIASES[name] || []);
-      var legacy = /^(UTM_[A-Z]+|GCLID|FBCLID|MSCLKID)$/.test(name) ? name.toLowerCase() + '_hidden' : null;
+      var legacy = legacyName(name);
+      if (legacy) want.push(legacy.toUpperCase());
       var inputs = typeof form.querySelectorAll === 'function' ? form.querySelectorAll('input') : [];
       for (var i = 0; i < inputs.length; i++) {
         var n = String(inputs[i].name || '').toUpperCase();
@@ -945,6 +955,22 @@
         if (legacy && inputs[i].getAttribute && inputs[i].getAttribute('data-input-name') === legacy) return inputs[i];
       }
       return null;
+    }
+    // GA client id from the _ga cookie ("GA1.1.123.456" → "123.456").
+    function gaClientId() {
+      var m = /(?:^|;\s*)_ga=([^;]*)/.exec(document.cookie || '');
+      var parts = m ? m[1].split('.') : [];
+      return parts.length === 4 ? parts[2] + '.' + parts[3] : '';
+    }
+    // Page fields (v1.13.1): only into a field the form already has — a form
+    // without them does not get new fields. The GA client id only with
+    // analytics_storage.
+    function pageFields() {
+      return {
+        PAGE_URL: pageUrl(),
+        PAGE_TITLE: String(document.title || ''),
+        GOOGLE_ANALYTICS_ID: consent(CAT_UTM) === 'granted' ? gaClientId() : '',
+      };
     }
     function fill(form) {
       if (!form || typeof form.querySelector !== 'function') return;
@@ -960,6 +986,11 @@
         }
         input.value = f[name];
       });
+      var pf = pageFields();
+      Object.keys(pf).forEach(function (name) {
+        var input = findField(form, name);
+        if (input) input.value = pf[name];
+      });
     }
 
     // Value of one traffic key for d2-popup-utm: utm_* from the last source
@@ -967,16 +998,35 @@
     // This page's address for PAGE_URL (v1.11.1, review #84): click ids only
     // with ad_storage, utm_* only with analytics_storage — the same rules as
     // the stored history, so the lead carries nothing the visitor refused.
-    function pageUrl() {
+    // v1.13.1: every other query key is dropped too (an e-mail, a reset token
+    // or a magic link must not reach the CRM), unless it is listed in
+    // d2-attribution-page-url-params on the loader or in the keep argument
+    // ('lokal|id' or ['lokal']). No #hash. Same method as d2-forms' _pageUrl();
+    // the key lists are the layer's (utm_id, 7 click ids — UTM and CLICK_IDS above).
+    var MAX_URL_PARAM = 200;
+    function keepList(raw) {
+      if (!raw) return [];
+      var list = Array.isArray(raw) ? raw : String(raw).split(/[|,]/);
+      return list.map(function (k) { return String(k).replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
+    }
+    function pageUrl(keepArg) {
       var u;
       // The address now, not at load: a site may change it with pushState.
       var now = href;
       try { now = window.location.href; } catch (e) { now = href; }
-      try { u = new URL(String(now || '')); } catch (e) { return now || ''; }
-      var ads = consent(CAT_ADS) === 'granted', utm = consent(CAT_UTM) === 'granted';
-      CLICK_IDS.forEach(function (k) { if (!ads) u.searchParams['delete'](k); });
-      if (!utm) UTM.forEach(function (k) { u.searchParams['delete']('utm_' + k); });
-      return u.toString();
+      try { u = new URL(String(now || '')); } catch (e) { return ''; }
+      // No prototype: ?constructor=… or ?toString=… must not pass as "listed" (review #105).
+      var keep = Object.create(null);
+      if (consent(CAT_UTM) === 'granted') UTM.forEach(function (k) { keep['utm_' + k] = true; });
+      if (consent(CAT_ADS) === 'granted') CLICK_IDS.forEach(function (k) { keep[k] = true; });
+      keepList(cfg('d2-attribution-page-url-params')).concat(keepList(keepArg))
+        .forEach(function (k) { keep[k] = true; });
+      var parts = [];
+      u.searchParams.forEach(function (v, k) {
+        if (keep[k] === true) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v).slice(0, MAX_URL_PARAM)));
+      });
+      var base = u.origin + u.pathname;
+      return parts.length ? base + '?' + parts.join('&') : base;
     }
 
     function value(key) {

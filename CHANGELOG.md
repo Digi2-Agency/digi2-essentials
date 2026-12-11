@@ -16,6 +16,44 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.13.1 — NIEWYDANA (czeka na akceptację Piotra); `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
+
+- **`PAGE_URL` z warstwy atrybucji bez obcych parametrów** (zgłoszenie
+  sesji webflow 2026-12-11, zadanie CRM b621ffed). W v1.13.0
+  `digi2.attribution.pageUrl()` usuwał bez zgody tylko `utm_*` i
+  identyfikatory kliknięć, a resztę zostawiał: wejście z linku z
+  `?email=…` dawało ten e-mail w `PAGE_URL` leada (szkola-mapeciaki.webflow.io,
+  11.12). Formularze d2-forms z flagą biorą adres właśnie stąd, więc
+  zapowiedź z v1.13.0 („PAGE_URL bez obcych parametrów”) przy
+  `d2-attribution` nie działała. Teraz zostaje adres bez query, plus `utm_*`
+  przy zgodzie analitycznej, identyfikatory kliknięć przy zgodzie reklamowej
+  i klucze z nowego atrybutu loadera `d2-attribution-page-url-params="lokal|id"`
+  albo z `pageUrlParams` / `d2-form-page-url-params` formularza. Bez `#hash`,
+  wartość do 200 znaków. **Przy podbijaniu wersji:** strona z flagą, która
+  potrzebuje w `PAGE_URL` innego parametru (np. `lokal`), wpisuje go do
+  `d2-attribution-page-url-params`.
+- **Pola starego skryptu z nazwą w `name` i pola strony w `fill()`.**
+  Na części stron (szkola-mapeciaki, mapeciaki, toscom EN) stary skrypt ma
+  nazwę pola w `name="utm_source_hidden"`, a nie w `data-input-name`. Warstwa
+  dokładała wtedy drugie pole `UTM_SOURCE` obok. Teraz takie pole dostaje
+  wartość, bez duplikatu (także w d2-forms z flagą). `digi2.attribution.fill()`
+  (formularze z `d2-attribution-fill`) wypełnia też `PAGE_URL` albo stare
+  `page_url`, `page_title` i `gaclientid_hidden` (ID klienta GA tylko przy
+  zgodzie analitycznej), ale tylko gdy formularz ma takie pole. Nowych pól
+  strony nie dodaje. d2-forms z flagą wpisuje tytuł strony w stare pole
+  `page_title` zamiast dokładać drugie `PAGE_TITLE`. **Przy podbijaniu
+  wersji:** owinięcie `pageUrl` i mapowanie po `name` w skrypcie strony
+  (repo webflow, `atrybucja-utm/d2-atrybucja-pola.html`) można usunąć.
+  Z flagą formularz ze starymi polami nie wysyła już obok nich `UTM_SOURCE`…
+  ani `PAGE_TITLE`: wartości idą tylko w stare pola (`utm_source_hidden`,
+  `page_title`). Jeśli scenariusz w Make czyta nowe nazwy, sprawdź go przed
+  podbiciem. Własne pole `PAGE_TITLE` / `page_title` dostaje tytuł strony
+  (do v1.13.0 d2-forms zostawiał je stronie).
+- **Lista dozwolonych parametrów bez kluczy wbudowanych w obiekt JS**
+  (recenzja #105). `?constructor=…`, `?toString=…`, `?__proto__=…` przechodziły
+  przez filtr `PAGE_URL` jako „dozwolone” — w warstwie atrybucji i w
+  `PAGE_URL` d2-forms z v1.13.0. Teraz zostają tylko, gdy strona je wypisze.
+
 ## v1.13.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.0” Piotra 2026-12-10; audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty, hosty `d2-booking` (API i płatność), A/B testy, IP w formularzach, ważność zgody `d2-gtm` i walidacja `digi2.cookies`; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 
 ### Zgody i prywatność

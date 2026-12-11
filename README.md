@@ -385,15 +385,35 @@ added later (a popup built by a script, an embed loaded on scroll) needs
 `digi2.attribution.fill(form)` — call it again right before sending.
 
 `PAGE_URL` (v1.11.1; refreshed on submit and read from the current address
-since v1.11.2) is `digi2.attribution.pageUrl()`: the page address
-without click ids unless `ad_storage` is granted and without `utm_*` unless
-`analytics_storage` is — the lead never carries what the visitor refused.
+since v1.11.2) is `digi2.attribution.pageUrl()`: origin + path, click ids
+only when `ad_storage` is granted, `utm_*` only when `analytics_storage` is —
+the lead never carries what the visitor refused. Since v1.13.1 every other
+query key and the `#hash` are dropped as well (an e-mail from a newsletter
+link reached the CRM through `PAGE_URL` on szkola-mapeciaki, 11.12), unless
+the key is listed: `d2-attribution-page-url-params="lokal|id"` on the loader
+tag, or `pageUrl('lokal|id')` / `pageUrl(['lokal'])`. d2-forms passes its
+`pageUrlParams` / `d2-form-page-url-params`. Values are cut to 200 characters.
 A field the form already has gets the layer's value (v1.11.2; until v1.11.1
 it was left alone): the same name in any case, an alias (`GOOGLE_ADS_ID`,
-`META_ADS_ID`, `BING_ADS_ID`), or the `data-input-name="utm_source_hidden"`,
-`gclid_hidden`… of the old inline tracking script some sites carry in their
-footer (`parseUrlParameters()` / `populateFormFields()`). No duplicate field
-is added next to it.
+`META_ADS_ID`, `BING_ADS_ID`), or the `utm_source_hidden`, `gclid_hidden`…
+of the old inline tracking script some sites carry in their footer
+(`parseUrlParameters()` / `populateFormFields()`) — in `data-input-name`, or
+since v1.13.1 in `name` itself (any case; szkola-mapeciaki, mapeciaki,
+toscom EN). No duplicate field is added next to it.
+
+Page fields (v1.13.1): `fill()` and d2-forms with the flag also write
+`PAGE_URL` / the old `page_url`, `page_title` (the document title) and
+`gaclientid_hidden` (the GA client id from `_ga`, also into `GACLIENTID` /
+`GA_CLIENT_ID`), but only into fields the form already has — `fill()` never
+adds them to a form without them, so a WordPress or Shopify form does not get
+new fields in its payload. The GA id: `fill()` only with `analytics_storage`
+granted; d2-forms (with or without the flag) whenever it is not denied — as
+in v1.13.0. With the flag the page title overwrites the form's own
+`PAGE_TITLE` / `page_title` field (until v1.13.0 d2-forms left it to the site).
+
+Query keys are matched against a list without a prototype, so `?constructor=…`
+or `?toString=…` never pass as "listed" (review #105; also d2-forms' own
+`PAGE_URL` from v1.13.0).
 
 **Before turning the flag on, remove any site script that writes `utm_*` /
 `gclid` cookies** (that inline script stores every URL parameter as a cookie
@@ -420,7 +440,7 @@ digi2.attribution.fill(formEl)          // add / update the hidden fields in any
 digi2.attribution.consent('ad_storage') // 'granted' | 'denied' | 'unknown'
 digi2.attribution.clear()               // delete the stored history
 digi2.attribution.parseTouchpoint(href, referrer)  // one entry, no storage
-digi2.attribution.pageUrl()             // this address without what consent does not allow (PAGE_URL)
+digi2.attribution.pageUrl(keep)         // PAGE_URL: origin + path + allowed keys; keep = 'a|b' or ['a'] (v1.13.1)
 digi2.attribution.onChange(fn)          // → unsubscribe(); each subscriber isolated (v1.11.2)
 digi2.on('attribution:change', fn)      // consent changed / pageview stored
 ```
@@ -2909,7 +2929,7 @@ value is cut to 200 characters, and the cookies get `Secure` on https.
 `PAGE_URL` used to be `location.href`: an e-mail, a password-reset token or a
 magic link in the query went into the CRM with the lead. It now keeps only the
 origin, the path and the campaign keys consent allows (the same rules as
-`digi2.attribution.pageUrl()`). A site that needs another key in it lists it:
+`digi2.attribution.pageUrl()` since v1.13.1). A site that needs another key in it lists it:
 
 ```js
 digi2.forms.create('lead', { pageUrlParams: ['lokal', 'id'] });   // or 'lokal|id'
