@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.13.1 — NIEWYDANA (czeka na akceptację Piotra); `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
+## v1.13.1 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.1” Piotra 2026-12-11; `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
 
 - **`PAGE_URL` z warstwy atrybucji bez obcych parametrów** (zgłoszenie
   sesji webflow 2026-12-11, zadanie CRM b621ffed). W v1.13.0
@@ -38,10 +38,15 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   dokładała wtedy drugie pole `UTM_SOURCE` obok. Teraz takie pole dostaje
   wartość, bez duplikatu (także w d2-forms z flagą). `digi2.attribution.fill()`
   (formularze z `d2-attribution-fill`) wypełnia też `PAGE_URL` albo stare
-  `page_url`, `page_title` i `gaclientid_hidden` (ID klienta GA tylko przy
-  zgodzie analitycznej), ale tylko gdy formularz ma takie pole. Nowych pól
-  strony nie dodaje. d2-forms z flagą wpisuje tytuł strony w stare pole
-  `page_title` zamiast dokładać drugie `PAGE_TITLE`. **Przy podbijaniu
+  `page_url`, `page_title` i `gaclientid_hidden` (także pod nazwami
+  `GACLIENTID` i `GA_CLIENT_ID`), ale tylko gdy formularz ma takie pole.
+  ID klienta GA `fill()` wpisuje tylko przy zgodzie
+  analitycznej `granted`, a d2-forms z opcją `gaClientId` (domyślnie
+  włączona) także przy zgodzie nieznanej, chyba że zgoda jest odrzucona
+  (`denied`). Na stronie bez banera zgód i bez domyślnej zgody `granted`
+  w `gtag('consent', 'default', …)` d2-forms wyśle więc ID klienta GA, a
+  `fill()` nie. Nowych pól strony `fill()` nie dodaje. d2-forms z flagą
+  wpisuje tytuł strony w stare pole `page_title` zamiast dokładać drugie `PAGE_TITLE`. **Przy podbijaniu
   wersji:** owinięcie `pageUrl` i mapowanie po `name` w skrypcie strony
   (repo webflow, `atrybucja-utm/d2-atrybucja-pola.html`) można usunąć.
   Z flagą formularz ze starymi polami nie wysyła już obok nich `UTM_SOURCE`…
