@@ -40,11 +40,12 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   (formularze z `d2-attribution-fill`) wypełnia też `PAGE_URL` albo stare
   `page_url`, `page_title` i `gaclientid_hidden` (także pod nazwami
   `GACLIENTID` i `GA_CLIENT_ID`), ale tylko gdy formularz ma takie pole.
-  ID klienta GA `fill()` wpisuje tylko przy zgodzie analitycznej
-  (`granted`), a d2-forms zawsze, chyba że zgoda jest odrzucona (`denied`):
-  na stronie bez banera zgód d2-forms wyśle ID klienta GA, a `fill()` nie.
-  Nowych pól
-  strony nie dodaje. d2-forms z flagą wpisuje tytuł strony w stare pole
+  ID klienta GA `fill()` wpisuje tylko przy zgodzie
+  analitycznej `granted`, a d2-forms z opcją `gaClientId` (domyślnie
+  włączona) także przy zgodzie nieznanej, chyba że zgoda jest odrzucona
+  (`denied`). Na stronie bez banera zgód i bez domyślnej zgody `granted`
+  w `gtag('consent', 'default', …)` d2-forms wyśle więc ID klienta GA, a
+  `fill()` nie. Nowych pól strony nie dodaje. d2-forms z flagą wpisuje tytuł strony w stare pole
   `page_title` zamiast dokładać drugie `PAGE_TITLE`. **Przy podbijaniu
   wersji:** owinięcie `pageUrl` i mapowanie po `name` w skrypcie strony
   (repo webflow, `atrybucja-utm/d2-atrybucja-pola.html`) można usunąć.
