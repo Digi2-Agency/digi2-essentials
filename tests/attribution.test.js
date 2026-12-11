@@ -448,6 +448,20 @@ test('v1.13.1 pageUrl(): keys to keep from d2-attribution-page-url-params and fr
   assert.equal(alias.attribution.pageUrl(), 'https://site.pl/lokal?id=7', 'data- alias');
 });
 
+test('v1.13.1 pageUrl(): keys of a plain JS object (constructor, toString, __proto__) are not "listed"', () => {
+  const url = 'https://site.pl/?constructor=jan%40x.pl&toString=t&valueOf=v&hasOwnProperty=h&__proto__=p&email=e';
+  const p = pageview({ url, storage: makeStorage({ consentModeV2: ALL }) });
+  assert.equal(p.attribution.pageUrl(), 'https://site.pl/');
+  assert.equal(p.attribution.pageUrl('__proto__|constructor'), 'https://site.pl/?constructor=jan%40x.pl&__proto__=p', 'only when listed');
+});
+
+test('v1.13.1 fill(): GACLIENTID / GA_CLIENT_ID fields get the GA id like in d2-forms', () => {
+  const form = legacyForm([['GACLIENTID']]);
+  const p = pageview({ url: 'https://site.pl/', storage: makeStorage({ consentModeV2: GRANTED }), cookie: '_ga=GA1.1.111.222' });
+  p.attribution.fill(form);
+  assert.equal(form.inputs[0].value, '111.222');
+});
+
 test('v1.13.1 pageUrl(): no #hash, a long value cut to 200 characters, an unreadable address → empty', () => {
   const long = 'x'.repeat(300);
   const p = pageview({ url: 'https://site.pl/a?utm_campaign=' + long + '#token=abc', storage: makeStorage({ consentModeV2: GRANTED }) });

@@ -44,6 +44,15 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   `page_title` zamiast dokładać drugie `PAGE_TITLE`. **Przy podbijaniu
   wersji:** owinięcie `pageUrl` i mapowanie po `name` w skrypcie strony
   (repo webflow, `atrybucja-utm/d2-atrybucja-pola.html`) można usunąć.
+  Z flagą formularz ze starymi polami nie wysyła już obok nich `UTM_SOURCE`…
+  ani `PAGE_TITLE`: wartości idą tylko w stare pola (`utm_source_hidden`,
+  `page_title`). Jeśli scenariusz w Make czyta nowe nazwy, sprawdź go przed
+  podbiciem. Własne pole `PAGE_TITLE` / `page_title` dostaje tytuł strony
+  (do v1.13.0 d2-forms zostawiał je stronie).
+- **Lista dozwolonych parametrów bez kluczy wbudowanych w obiekt JS**
+  (recenzja #105). `?constructor=…`, `?toString=…`, `?__proto__=…` przechodziły
+  przez filtr `PAGE_URL` jako „dozwolone” — w warstwie atrybucji i w
+  `PAGE_URL` d2-forms z v1.13.0. Teraz zostają tylko, gdy strona je wypisze.
 
 ## v1.13.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.0” Piotra 2026-12-10; audyt bezpieczeństwa 2026-12-09: zgody przed ciasteczkami kampanii w formularzach i popupach, PAGE_URL bez obcych parametrów, `d2-ma` bez wyłączania zgody z koperty, hosty `d2-booking` (API i płatność), A/B testy, IP w formularzach, ważność zgody `d2-gtm` i walidacja `digi2.cookies`; build i bramka wydania (błąd minifikacji zatrzymuje wydanie, zależności z lockfile, bez `.DS_Store` na CDN), dokumentacja wersji (tylko semver, SRI, wycofanie); utwardzenie DOM (lazy, toasty, popupy, CMS, interakcje); dotyczy każdej strony z `d2-forms`, `d2-popup-utm` albo `d2-ma`, a także stron z `d2-lazy` na wideo i ramkach, `digi2.toasts` z HTML-em, `d2-popup-exclude` / `-include`, `interceptLinks` i doładowaniem CMS z paginacji Webflow
 

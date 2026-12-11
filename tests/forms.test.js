@@ -1167,7 +1167,7 @@ function attributionEnv(fields) {
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
   });
   vm.runInContext(fs.readFileSync(modulePath, 'utf8'), context, { filename: modulePath });
-  return { window, form, writes, current, listeners };
+  return { window, document, form, writes, current, listeners };
 }
 
 const ATTR_FIELDS = {
@@ -1272,6 +1272,14 @@ test('v1.13.1 d2-attribution: PAGE_URL asks the layer with the keys of pageUrlPa
   assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact?lokal=12');
 });
 
+test('v1.13.1 PAGE_URL: keys of a plain JS object (constructor, toString, __proto__) are not "listed"', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  delete env.window.digi2.attribution;
+  env.window.location.href = 'https://example.com/contact?constructor=jan%40x.pl&toString=t&__proto__=p&lokal=1';
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false, pageUrlParams: 'lokal' });
+  assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact?lokal=1');
+});
+
 test('v1.13.1 d2-attribution: a layer without pageUrl() → PAGE_URL by the d2-forms rules, no foreign keys', () => {
   const env = attributionEnv(ATTR_FIELDS);
   env.window.location.href = 'https://example.com/contact?email=a%40b.pl&utm_source=x';
@@ -1297,8 +1305,9 @@ test('v1.13.1 d2-attribution: the old page_title field gets the title, no second
   const env = attributionEnv(ATTR_FIELDS);
   const t1 = createElement('input', { type: 'hidden', name: 'Tytul', 'data-input-name': 'page_title' });
   env.form.appendChild(t1);
+  env.document.title = 'Kontakt';
   env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
-  assert.equal(t1.value, '');   // document.title of the stub is ''
+  assert.equal(t1.value, 'Kontakt');
   assert.equal(env.form.querySelector('input[name="PAGE_TITLE"]'), null, 'no second PAGE_TITLE');
 });
 

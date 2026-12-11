@@ -403,10 +403,17 @@ toscom EN). No duplicate field is added next to it.
 
 Page fields (v1.13.1): `fill()` and d2-forms with the flag also write
 `PAGE_URL` / the old `page_url`, `page_title` (the document title) and
-`gaclientid_hidden` (the GA client id from `_ga`; `fill()` only with
-`analytics_storage`), but only into fields the form already has — `fill()`
-never adds them to a form without them, so a WordPress or Shopify form does
-not get new fields in its payload.
+`gaclientid_hidden` (the GA client id from `_ga`, also into `GACLIENTID` /
+`GA_CLIENT_ID`), but only into fields the form already has — `fill()` never
+adds them to a form without them, so a WordPress or Shopify form does not get
+new fields in its payload. The GA id: `fill()` only with `analytics_storage`
+granted; d2-forms (with or without the flag) whenever it is not denied — as
+in v1.13.0. With the flag the page title overwrites the form's own
+`PAGE_TITLE` / `page_title` field (until v1.13.0 d2-forms left it to the site).
+
+Query keys are matched against a list without a prototype, so `?constructor=…`
+or `?toString=…` never pass as "listed" (review #105; also d2-forms' own
+`PAGE_URL` from v1.13.0).
 
 **Before turning the flag on, remove any site script that writes `utm_*` /
 `gclid` cookies** (that inline script stores every URL parameter as a cookie

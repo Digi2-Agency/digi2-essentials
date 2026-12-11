@@ -1619,19 +1619,21 @@
     // PAGE_URL without d2-attribution (v1.13, audit 2026-12-09): the full
     // address could carry an e-mail, a reset token or a magic link into the
     // CRM. Kept: origin and path, utm_* with analytics_storage, click ids with
-    // ad_storage (the rules of digi2.attribution.pageUrl), and the keys listed
-    // in pageUrlParams / d2-form-page-url-params. No #hash.
+    // ad_storage, and the keys listed in pageUrlParams / d2-form-page-url-params.
+    // No #hash. digi2.attribution.pageUrl() works the same way, with its own
+    // longer key lists (utm_id, gbraid, wbraid, dclid, ttclid).
     _pageUrl() {
       var u;
       try { u = new URL(String(window.location.href)); } catch (e) { return ''; }
-      var keep = {};
+      // No prototype: ?constructor=… or ?toString=… must not pass as "listed" (review #105).
+      var keep = Object.create(null);
       if (_consent(CAT_UTM) === 'granted') UTM_PARAMS.forEach(function (k) { keep[k] = true; });
       if (_consent(CAT_ADS) === 'granted') CLICK_IDS.forEach(function (k) { keep[k] = true; });
       this._pageUrlParams().forEach(function (k) { keep[k] = true; });
       var out = u.origin + u.pathname;
       var parts = [];
       u.searchParams.forEach(function (v, k) {
-        if (keep[k]) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(_cap(v)));
+        if (keep[k] === true) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(_cap(v)));
       });
       return parts.length ? out + '?' + parts.join('&') : out;
     }

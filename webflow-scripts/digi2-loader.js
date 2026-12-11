@@ -935,7 +935,8 @@
     // alias Make scenarios use, or the name of the sites' old inline tracking
     // script (utm_source_hidden, page_url…) — in data-input-name or, on some
     // sites, in name itself (v1.13.1) — same rules as d2-forms.
-    var ALIASES = { GCLID: ['GOOGLE_ADS_ID'], FBCLID: ['META_ADS_ID'], MSCLKID: ['BING_ADS_ID'] };
+    var ALIASES = { GCLID: ['GOOGLE_ADS_ID'], FBCLID: ['META_ADS_ID'], MSCLKID: ['BING_ADS_ID'],
+      GOOGLE_ANALYTICS_ID: ['GACLIENTID', 'GA_CLIENT_ID'] };
     var LEGACY_NAMES = { PAGE_URL: 'page_url', PAGE_TITLE: 'page_title', GOOGLE_ANALYTICS_ID: 'gaclientid_hidden' };
     function legacyName(name) {
       if (LEGACY_NAMES[name]) return LEGACY_NAMES[name];
@@ -1000,7 +1001,8 @@
     // v1.13.1: every other query key is dropped too (an e-mail, a reset token
     // or a magic link must not reach the CRM), unless it is listed in
     // d2-attribution-page-url-params on the loader or in the keep argument
-    // ('lokal|id' or ['lokal']). No #hash. The rules of d2-forms' PAGE_URL.
+    // ('lokal|id' or ['lokal']). No #hash. Same method as d2-forms' _pageUrl();
+    // the key lists are the layer's (utm_id, 7 click ids — UTM and CLICK_IDS above).
     var MAX_URL_PARAM = 200;
     function keepList(raw) {
       if (!raw) return [];
@@ -1013,14 +1015,15 @@
       var now = href;
       try { now = window.location.href; } catch (e) { now = href; }
       try { u = new URL(String(now || '')); } catch (e) { return ''; }
-      var keep = {};
+      // No prototype: ?constructor=… or ?toString=… must not pass as "listed" (review #105).
+      var keep = Object.create(null);
       if (consent(CAT_UTM) === 'granted') UTM.forEach(function (k) { keep['utm_' + k] = true; });
       if (consent(CAT_ADS) === 'granted') CLICK_IDS.forEach(function (k) { keep[k] = true; });
       keepList(cfg('d2-attribution-page-url-params')).concat(keepList(keepArg))
         .forEach(function (k) { keep[k] = true; });
       var parts = [];
       u.searchParams.forEach(function (v, k) {
-        if (keep[k]) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v).slice(0, MAX_URL_PARAM)));
+        if (keep[k] === true) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v).slice(0, MAX_URL_PARAM)));
       });
       var base = u.origin + u.pathname;
       return parts.length ? base + '?' + parts.join('&') : base;
