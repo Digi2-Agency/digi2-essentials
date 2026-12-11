@@ -1482,7 +1482,8 @@
 
     // The input this form already has for a digi2 field: same name in any
     // case, or a known alias (GOOGLE_ADS_ID for GCLID…); with legacy (only the
-    // d2-attribution path) also data-input-name of the old inline script.
+    // d2-attribution path) also the name of the old inline script
+    // (utm_source_hidden, page_url…) in data-input-name or, v1.13.1, in name.
     // null when none.
     _findField(name, legacy) {
       if (!this.formElement) return null;
@@ -1517,8 +1518,10 @@
         'UTM_CAMPAIGN': 'utm_campaign_hidden', 'UTM_CONTENT': 'utm_content_hidden',
         'UTM_TERM': 'utm_term_hidden', 'GCLID': 'gclid_hidden', 'FBCLID': 'fbclid_hidden',
         'MSCLKID': 'msclkid_hidden', 'GOOGLE_ANALYTICS_ID': 'gaclientid_hidden', 'PAGE_URL': 'page_url',
+        'PAGE_TITLE': 'page_title',
       };
       var legacyName = legacy ? LEGACY_INPUT_NAMES[upper] : null;
+      if (legacyName) namesToCheck = namesToCheck.concat([legacyName.toUpperCase()]);
 
       var inputs = this.formElement.querySelectorAll('input');
       for (var i = 0; i < inputs.length; i++) {
@@ -1562,7 +1565,9 @@
       }
       var f = attribution.fields();
       f.GOOGLE_ANALYTICS_ID = _consent(CAT_UTM) === 'denied' ? '' : (this._getGAClientId() || '');
-      f.PAGE_URL = typeof attribution.pageUrl === 'function' ? attribution.pageUrl() : window.location.href;
+      // v1.13.1: the layer drops every query key consent does not allow and
+      // keeps the ones pageUrlParams / d2-form-page-url-params list.
+      f.PAGE_URL = typeof attribution.pageUrl === 'function' ? attribution.pageUrl(this._pageUrlParams()) : this._pageUrl();
       this._attributionNames.forEach(function (n) {
         var v = f[n] || '';
         var own = self._findField(n, true);
@@ -1646,7 +1651,11 @@
       if (this.options.pageMeta) {
         // With d2-attribution PAGE_URL is the layer's (_injectAttributionFields).
         if (!_attr()) this._setTrackingField('PAGE_URL', this._pageUrl(), false);
-        if (!this._hasField('PAGE_TITLE')) {
+        // With d2-attribution the old script's page_title field is filled too
+        // (v1.13.1) — without the flag that field stays the site's.
+        var title = _attr() ? this._findField('PAGE_TITLE', true) : null;
+        if (title && this._injectedInputs.indexOf(title) === -1) title.value = document.title;
+        else if (!this._hasField('PAGE_TITLE')) {
           this._injectField('PAGE_TITLE', document.title);
         }
         // Origin and path only: the query of the previous page is not ours to keep.

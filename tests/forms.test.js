@@ -1263,6 +1263,56 @@ test('d2-attribution: PAGE_URL comes from digi2.attribution.pageUrl() (no click 
   assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact?from=layer');
 });
 
+test('v1.13.1 d2-attribution: PAGE_URL asks the layer with the keys of pageUrlParams', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  const asked = [];
+  env.window.digi2.attribution.pageUrl = (keep) => { asked.push(keep); return 'https://example.com/contact?lokal=12'; };
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false, pageUrlParams: 'lokal|id' });
+  assert.equal(JSON.stringify(asked[0]), '["lokal","id"]');
+  assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact?lokal=12');
+});
+
+test('v1.13.1 d2-attribution: a layer without pageUrl() → PAGE_URL by the d2-forms rules, no foreign keys', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  env.window.location.href = 'https://example.com/contact?email=a%40b.pl&utm_source=x';
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(env.form.querySelector('input[name="PAGE_URL"]').value, 'https://example.com/contact');
+});
+
+test('v1.13.1 d2-attribution: fields of the old script named in name (utm_source_hidden) get the layer value', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  const src = createElement('input', { type: 'hidden', name: 'utm_source_hidden' });
+  const url = createElement('input', { type: 'hidden', name: 'page_url' });
+  env.form.appendChild(src);
+  env.form.appendChild(url);
+  env.window.digi2.attribution.pageUrl = () => 'https://example.com/contact';
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(src.value, 'newsletter');
+  assert.equal(url.value, 'https://example.com/contact');
+  assert.equal(env.form.querySelector('input[name="UTM_SOURCE"]'), null, 'no second UTM_SOURCE');
+  assert.equal(env.form.querySelector('input[name="PAGE_URL"]'), null, 'no second PAGE_URL');
+});
+
+test('v1.13.1 d2-attribution: the old page_title field gets the title, no second PAGE_TITLE', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  const t1 = createElement('input', { type: 'hidden', name: 'Tytul', 'data-input-name': 'page_title' });
+  env.form.appendChild(t1);
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(t1.value, '');   // document.title of the stub is ''
+  assert.equal(env.form.querySelector('input[name="PAGE_TITLE"]'), null, 'no second PAGE_TITLE');
+});
+
+test('v1.13.1 without d2-attribution: the old page_title field stays with the site, PAGE_TITLE injected as before', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  delete env.window.digi2.attribution;
+  const t1 = createElement('input', { type: 'hidden', name: 'Tytul', 'data-input-name': 'page_title' });
+  t1.value = 'site-script';
+  env.form.appendChild(t1);
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(t1.value, 'site-script');
+  assert.ok(env.form.querySelector('input[name="PAGE_TITLE"]'));
+});
+
 // ---------------------------------------------------------------------------
 // v1.13 (audit 2026-12-09): without d2-attribution cookies only with consent,
 // PAGE_URL without foreign query keys, PAGE_REFERRER without its query
