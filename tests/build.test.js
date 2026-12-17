@@ -17,12 +17,7 @@ function walk(dir, base = dir) {
 
 // A dist file with no source cannot be rebuilt, reviewed or fixed, yet
 // jsDelivr serves it with every tag. Each exception needs a reason here.
-const NO_SOURCE = {
-  // Since v1.0.0, source never committed. The loader still allows it
-  // (loader-allowlist, #96) because sites may use d2-floating-dock; whether to
-  // drop it is Piotr's decision (CRM ed09dc41).
-  'modules/floating-dock.min.js': 'legacy, decision pending',
-};
+const NO_SOURCE = {};
 
 test('every file in dist/ is built from a source (or listed with a reason), no stray files', () => {
   const dist = walk(path.join(ROOT, 'dist')).sort();

@@ -883,6 +883,7 @@
       <a href="#toasts">Toasts</a>
       <a href="#scroll">Smooth Scroll</a>
       <a href="#lazy">Lazy Loading</a>
+      <a href="#promo">Promotion State</a>
       <a href="#countdown">Countdown</a>
       <a href="#filter">CMS Filtering</a>
       <a href="#cms">CMS List (sort + load more)</a>
@@ -992,7 +993,7 @@
       <tr><td>A name with a path (<code>d2-modules="../../npm/pkg@1/x"</code>)</td><td>Not fetched (before: any file jsDelivr serves)</td></tr>
       <tr><td><code>digi2.modules.require('nope')</code></td><td>Rejects with <code>Unknown module "nope"</code>, no request</td></tr>
     </table>
-    <p class="muted">The list is <code>KNOWN_MODULES</code> in <code>digi2-loader.js</code>: every file in <code>webflow-scripts/modules/</code> plus the legacy <code>floating-dock</code>.</p>
+    <p class="muted">The list is <code>KNOWN_MODULES</code> in <code>digi2-loader.js</code>: every file in <code>webflow-scripts/modules/</code>.</p>
     <div class="callout callout--tip">
       <span class="ic">✓</span>
       <p>Calling a module’s API also auto-loads it on demand (e.g. <code>digi2.forms.create()</code>). Use <code>&lt;digi2-module&gt;</code> when you rely on declarative features (<code>d2-show-popup</code>, consent masters, auto-format) that need the module present without a JS call.</p>
@@ -2744,6 +2745,34 @@ digi2.lazy.<span class="fn">refresh</span>()       <span class="comment">// afte
   </section>
 
   <!-- ── COUNTDOWN ── -->
+  <section id="promo">
+    <h2>Promotion State</h2>
+    <p>Show or hide elements depending on whether a promotion is running in 2destate.</p>
+    <pre><code>&lt;script src="…/digi2-loader.min.js"
+  <span class="prop">d2-promo</span>=<span class="string">"https://api.2destate.com/api/v1/projects/&lt;PROJECT_ID&gt;/promo-state"</span>&gt;&lt;/script&gt;
+
+&lt;div <span class="prop">d2-promo-when</span>=<span class="string">"active"</span>&gt;Sale on now&lt;/div&gt;
+&lt;div <span class="prop">d2-promo-when</span>=<span class="string">"active"</span> <span class="prop">d2-promo-campaign</span>=<span class="string">"autumn-sale"</span>&gt;…&lt;/div&gt;</code></pre>
+    <table>
+      <tr><th>Attribute</th><th>Element</th><th>Description</th></tr>
+      <tr><td><code>d2-promo</code></td><td>Loader tag</td><td>Address that returns the project's promotion state</td></tr>
+      <tr><td><code>d2-promo-state</code></td><td>Loader tag</td><td>State baked into the page: <code>active</code>, <code>inactive</code> or the JSON payload</td></tr>
+      <tr><td><code>d2-promo-when</code></td><td>Any</td><td><code>active</code> shows while the promotion runs, <code>inactive</code> hides</td></tr>
+      <tr><td><code>d2-promo-campaign</code></td><td>Any</td><td>Only this campaign key</td></tr>
+      <tr><td><code>d2-promo-tag</code></td><td>Any</td><td>Only when a discounted product carries this tag</td></tr>
+      <tr><td><code>d2-promo-min-products</code></td><td>Any</td><td>Only from this number of discounted products</td></tr>
+    </table>
+    <h3>Which source wins</h3>
+    <table>
+      <tr><th>Where <code>d2-promo</code> / <code>d2-promo-state</code> is</th><th>Result</th></tr>
+      <tr><td>Loader tag only, or a <a href="#per-page-modules">page declaration</a> only</td><td>Used</td></tr>
+      <tr><td>Both, with different values</td><td>The loader tag wins (v1.14.0); the declaration is skipped with a <code>console.warn</code></td></tr>
+      <tr><td>Two loaders, with different values</td><td>The first loader wins; the second is skipped with a <code>console.warn</code></td></tr>
+    </table>
+    <p class="muted">Until v1.13.1 the declaration replaced the loader tag, so an element in CMS content could point the page at another promotion.</p>
+    <p class="muted">Preview without touching the campaign: <code>?d2-promo-preview=on</code>, <code>=off</code> or <code>=&lt;campaign-key&gt;</code>. Only the browser that opens the link sees it.</p>
+  </section>
+
   <section id="countdown">
     <h2>Countdown</h2>
     <pre><code>&lt;div <span class="prop">d2-countdown</span>=<span class="string">"2025-12-31T23:59:59"</span>&gt;

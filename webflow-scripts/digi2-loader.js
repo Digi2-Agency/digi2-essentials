@@ -1143,9 +1143,6 @@
     'country-picker', 'datalayer', 'dropdowns', 'filter', 'format', 'forms',
     'google', 'interactions', 'lazy', 'lightbox', 'ma', 'popups', 'promo',
     'scroll', 'sliders', 'tabs', 'toasts', 'webflow',
-    // In dist/ since v1.0.0 without a source file; kept so a page that uses it
-    // does not lose it in this change.
-    'floating-dock',
   ];
   var _warnedUnknown = Object.create(null);
 
@@ -1546,6 +1543,27 @@
   // content must not swap or add a container.
   var GTM_ID_RE = /^GTM-[A-Z0-9]{4,12}$/;
 
+  // The promotion source (d2-promo, d2-promo-state): the loader tag is site
+  // code, a page declaration can come from CMS content or an embed. So the
+  // loader tag wins, the first loader before a second one, and a declaration
+  // only fills in what no loader tag has set.
+  var _warnedPromo = Object.create(null); // declarations are read twice (now and at DOM ready)
+
+  function _setPromo(attrName, key, value, fromLoaderTag) {
+    var tagKey = key + 'FromTag';
+    var current = window.digi2[key];
+    if (current && current !== value && (window.digi2[tagKey] || !fromLoaderTag)) {
+      var seen = attrName + '|' + value;
+      if (_warnedPromo[seen]) return;
+      _warnedPromo[seen] = true;
+      console.warn('[digi2] ' + attrName + ' on a ' + (fromLoaderTag ? 'second loader' : 'page declaration')
+        + ' is ignored — the page already has ' + (window.digi2[tagKey] ? 'one from the loader tag.' : 'another one.'));
+      return;
+    }
+    window.digi2[key] = value;
+    if (fromLoaderTag) window.digi2[tagKey] = true;
+  }
+
   function _collectModules(el, into, fromLoaderTag) {
     if (!el || !el.attributes) return;
     var a = el.attributes;
@@ -1574,12 +1592,12 @@
         _pushModule(into, 'ab-tests');
       } else if (name === 'd2-promo') {
         var promoUrl = el.getAttribute('d2-promo');
-        if (promoUrl) window.digi2._promoEndpoint = promoUrl;
+        if (promoUrl) _setPromo('d2-promo', '_promoEndpoint', promoUrl, fromLoaderTag);
         _pushModule(into, 'promo');
       } else if (name === 'd2-promo-state') {
         // Stan wpisany w stronę - obowiązuje, zanim cokolwiek poleci po sieci.
         var promoState = el.getAttribute('d2-promo-state');
-        if (promoState) window.digi2._promoState = promoState;
+        if (promoState) _setPromo('d2-promo-state', '_promoState', promoState, fromLoaderTag);
         _pushModule(into, 'promo');
       } else if (name === 'd2-ma') {
         // Adres koperty scenariuszy - surowo, bo może mieć ';' i '@'.
