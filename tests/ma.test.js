@@ -332,7 +332,8 @@ function strona(opts) {
       return Promise.resolve({ ok: st >= 200 && st < 300, status: st, headers: { get: (h) => (h === 'Retry-After' ? (o.retryAfter || null) : null) } });
     }
     if ((init && /"testOnly":true/.test(String(init.body))) || url.indexOf('hook.') >= 0 || url.indexOf('localhost') >= 0 || url.indexOf('/api/ma/channel/') >= 0) {
-      webhooki.push({ url, body: JSON.parse(init.body) });
+      webhooki.push({ url, body: JSON.parse(init.body), init });
+      if (o.bladWebhooka) return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve({ ok: true, status: 200 });
     }
     if (o.api && url.indexOf('/products') >= 0) {
@@ -2371,8 +2372,8 @@ test('webhook: każdy serwer Make, 2destate i odbiornik na tym komputerze dostaj
     'https://hook.eu1.make.com/abc',
     'https://hook.eu2.make.com/abc',
     'https://hook.us1.make.com/abc',
-    'https://HOOK.eu1.make.com/abc',
-    'https://hook.eu1.make.com:443/abc',
+    'https://hook.us2.make.com/abc?x=1',
+    'https://HOOK.EU2.make.com:443/abc',
     'https://2destate.com/webhooks/s/demo',
     'https://api.2destate.com/webhooks/s/demo',
     'http://localhost:5175/sandbox-hook/email',
@@ -2392,16 +2393,31 @@ test('webhook: obcy host, podszycie, http, port i śmieć nie wychodzą, powód 
     ['https://eu2.make.com/tajne', '"eu2.make.com"'],
     ['https://make.com/tajne', '"make.com"'],
     ['https://hook.make.com/tajne', '"hook.make.com"'],
+    ['https://hook.eu.make.com/tajne', '"hook.eu.make.com"'],
+    ['https://xhook.eu2.make.com/tajne', '"xhook.eu2.make.com"'],
     ['https://hook.eu1.make.com.evil.example/tajne', '"hook.eu1.make.com.evil.example"'],
     ['https://evil2destate.com/tajne', '"evil2destate.com"'],
     ['https://2destate.com.evil.example/tajne', '"2destate.com.evil.example"'],
     ['https://hook.eu1.make.com@evil.example/tajne', 'user info'],
+    ['https://@hook.eu1.make.com/tajne', 'user info'],
+    ['https://user:tajne@2destate.com/x', 'user info'],
+    ['https://hook.eu1.make.com\\@evil.example/tajne', 'backslash'],
+    ['https://hook.eu1.make.com\\tajne', 'backslash'],
+    ['https://hook.eu2\n.make.com/tajne', 'control character'],
+    ['https://hook.eu2.make.com/ tajne', 'a space'],
+    [' https://hook.eu2.make.com/tajne', 'a space'],
+    ['https:hook.eu2.make.com/tajne', 'not a full https address'],
+    ['https://hook.eu2.make.com:port/tajne', 'not a full https address'],
+    ['https://hook.eu2.make.com', 'no path'],
+    ['https://hook.eu2.make.com?tajne', 'no path'],
+    ['https://api.2destate.com', 'no path'],
+    ['https://api.2destate.com:8443/tajne', 'port 8443'],
     ['https://jan@hook.eu1.make.com/tajne', 'user info'],
     ['https://evil.example/?https://hook.eu1.make.com/tajne', '"evil.example"'],
     ['https://hook.eu1.make.com:8443/tajne', 'port 8443'],
     ['http://hook.eu1.make.com/tajne', 'not https'],
-    ['javascript:alert("tajne")', 'not https'],
-    ['/tajne', 'not a full address'],
+    ['javascript:alert("tajne")', 'not a full https address'],
+    ['/tajne', 'not a full https address'],
   ]) {
     const env = await leadNaAdres(adres);
     assert.equal(env.webhooki.length, 0, adres);
@@ -2410,6 +2426,15 @@ test('webhook: obcy host, podszycie, http, port i śmieć nie wychodzą, powód 
     assert.ok(w[0].includes(powod), adres + ' → ' + w[0]);
     assert.ok(!w[0].includes('tajne'), 'adres webhooka nie trafia do konsoli');
   }
+});
+
+test('webhook: nie idzie za przekierowaniem; odrzucone żądanie to ostrzeżenie, nie wyjątek', async () => {
+  const sc = scenariusz('przekierowanie', { event: 'lead' }, [{ do: 'webhook', channel: 'email', testOnly: true }, { do: 'webhook', channel: 'sms', testOnly: true }]);
+  const env = await start({ koperta: koperta([sc]), bladWebhooka: true });
+  env.dataLayer.push({ event: 'generate_lead' });
+  await env.gotowe();
+  assert.deepEqual(env.webhooki.map((w) => w.init.redirect), ['error', 'error'], 'drugi kanał idzie mimo błędu pierwszego');
+  assert.equal(env.ostrzezenia.filter((w) => w.includes('webhook failed') && w.includes('Failed to fetch')).length, 2);
 });
 
 test('webhook: odrzucony adres nie zatrzymuje reszty ścieżki', async () => {

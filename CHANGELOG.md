@@ -23,7 +23,7 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   dotąd być dowolnym adresem `https`. Teraz wychodzi tylko
   `https://hook.<strefa>.make.com` (każdy serwer Make: `eu1`, `eu2`, `us1`…)
   oraz `https://2destate.com` i `https://*.2destate.com`. `localhost` zostaje do
-  testów. Inny adres nie wychodzi, a konsola podaje kanał, host i powód.
+  testów. Webhook nie idzie też za przekierowaniem na inny adres. Inny adres nie wychodzi, a konsola podaje kanał, host i powód.
   **Przy podbijaniu wersji:** strona z `d2-ma`, która wysyła webhook gdzie
   indziej (np. Zapier, własny serwer), przestanie go wysyłać. Strony bez
   `d2-ma` bez zmian.

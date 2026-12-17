@@ -1865,8 +1865,9 @@ behaves as if that time had passed — deferred actions included.
   unit, segment, visitorId, testOnly: true, ts }`, `keepalive`, no credentials.
   Refused without `testOnly: true` on the node. Since v1.14 the address must be
   `https://hook.<zone>.make.com/…` (any Make server: `eu1`, `eu2`, `us1`…) or
-  `https://2destate.com/…` / `https://*.2destate.com/…`, default port, no
-  `user@`; `localhost` and `127.0.0.1` stay for testing. Anything else is not
+  `https://2destate.com/…` / `https://*.2destate.com/…`, default port, a
+  path, no `user@`, backslash or white space (the rule of the 2destate panel);
+  a redirect is not followed (`redirect: 'error'`); `localhost` and `127.0.0.1` stay for testing. Anything else is not
   sent: `console.warn` names the channel, the host and the reason, never the
   full address (a Make webhook address works like a password), and the branch
   goes on. The envelope is remote, so it must not be able to point the page at

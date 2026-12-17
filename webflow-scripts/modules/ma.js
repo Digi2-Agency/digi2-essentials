@@ -1652,16 +1652,23 @@
 
   // '' = adres dozwolony, inaczej powód odmowy (do console.warn, bez ścieżki:
   // adres webhooka Make działa jak hasło).
+  // Ta sama reguła co w panelu 2destate (_make_webhook_ok, ma/contract.py).
   function webhookUrlRefusal(url) {
+    // Surowy napis, zanim parser go poprawi: wycina tabulatory i końce linii,
+    // a "\\" czyta jak "/".
+    if (/[\s\\\x00-\x1f]/.test(url)) return 'has a space, a control character or a backslash';
+    var m = /^(https?):\/\/([^\/?#]+)(\/?)/i.exec(url);
+    if (!m) return 'is not a full https address';
+    if (m[2].indexOf('@') !== -1) return 'has user info (@) in front of the host';
     var u;
-    try { u = new URL(url); } catch (e) { return 'is not a full address'; }
+    try { u = new URL(url); } catch (e) { return 'is not a full https address'; }
     var host = String(u.hostname).toLowerCase();
-    if (u.username || u.password) return 'has user info (@) in front of the host "' + host + '"';
     // Odbiornik testowy na tym komputerze, dowolny port.
-    if (/^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1)$/.test(host)) return '';
+    if (/^(localhost|127\.0\.0\.1)$/.test(host)) return '';
     if (u.protocol !== 'https:') return 'is not https';
     if (!WEBHOOK_HOST_RE.test(host)) return 'points to "' + host + '", only hook.<zone>.make.com and 2destate.com are allowed';
     if (u.port) return 'has port ' + u.port + ', only the default https port is allowed';
+    if (!m[3]) return 'has no path';
     return '';
   }
 
@@ -1704,7 +1711,8 @@
     try {
       fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-        keepalive: true, credentials: 'omit', mode: 'cors'
+        keepalive: true, credentials: 'omit', mode: 'cors',
+        redirect: 'error'     // dozwolony host nie może odesłać treści na inny
       }).then(function (r) {
         if (r && !r.ok) _warn(where + ' — webhook answered ' + r.status);
       }, function (e) { _warn(where + ' — webhook failed', e); });
