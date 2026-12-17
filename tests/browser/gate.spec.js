@@ -185,6 +185,7 @@ test.describe('forms: bot protection (v1.14)', () => {
     expect(await box(page.locator('.w-form')), 'the trap takes no room').toEqual(before);
     await page.fill('#NAME', 'Jan Testowy');
     await page.fill('#EMAIL', 'jan@example.test');
+    await page.check('input[name=CONSENT_GDPR]');
   };
 
   test('a filled trap: message, then the second press goes out without the trap field', async ({ page }) => {
