@@ -17,6 +17,9 @@
  *   d2-ma="<url>"                 Scenario envelope (§13.3). Empty = digi2.ma.load()
  *                                 (ma.23) only https://digi2.app/… or https://api.2destate.com/…;
  *                                 anything else is not fetched (console.warn), also in load()
+ *                                 (v1.14) channels.<name>.webhook in it: only
+ *                                 https://hook.<zone>.make.com/… (eu1, eu2, us1…) and
+ *                                 https://*.2destate.com/…; http(s)://localhost for testing
  *   d2-ma-consent-required        "true" | "false". v1.13: only "false" on the tag switches
  *                                 consent off; the envelope's storage.consentRequired can
  *                                 only turn it on (true wins over "false"). Without the
@@ -1640,10 +1643,26 @@
   // Akcja webhook (§13.4) - bez danych osobowych, tylko testowe kontakty
   // ---------------------------------------------------------------------------
 
-  function webhookUrlAllowed(url) {
-    if (/^https:\/\//i.test(url)) return true;
-    // Odbiornik testowy na tym komputerze.
-    return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url);
+  // v1.14 (audyt 2026-12-09, decyzja Piotra 2026-12-17): tylko Make
+  // i 2destate. Make ma kilka serwerów (eu1, eu2, us1…), konto klienta bywa na
+  // innym niż agencji, więc strefa jest dowolna: hook.<strefa>.make.com. Koperta jest zdalna, więc jej adres nie może wskazać obcego
+  // serwera. Porównujemy host z parsera URL, tego samego, którego używa fetch
+  // (https://hook.eu1.make.com@obcy.example/ to obcy.example).
+  var WEBHOOK_HOST_RE = /^(hook\.[a-z]{2}\d+\.make\.com|([a-z0-9-]+\.)*2destate\.com)$/;
+
+  // '' = adres dozwolony, inaczej powód odmowy (do console.warn, bez ścieżki:
+  // adres webhooka Make działa jak hasło).
+  function webhookUrlRefusal(url) {
+    var u;
+    try { u = new URL(url); } catch (e) { return 'is not a full address'; }
+    var host = String(u.hostname).toLowerCase();
+    if (u.username || u.password) return 'has user info (@) in front of the host "' + host + '"';
+    // Odbiornik testowy na tym komputerze, dowolny port.
+    if (/^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1)$/.test(host)) return '';
+    if (u.protocol !== 'https:') return 'is not https';
+    if (!WEBHOOK_HOST_RE.test(host)) return 'points to "' + host + '", only hook.<zone>.make.com and 2destate.com are allowed';
+    if (u.port) return 'has port ' + u.port + ', only the default https port is allowed';
+    return '';
   }
 
   // Adres kanału: webhook z koperty v0. Kanał z via (§13.10) strona pomija -
@@ -1655,7 +1674,13 @@
       return '';
     }
     var url = typeof ch.webhook === 'string' ? ch.webhook : '';
-    return url && webhookUrlAllowed(url) ? url : '';
+    if (!url) return '';
+    var refusal = webhookUrlRefusal(url);
+    if (refusal) {
+      _warn('channel "' + name + '": webhook address ' + refusal + ' — not sent');
+      return '';
+    }
+    return url;
   }
 
   function sendWebhook(sc, node, ctx) {

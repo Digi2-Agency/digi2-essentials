@@ -1863,8 +1863,14 @@ behaves as if that time had passed — deferred actions included.
   profile's segment.
 - **webhook** — `POST` JSON `{ scenarioId, revision, nodeId, channel, template,
   unit, segment, visitorId, testOnly: true, ts }`, `keepalive`, no credentials.
-  Refused without `testOnly: true` on the node, and for anything but
-  `https://` (or `http://localhost` for testing). Channels: `email`, `sms`,
+  Refused without `testOnly: true` on the node. Since v1.14 the address must be
+  `https://hook.<zone>.make.com/…` (any Make server: `eu1`, `eu2`, `us1`…) or
+  `https://2destate.com/…` / `https://*.2destate.com/…`, default port, no
+  `user@`; `localhost` and `127.0.0.1` stay for testing. Anything else is not
+  sent: `console.warn` names the channel, the host and the reason, never the
+  full address (a Make webhook address works like a password), and the branch
+  goes on. The envelope is remote, so it must not be able to point the page at
+  a foreign server. Channels: `email`, `sms`,
   `ai_call`. A channel with any `via` (§13.10) is never sent from the page —
   `console.warn`, the branch goes on: per MA-D30 (Piotr, 20.10) the browser
   never orders an e-mail, SMS or call; only a lead on our side does. There is

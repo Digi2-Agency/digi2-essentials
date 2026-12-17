@@ -331,7 +331,7 @@ function strona(opts) {
       if (st === -1) return Promise.reject(new Error('offline: ' + url));
       return Promise.resolve({ ok: st >= 200 && st < 300, status: st, headers: { get: (h) => (h === 'Retry-After' ? (o.retryAfter || null) : null) } });
     }
-    if (url.indexOf('hook.') >= 0 || url.indexOf('localhost') >= 0 || url.indexOf('/api/ma/channel/') >= 0) {
+    if ((init && /"testOnly":true/.test(String(init.body))) || url.indexOf('hook.') >= 0 || url.indexOf('localhost') >= 0 || url.indexOf('/api/ma/channel/') >= 0) {
       webhooki.push({ url, body: JSON.parse(init.body) });
       return Promise.resolve({ ok: true, status: 200 });
     }
@@ -2355,6 +2355,70 @@ test('content pominięty przez frequency: ma_content za nim nadal zna slot', asy
   env.dataLayer.push(unitOpen('A_2'));
   await env.gotowe();
   assert.deepEqual(env.segmenty().map((e) => e.slot), ['hero', 'hero']);
+});
+
+// Hosty webhooka (audyt 2026-12-09, decyzja Piotra 2026-12-17): Make i 2destate.
+async function leadNaAdres(webhook) {
+  const sc = scenariusz('hosty', { event: 'lead' }, [{ do: 'webhook', channel: 'email', testOnly: true }]);
+  const env = await start({ koperta: koperta([sc], { channels: { email: { webhook } } }) });
+  env.dataLayer.push({ event: 'generate_lead' });
+  await env.gotowe();
+  return env;
+}
+
+test('webhook: każdy serwer Make, 2destate i odbiornik na tym komputerze dostają POST', async () => {
+  for (const adres of [
+    'https://hook.eu1.make.com/abc',
+    'https://hook.eu2.make.com/abc',
+    'https://hook.us1.make.com/abc',
+    'https://HOOK.eu1.make.com/abc',
+    'https://hook.eu1.make.com:443/abc',
+    'https://2destate.com/webhooks/s/demo',
+    'https://api.2destate.com/webhooks/s/demo',
+    'http://localhost:5175/sandbox-hook/email',
+    'http://127.0.0.1/hook',
+  ]) {
+    const env = await leadNaAdres(adres);
+    assert.deepEqual(env.webhooki.map((w) => w.url), [adres], adres);
+    assert.ok(!env.ostrzezenia.some((w) => w.includes('webhook address')), adres);
+  }
+});
+
+test('webhook: obcy host, podszycie, http, port i śmieć nie wychodzą, powód w konsoli bez ścieżki adresu', async () => {
+  for (const [adres, powod] of [
+    ['https://evil.example/tajne', '"evil.example"'],
+    ['https://hook.eu2.make.com.evil.com/tajne', '"hook.eu2.make.com.evil.com"'],
+    ['https://evil-hook.eu2.make.com/tajne', '"evil-hook.eu2.make.com"'],
+    ['https://eu2.make.com/tajne', '"eu2.make.com"'],
+    ['https://make.com/tajne', '"make.com"'],
+    ['https://hook.make.com/tajne', '"hook.make.com"'],
+    ['https://hook.eu1.make.com.evil.example/tajne', '"hook.eu1.make.com.evil.example"'],
+    ['https://evil2destate.com/tajne', '"evil2destate.com"'],
+    ['https://2destate.com.evil.example/tajne', '"2destate.com.evil.example"'],
+    ['https://hook.eu1.make.com@evil.example/tajne', 'user info'],
+    ['https://jan@hook.eu1.make.com/tajne', 'user info'],
+    ['https://evil.example/?https://hook.eu1.make.com/tajne', '"evil.example"'],
+    ['https://hook.eu1.make.com:8443/tajne', 'port 8443'],
+    ['http://hook.eu1.make.com/tajne', 'not https'],
+    ['javascript:alert("tajne")', 'not https'],
+    ['/tajne', 'not a full address'],
+  ]) {
+    const env = await leadNaAdres(adres);
+    assert.equal(env.webhooki.length, 0, adres);
+    const w = env.ostrzezenia.filter((x) => x.includes('channel "email": webhook address'));
+    assert.equal(w.length, 1, adres);
+    assert.ok(w[0].includes(powod), adres + ' → ' + w[0]);
+    assert.ok(!w[0].includes('tajne'), 'adres webhooka nie trafia do konsoli');
+  }
+});
+
+test('webhook: odrzucony adres nie zatrzymuje reszty ścieżki', async () => {
+  const sc = scenariusz('dalej', { event: 'lead' }, [{ do: 'webhook', channel: 'email', testOnly: true }, { do: 'webhook', channel: 'sms', testOnly: true }]);
+  const env = await start({ koperta: koperta([sc], { channels: {
+    email: { webhook: 'https://evil.example/x' }, sms: { webhook: 'https://api.2destate.com/webhooks/s/demo' } } }) });
+  env.dataLayer.push({ event: 'generate_lead' });
+  await env.gotowe();
+  assert.deepEqual(env.webhooki.map((w) => w.url), ['https://api.2destate.com/webhooks/s/demo']);
 });
 
 test('kanał z via (§13.10) strona pomija — MA-D30; sales_notify nieznany; cooldownMinutes na webhooku v0', async () => {

@@ -16,6 +16,18 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## v1.14.0 — w przygotowaniu, niewydana
+
+- **`d2-ma`: webhook tylko do Make i 2destate** (audyt 2026-12-09, decyzja
+  Piotra 2026-12-17). Adres z `channels.<kanał>.webhook` w kopercie mógł
+  dotąd być dowolnym adresem `https`. Teraz wychodzi tylko
+  `https://hook.<strefa>.make.com` (każdy serwer Make: `eu1`, `eu2`, `us1`…)
+  oraz `https://2destate.com` i `https://*.2destate.com`. `localhost` zostaje do
+  testów. Inny adres nie wychodzi, a konsola podaje kanał, host i powód.
+  **Przy podbijaniu wersji:** strona z `d2-ma`, która wysyła webhook gdzie
+  indziej (np. Zapier, własny serwer), przestanie go wysyłać. Strony bez
+  `d2-ma` bez zmian.
+
 ## v1.13.1 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.1” Piotra 2026-12-11; `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
 
 - **`PAGE_URL` z warstwy atrybucji bez obcych parametrów** (zgłoszenie
