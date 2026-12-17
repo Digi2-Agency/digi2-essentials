@@ -603,7 +603,7 @@
     }
   };
 
-  /* ════════════════════════ COUNTDOWN ════════════════════════ */
+  /* ════════════════════════ PROMO ═════ ════════════════════════ */
   M.promo = {
     name: 'Promocje z 2destate',
     short: 'Promocje',
@@ -628,6 +628,7 @@
     }
   };
 
+  /* ════════════════════════ COUNTDOWN ════════════════════════ */
   M.countdown = {
     name: 'Countdown — odliczanie',
     short: 'Countdown',

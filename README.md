@@ -1452,6 +1452,11 @@ Each attribute is decided on its own: a page may take the endpoint from the
 loader tag and the state from a declaration. Until v1.13.1 the last one read
 won, which was the declaration.
 
+**A site that covers several 2destate projects** (one site, a page per
+investment) must not put `d2-promo` on the site-wide loader tag: the tag would
+win on every page. Put it on the loader of each project's page instead (page
+code, not a declaration in CMS content).
+
 ### How the state gets there
 
 Three paths, in order, so nothing flashes and nothing blocks:
