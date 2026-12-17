@@ -65,6 +65,22 @@
  * come from digi2.attribution (one consistent set, no cookies, stored only
  * after consent), plus ATTRIBUTION_PATH and ATTRIBUTION_STATUS; refreshed on
  * submit and on attribution:change. README → Attribution.
+ *
+ * Bot protection (v1.14), off unless asked for. On the form, its wrapper or
+ * <body>; "false" on a closer element switches it off there. Works on forms
+ * without create() too.
+ *   d2-form-honeypot               hidden trap field; value = its name
+ *                                  (default "website_confirm"). Filled in = not
+ *                                  sent, a message asks to press the button
+ *                                  again and the trap is emptied, so a person
+ *                                  whose browser filled it gets through
+ *   d2-form-min-time="3"           seconds since the form was ready (bare = 3,
+ *                                  at most 30). A faster submit is held and
+ *                                  sends itself when the time is up
+ *   d2-form-spam-message="…"       text of that message
+ *   [d2-form-spam-text]            your own element for it (optional)
+ * create(): honeypot, minTime, spamMessage. Event: form:spam
+ * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
  */
 (function () {
   'use strict';
@@ -544,6 +560,9 @@
         ipTracking: false,
         pageMeta: true,
         pageUrlParams: null,          // v1.13: extra query keys kept in PAGE_URL, e.g. ['lokal'] or 'lokal|id'
+        honeypot: null,               // v1.14: true | 'fieldName' — hidden trap field; false = off despite the attribute
+        minTime: null,                // v1.14: seconds — a faster submit waits and then sends itself
+        spamMessage: null,            // v1.14: text shown when the trap field was filled in
         cookieDurationDays: 365,
         customFields: {},
         ipApiUrl: 'https://api.ipify.org?format=json',
@@ -674,6 +693,9 @@
         this.formElement.setAttribute('novalidate', '');
       }
 
+      // 5d. Optional bot protection (trap field, minimum time)
+      armSpamGuard(this.formElement, this.options);
+
       // 6. IP tracking (async). v1.13 (audit 2026-12-09): the visitor's
       // address goes to the IP service only with analytics_storage granted;
       // consent given later fetches it then (consent:updated).
@@ -760,6 +782,12 @@
         entry.el.removeEventListener('change', entry.handler);
       });
       this._consentMasterBindings = [];
+
+      // The JS options go with the instance; attributes on the page stay valid.
+      if (this.formElement) {
+        disarmSpamGuard(this.formElement);
+        armSpamGuard(this.formElement);
+      }
 
       this.formElement = null;
     }
@@ -1044,6 +1072,10 @@
             e.stopImmediatePropagation();
             return false;
           }
+
+          // After validation (errors show at once), before form:submit (a held
+          // submit is not reported twice).
+          if (holdSpamSubmit(self.formElement, e)) return false;
 
           _emitEvent('form:submit', { name: self.name, formId: self.formElement && self.formElement.id });
 
@@ -2008,6 +2040,11 @@
       bootFormResets(root);
     },
 
+    /** Re-scan for d2-form-honeypot / d2-form-min-time after injecting markup. */
+    refreshSpamGuards: function (root) {
+      return bootSpamGuards(root);
+    },
+
     /**
      * Initialize password toggle on all [d2-password-toggle] elements.
      * Clicking toggles the associated input between type="password" and type="text".
@@ -2209,7 +2246,7 @@
   var FUNNEL_SESSION_PREFIX = 'd2FormStart:';
 
   function _fieldIdentity(el) {
-    if (!el || el.tagName === undefined) return null;
+    if (!el || el.tagName === undefined || el._d2SpamTrap) return null;
     var tag = String(el.tagName).toUpperCase();
     if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return null;
     var type = String(el.type || (tag === 'SELECT' ? 'select' : 'text')).toLowerCase();
@@ -2279,6 +2316,7 @@
     // reporting the same attempt twice.
     var lastAttempt = 0;
     var reportAttempt = function () {
+      if (formEl._d2SpamResend) return;   // the module's own re-send, nobody pressed anything
       var now = Date.now();
       if (now - lastAttempt < 500) return;
       lastAttempt = now;
@@ -2394,6 +2432,7 @@
       }
     }
 
+    rearmSpamGuard(parts.form);
     _log('form restored after success');
     _emitEvent('form:restored', { formId: parts.form.id || null });
     return true;
@@ -2461,6 +2500,277 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Bot protection (v1.14, audit 2026-12-09) — opt-in, see the file header
+  //
+  // A lead must never vanish without a trace, so neither check throws one away:
+  //   trap field — refused once, with a visible message. The trap is emptied,
+  //     so a person whose browser or password manager filled it presses the
+  //     button again and gets through. A bot that fills and submits once does not.
+  //   minimum time — measured from the form being ready, not from the first
+  //     keystroke. A submit that comes sooner (autofill, prefilled form, quick
+  //     hands) is held and sent by the module when the time is up.
+  // Once a submit passes, the trap leaves the DOM before Webflow reads the
+  // fields (webflow.js also sends fields without a name), and the form is not
+  // checked again until restoreWebflowForm() brings it back blank.
+  //
+  // This stops simple bots that run the page. It cannot stop a request sent
+  // straight to the form's endpoint.
+  // ---------------------------------------------------------------------------
+  var SPAM_TRAP_NAME = 'website_confirm';
+  var SPAM_MIN_SECONDS = 3;
+  var SPAM_MAX_SECONDS = 30;
+  var SPAM_TEXT = {
+    pl: 'Formularz nie został jeszcze wysłany. Naciśnij przycisk ponownie.',
+    en: 'The form has not been sent yet. Please press the button again.',
+  };
+
+  // The closest element carrying the attribute (form, wrapper, <body>), either
+  // spelling. undefined = nobody set it; '' = a bare attribute.
+  function _spamAttr(formEl, name) {
+    if (typeof formEl.closest !== 'function') return undefined;
+    var host = formEl.closest(d2sel(name));
+    if (!host) return undefined;
+    var v = attr(host, host.hasAttribute(name) ? name : 'data-' + name);
+    return v == null ? '' : String(v).trim();
+  }
+
+  function _spamTrapName(raw, formEl) {
+    if (raw == null || raw === false || raw === 'false') return '';
+    var name = raw === true || raw === '' || raw === 'true' ? SPAM_TRAP_NAME : String(raw);
+    // Never take over a real field of the form.
+    var taken = false;
+    Array.prototype.forEach.call(formEl.querySelectorAll('input, textarea, select'), function (el) {
+      if (el.name === name) taken = true;
+    });
+    if (taken) {
+      console.warn('[digi2.forms] honeypot: the form already has a field "' + name + '" — using "d2_' + name + '".');
+      name = 'd2_' + name;
+    }
+    return name;
+  }
+
+  function _spamMinMs(raw) {
+    if (raw == null || raw === false || raw === 'false') return 0;
+    if (raw === true || raw === '' || raw === 'true') return SPAM_MIN_SECONDS * 1000;
+    var sec = Number(raw);
+    if (!isFinite(sec) || sec < 0) {
+      console.warn('[digi2.forms] min-time "' + raw + '" is not a number of seconds — ignored.');
+      return 0;
+    }
+    if (sec > SPAM_MAX_SECONDS) {
+      console.warn('[digi2.forms] min-time is in seconds, at most ' + SPAM_MAX_SECONDS + ' — "' + raw + '" cut.');
+      sec = SPAM_MAX_SECONDS;
+    }
+    return sec * 1000;
+  }
+
+  // Out of sight for people, screen readers and the Tab key, but a plain text
+  // input for whoever only reads the markup (type="hidden" is skipped by bots).
+  function _insertTrap(formEl, name) {
+    var box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    Object.assign(box.style, {
+      position: 'absolute', width: '1px', height: '1px', margin: '0', padding: '0',
+      overflow: 'hidden', clipPath: 'inset(50%)', opacity: '0', pointerEvents: 'none',
+    });
+    var input = document.createElement('input');
+    input.setAttribute('type', 'text');
+    input.setAttribute('name', name);
+    input.setAttribute('tabindex', '-1');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('data-lpignore', 'true');      // LastPass
+    input.setAttribute('data-1p-ignore', 'true');     // 1Password
+    input.setAttribute('data-bwignore', 'true');      // Bitwarden
+    input._d2SpamTrap = true;
+    box.appendChild(input);
+    formEl.appendChild(box);
+    return { box: box, input: input };
+  }
+
+  function _removeTrap(guard) {
+    if (guard.trap && guard.trap.box.parentNode) guard.trap.box.parentNode.removeChild(guard.trap.box);
+    guard.trap = null;
+  }
+
+  // A form whose instance validates on submit calls holdSpamSubmit() itself,
+  // after the validation.
+  function _instanceChecksSpam(formEl) {
+    for (var name in registry) {
+      if (!Object.prototype.hasOwnProperty.call(registry, name)) continue;
+      var inst = registry[name];
+      if (inst && inst.formElement === formEl && inst._boundSubmitHandler) return true;
+    }
+    return false;
+  }
+
+  function armSpamGuard(formEl, options) {
+    if (!formEl) return false;
+    var o = options || {};
+    var pick = function (opt, name) { return opt != null ? opt : _spamAttr(formEl, name); };
+    var honeypot = pick(o.honeypot, 'd2-form-honeypot');
+    var minTime = pick(o.minTime, 'd2-form-min-time');
+    var old = formEl._d2SpamGuard;
+    if (old) {
+      // Armed from the attributes at start; create() only changes something
+      // when it brings its own options.
+      if (!options || (o.honeypot == null && o.minTime == null && o.spamMessage == null)) return true;
+      disarmSpamGuard(formEl);
+    }
+    var trapName = _spamTrapName(honeypot, formEl);
+    var minMs = _spamMinMs(minTime);
+    if (!trapName && !minMs) return false;
+
+    var guard = {
+      trapName: trapName,
+      minMs: minMs,
+      message: pick(o.spamMessage, 'd2-form-spam-message') || '',
+      since: old ? old.since : Date.now(),
+      passed: false,
+      timer: null,
+      trap: trapName ? _insertTrap(formEl, trapName) : null,
+      text: null,
+    };
+    guard.onSubmit = function (e) {
+      if (!_instanceChecksSpam(formEl)) holdSpamSubmit(formEl, e);
+    };
+    formEl._d2SpamGuard = guard;
+    formEl.addEventListener('submit', guard.onSubmit, true);
+    _log('spam guard armed', { formId: formEl.id || null, honeypot: trapName || false, minTime: minMs / 1000 });
+    return true;
+  }
+
+  function disarmSpamGuard(formEl) {
+    var guard = formEl && formEl._d2SpamGuard;
+    if (!guard) return;
+    _stopWaiting(formEl, guard);
+    _hideSpamText(guard);
+    if (guard.text && guard.text.own) guard.text.el.parentNode.removeChild(guard.text.el);
+    _removeTrap(guard);
+    formEl.removeEventListener('submit', guard.onSubmit, true);
+    formEl._d2SpamGuard = null;
+  }
+
+  function rearmSpamGuard(formEl) {
+    var guard = formEl && formEl._d2SpamGuard;
+    if (!guard) return;
+    _stopWaiting(formEl, guard);
+    _hideSpamText(guard);
+    guard.passed = false;
+    guard.since = Date.now();
+    if (guard.trapName && !guard.trap) guard.trap = _insertTrap(formEl, guard.trapName);
+  }
+
+  function _stopWaiting(formEl, guard) {
+    if (guard.timer !== null) clearTimeout(guard.timer);
+    guard.timer = null;
+    formEl.removeAttribute('d2-form-waiting');
+    formEl.removeAttribute('aria-busy');
+  }
+
+  function _showSpamText(formEl, guard) {
+    if (!guard.text) {
+      var el = formEl.querySelector('[d2-form-spam-text]');
+      var own = !el;
+      if (own) {
+        el = document.createElement('div');
+        el.setAttribute('d2-form-spam-text', '');
+        formEl.appendChild(el);
+      }
+      if (!el.getAttribute('role')) el.setAttribute('role', 'alert');
+      guard.text = { el: el, own: own };
+    }
+    var t = guard.text.el;
+    var lang = String((document.documentElement && document.documentElement.lang) || '').slice(0, 2).toLowerCase();
+    // The site's own element keeps the words put into it in the Designer.
+    if (guard.message) t.textContent = guard.message;
+    else if (!String(t.textContent || '').trim()) t.textContent = SPAM_TEXT[lang] || SPAM_TEXT.en;
+    t.style.display = 'block';
+  }
+
+  function _hideSpamText(guard) {
+    if (guard.text) guard.text.el.style.display = 'none';
+  }
+
+  function _reportSpam(formEl, reason, action) {
+    var payload = { name: _formNameFor(formEl), formId: formEl.id || null, reason: reason, action: action };
+    _log('spam guard → ' + action, payload);
+    _emitEvent('form:spam', payload);
+  }
+
+  // true = this submit does not go out now.
+  function holdSpamSubmit(formEl, e) {
+    var guard = formEl && formEl._d2SpamGuard;
+    if (!guard || guard.passed) return false;
+
+    var stop = function () {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return true;
+    };
+
+    if (guard.trap && guard.trap.input.value) {
+      guard.trap.input.value = '';
+      _stopWaiting(formEl, guard);
+      _showSpamText(formEl, guard);
+      console.warn('[digi2.forms] the trap field was filled in — submit refused once, the visitor sees a message.');
+      _reportSpam(formEl, 'honeypot', 'blocked');
+      return stop();
+    }
+
+    // min(): a clock set back must not hold the form longer than asked.
+    var left = guard.minMs ? Math.min(guard.minMs, guard.since + guard.minMs - Date.now()) : 0;
+    if (left > 0) {
+      if (guard.timer === null) {
+        var submitter = e.submitter || null;
+        formEl.setAttribute('d2-form-waiting', '');
+        formEl.setAttribute('aria-busy', 'true');
+        guard.timer = setTimeout(function () {
+          _stopWaiting(formEl, guard);
+          guard.since = -Infinity;             // waited in full, the clock is not asked again
+          _resend(formEl, submitter);
+        }, left);
+        _hideSpamText(guard);
+        _reportSpam(formEl, 'min-time', 'delayed');
+      }
+      return stop();
+    }
+
+    guard.passed = true;
+    _stopWaiting(formEl, guard);
+    _hideSpamText(guard);
+    _removeTrap(guard);
+    return false;
+  }
+
+  // Send the form the way a press on its button would: submit event, browser
+  // and d2 validation, Webflow's handler.
+  function _resend(formEl, submitter) {
+    if (formEl.isConnected === false) return;
+    formEl._d2SpamResend = true;
+    try {
+      if (typeof formEl.requestSubmit === 'function') {
+        try { formEl.requestSubmit(submitter || undefined); }
+        catch (err) { formEl.requestSubmit(); }        // the button is gone by now
+      } else {
+        var btn = submitter || formEl.querySelector('button[type="submit"], input[type="submit"]');
+        if (btn) btn.click();                          // Safari before 16
+      }
+    } finally {
+      formEl._d2SpamResend = false;
+    }
+  }
+
+  function bootSpamGuards(root) {
+    var scope = root || document;
+    if (!document.querySelector(d2sel('d2-form-honeypot') + ', ' + d2sel('d2-form-min-time'))) return 0;
+    var forms = Array.prototype.slice.call(scope.querySelectorAll('form'));
+    if (scope.tagName === 'FORM') forms.unshift(scope);
+    var n = 0;
+    forms.forEach(function (f) { if (armSpamGuard(f)) n++; });
+    return n;
+  }
+
   function bootConsentMasters() {
     if (window.digi2 && window.digi2.forms) {
       window.digi2.forms.initConsentMasters();
@@ -2474,6 +2784,7 @@
     bootConsentMasters();
     bootFormResets();
     bootFormOutcomes();
+    bootSpamGuards();
   }
 
   if (document.readyState === 'loading' && document.addEventListener) {

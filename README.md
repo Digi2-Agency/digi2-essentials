@@ -2882,6 +2882,62 @@ form back, and drops any validation error styling.
   wrapper), so it works regardless of how the form was submitted. Without
   `MutationObserver` the feature no-ops rather than guessing.
 
+### Bot protection (v1.14)
+
+Off by default. Two independent checks, switched on with an attribute on the
+form, its wrapper or `<body>` (then for every form on the page; `"false"` closer
+to a form switches it off there). `create()` is not needed.
+
+```html
+<div class="w-form" d2-form-honeypot d2-form-min-time="3">
+```
+
+```js
+digi2.forms.create('contact', { honeypot: true, minTime: 3, spamMessage: '…' })
+digi2.forms.refreshSpamGuards(root)   // after injecting a form
+```
+
+| Attribute | Option | What it does |
+|---|---|---|
+| `d2-form-honeypot` | `honeypot` | adds a trap field people cannot see. Value = its name, bare = `website_confirm` |
+| `d2-form-min-time="3"` | `minTime` | seconds since the form was ready; bare = 3, cut to 30 |
+| `d2-form-spam-message="…"` | `spamMessage` | text shown when the trap was filled in. Without it: Polish on `<html lang="pl">`, English elsewhere |
+| `[d2-form-spam-text]` | — | your own element for that text; without one the module adds a plain `<div role="alert">` at the end of the form |
+
+An option other than `null` beats the attribute; every attribute has the
+`data-d2-*` alias and takes a responsive value.
+
+**Neither check drops a lead.**
+
+- **Trap filled in** — the submit is refused once, the message asks to press the
+  button again and the trap is emptied. A person whose browser or password
+  manager filled it gets through on the second press; everything typed stays. A
+  bot that fills every field and submits once does not.
+- **Too fast** — the submit is held and the module sends it itself when the time
+  is up (`requestSubmit()` with the same button). Autofill, a prefilled form and
+  quick hands only wait. The time runs from the form being ready, not from the
+  first keystroke, so most people never meet it. While it waits the form has
+  `d2-form-waiting` and `aria-busy="true"` to style. Somebody who leaves the page
+  within those seconds does lose the submit — keep the value at 2–3 s.
+
+What else to know:
+
+- Validation runs first, so errors show at once and `form:submit` is reported
+  only for a submit that goes out.
+- The trap is a `type="text"` input (bots skip `hidden`) in an `aria-hidden`,
+  clipped box, `tabindex="-1"`, `autocomplete="off"`. It is taken out of the
+  DOM before the form is read: webflow.js also sends fields without a name. It is
+  not in `getData()`, `form:field` or the dataLayer.
+- A form that passed is not checked again (a retry after a Webflow error goes
+  straight out) until a [restore](#coming-back-from-thank-you) brings it back.
+- Every catch is on the bus: `form:spam` `{ name, formId, reason: 'honeypot' |
+  'min-time', action: 'blocked' | 'delayed' }`, never a typed value. It is in
+  the `d2-debug-mode` log, a filled trap also in `console.warn`. It is **not**
+  pushed to the dataLayer.
+- It stops simple bots that run the page. A request sent straight to the form's
+  endpoint never meets this code — that needs a server-side check (Turnstile,
+  reCAPTCHA).
+
 ### Auto-Injected Hidden Inputs
 
 Names are **uppercase** — this table used to list them lowercase with a
@@ -2999,6 +3055,7 @@ digi2.forms.initConsentMasters()        // re-scan consent master checkboxes
 digi2.forms.autoReset(30, root)         // leave the success state after 30 s
 digi2.forms.restore(formOrWrapper)      // put one form back right now
 digi2.forms.refreshResets(root)         // re-scan [d2-form-reset] after injecting markup
+digi2.forms.refreshSpamGuards(root)     // re-scan d2-form-honeypot / d2-form-min-time (v1.14)
 
 var form = digi2.forms.get('contact')
 form.validateAll()

@@ -164,6 +164,71 @@ test.describe('forms + datalayer', () => {
 
 // ---- popups ---------------------------------------------------------------
 
+test.describe('forms: bot protection (v1.14)', () => {
+  // The page is the ordinary gate form; the attributes go on here, then the
+  // same re-scan a site runs after injecting markup.
+  const guard = async (page, attrs) => {
+    await page.goto('/sandbox/gate-forms.html');
+    await ready(page, 'forms');
+    await page.waitForFunction(() => !!window.digi2.forms.get('kontakt'), null, { timeout: 10000 });
+    const before = await box(page.locator('.w-form'));
+    await page.evaluate((a) => {
+      const wrap = document.querySelector('.w-form');
+      Object.keys(a).forEach((k) => wrap.setAttribute(k, a[k]));
+      window.digi2.forms.refreshSpamGuards();
+      window.spam = [];
+      window.sent = [];
+      window.digi2.on('form:spam', (d) => window.spam.push(d.reason + ':' + d.action));
+      // Where webflow.js reads the form: every control in it, on document.
+      document.addEventListener('submit', (e) => window.sent.push(Array.from(e.target.elements, (el) => el.name)));
+    }, attrs);
+    expect(await box(page.locator('.w-form')), 'the trap takes no room').toEqual(before);
+    await page.fill('#NAME', 'Jan Testowy');
+    await page.fill('#EMAIL', 'jan@example.test');
+  };
+
+  test('a filled trap: message, then the second press goes out without the trap field', async ({ page }) => {
+    await guard(page, { 'd2-form-honeypot': '' });
+    const trap = page.locator('input[name=website_confirm]');
+    await expect(trap).toHaveCount(1);
+    await page.focus('#EMAIL');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.activeElement && document.activeElement.name)).not.toBe('website_confirm');
+    }
+    await trap.evaluate((el) => { el.value = 'http://bot.example'; });
+    await page.click('#wyslij');
+    await expect(page.locator('[d2-form-spam-text]')).toBeVisible();
+    await expect(page.locator('[d2-form-spam-text]')).toContainText('Naciśnij przycisk ponownie');
+    expect(await page.evaluate(() => window.sent.length)).toBe(0);
+
+    await page.click('#wyslij');
+    await expect(page.locator('.w-form-done')).toBeVisible();
+    const sent = await page.evaluate(() => window.sent);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('EMAIL');
+    expect(sent[0]).not.toContain('website_confirm');
+    expect(await page.evaluate(() => window.spam)).toEqual(['honeypot:blocked']);
+    const raw = JSON.stringify(await events(page));
+    expect(raw).not.toContain('website_confirm');
+    expect(raw).not.toContain('bot.example');
+  });
+
+  test('a fast submit waits and is sent by itself, once', async ({ page }) => {
+    await guard(page, { 'd2-form-min-time': '30' });
+    // Shorten the wait without touching the module: 30 s minus the time passed.
+    await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 28500; });
+    await page.click('#wyslij');
+    await page.click('#wyslij');
+    expect(await page.evaluate(() => window.sent.length)).toBe(0);
+    await expect(page.locator('#sandbox-form')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('.w-form-done')).toBeVisible({ timeout: 10000 });
+    expect(await page.evaluate(() => window.sent.length)).toBe(1);
+    expect(await page.evaluate(() => window.spam)).toEqual(['min-time:delayed']);
+    expect(names(await events(page)).filter((n) => n === 'form_submit')).toHaveLength(1);
+  });
+});
+
 test.describe('d2-attribution + forms', () => {
   const field = (page, n) => page.locator(`#sandbox-form input[name=${n}]`);
   async function open(page, query) {
