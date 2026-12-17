@@ -111,7 +111,7 @@ test('d2-ab-datalayer on the loader tag is an option, not a module', () => {
   assert.deepEqual(p.warnings, []);
 });
 
-test('every file in dist/modules is on the list (floating-dock included)', () => {
+test('every file in dist/modules is on the list', () => {
   const dir = path.join(__dirname, '..', 'dist', 'modules');
   const names = fs.readdirSync(dir).filter((f) => f.endsWith('.min.js')).map((f) => f.slice(0, -7));
   const p = page({ 'd2-modules': names.join(' ') });

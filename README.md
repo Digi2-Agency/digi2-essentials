@@ -164,7 +164,7 @@ Keep the loader in the **global site head** (no flags) and request modules **per
 - **Only known module names load** (v1.12.1). The name goes straight into the
   script URL, so the loader fetches only modules this release ships
   (`KNOWN_MODULES` in `digi2-loader.js`: the files in
-  `webflow-scripts/modules/` plus the legacy `floating-dock`). Anything else —
+  `webflow-scripts/modules/`). Anything else —
   an unknown `d2-x` flag, a typo in `d2-modules`, a name with `/` or `..` —
   is skipped with one `console.warn`, and `digi2.modules.require()` rejects
   with `Unknown module "…"` without a request. Before 1.12.1 the name was used
@@ -1414,7 +1414,7 @@ own — no republish, nobody clicking at midnight.
 
 | Attribute | Element | Description |
 |---|---|---|
-| `d2-promo="<url>"` | `<script>` | Endpoint returning the project's promotion state |
+| `d2-promo="<url>"` | `<script>` | Endpoint returning the project's promotion state. The loader tag wins over a page declaration (see below) |
 | `d2-promo-state` | `<script>` | State baked into the page: `active`, `inactive`, or the JSON payload |
 | `d2-promo-when` | any | `active` shows while conditions hold, `inactive` hides |
 | `d2-promo-campaign` | any | Campaign key from 2destate |
@@ -1433,6 +1433,29 @@ digi2.promo.hasTag('special-offer')  // true when a discounted product carries i
 digi2.promo.refresh()          // ask 2destate again, bypassing the browser cache
 digi2.promo.apply()            // re-apply after adding elements yourself
 ```
+
+### Which source wins
+
+`d2-promo` and `d2-promo-state` are read from the loader tag first (v1.14.0).
+The loader tag is site code, while a page declaration (`<digi2-module>`,
+`[d2-module]`) can come from CMS content or an embed, so a declaration must not
+point the page at another promotion.
+
+| Where the value is | Result |
+|---|---|
+| Loader tag only | Used |
+| Declaration only | Used (the first one, when there are more) |
+| Both, different | Loader tag; the declaration is skipped with a `console.warn` |
+| Two loaders, different | The first loader; the second is skipped with a `console.warn` |
+
+Each attribute is decided on its own: a page may take the endpoint from the
+loader tag and the state from a declaration. Until v1.13.1 the last one read
+won, which was the declaration.
+
+**A site that covers several 2destate projects** (one site, a page per
+investment) must not put `d2-promo` on the site-wide loader tag: the tag would
+win on every page. Put it on the loader of each project's page instead (page
+code, not a declaration in CMS content).
 
 ### How the state gets there
 
@@ -2889,6 +2912,72 @@ form back, and drops any validation error styling.
   wrapper), so it works regardless of how the form was submitted. Without
   `MutationObserver` the feature no-ops rather than guessing.
 
+### Bot protection (v1.14)
+
+Off by default. Two independent checks, switched on with an attribute on the
+form, its wrapper or `<body>` (then for every form on the page; `"false"` closer
+to a form switches it off there). `create()` is not needed.
+
+```html
+<div class="w-form" d2-form-honeypot d2-form-min-time="3">
+```
+
+```js
+digi2.forms.create('contact', { honeypot: true, minTime: 3, spamMessage: '…' })
+digi2.forms.refreshSpamGuards(root)   // after injecting a form
+```
+
+| Attribute | Option | What it does |
+|---|---|---|
+| `d2-form-honeypot` | `honeypot` | adds a trap field people cannot see. Value = its name, bare = `website_confirm` |
+| `d2-form-min-time="3"` | `minTime` | seconds since the form was ready; bare = 3, cut to 10 |
+| `d2-form-spam-message="…"` | `spamMessage` | text shown when the trap was filled in. Without it: Polish on `<html lang="pl">`, English elsewhere |
+| `d2-form-wait-message="…"` | `waitMessage` | text while a submit waits. Without it: „Wysyłanie…” on `lang="pl"`, „Sending…” elsewhere |
+| `[d2-form-spam-text]` | — | your own element for that text; without one the module adds a plain `<div role="alert">` at the end of the form |
+
+An option other than `null` beats the attribute; every attribute has the
+`data-d2-*` alias and takes a responsive value.
+
+**Neither check drops a lead.**
+
+- **Trap filled in** — the submit is refused **once**, the message asks to press
+  the button again and the trap is emptied. The next press goes out whatever
+  the trap holds, so a browser, an extension or a password manager that fills it
+  again cannot lock a person out; everything typed stays. A bot that fills every
+  field and submits once is stopped; one that submits twice is not. A form
+  brought back blank by a restore is checked again.
+- **Too fast** — the submit is held and the module sends it itself when the time
+  is up (`requestSubmit()` with the same button). Autofill, a prefilled form and
+  quick hands only wait. The time runs from the form being ready, not from the
+  first keystroke, so most people never meet it. While it waits the visitor sees
+  „Wysyłanie…” / „Sending…” in the message element, and the form has
+  `d2-form-waiting` and `aria-busy="true"` to style the button. Somebody who
+  leaves the page within those seconds does lose the submit, so the value is
+  capped at 10 s — keep it at 2–3 s.
+
+What else to know:
+
+- Validation runs first, so errors show at once and `form:submit` is reported
+  only for a submit that goes out.
+- The trap is a `type="text"` input (bots skip `hidden`) in an `aria-hidden`,
+  clipped box, `tabindex="-1"`, `autocomplete="off"`, with `d2-ma-ignore` so
+  d2-ma does not count it as a form field. It is taken out of the
+  DOM before the form is read: webflow.js also sends fields without a name. It is
+  not in `getData()`, `form:field` or the dataLayer.
+- A form that passed is not checked again (a retry after a Webflow error goes
+  straight out) until a [restore](#coming-back-from-thank-you) brings it back.
+- Every catch is on the bus: `form:spam` `{ name, formId, reason: 'honeypot' |
+  'min-time', action: 'blocked' | 'delayed' }`, never a typed value. It is in
+  the `d2-debug-mode` log, a filled trap also in `console.warn`. It is **not**
+  pushed to the dataLayer.
+- It stops simple bots that run the page. A request sent straight to the form's
+  endpoint never meets this code — that needs a server-side check (Turnstile,
+  reCAPTCHA).
+- **Before switching it on for a client site:** test it on the staging site
+  (`*.webflow.io`) with the real webflow.js, iOS Safari (the "next field" arrows
+  of the keyboard), Chrome address autofill, 1Password, Bitwarden, LastPass and a
+  screen reader.
+
 ### Auto-Injected Hidden Inputs
 
 Names are **uppercase** — this table used to list them lowercase with a
@@ -3006,6 +3095,7 @@ digi2.forms.initConsentMasters()        // re-scan consent master checkboxes
 digi2.forms.autoReset(30, root)         // leave the success state after 30 s
 digi2.forms.restore(formOrWrapper)      // put one form back right now
 digi2.forms.refreshResets(root)         // re-scan [d2-form-reset] after injecting markup
+digi2.forms.refreshSpamGuards(root)     // re-scan d2-form-honeypot / d2-form-min-time (v1.14)
 
 var form = digi2.forms.get('contact')
 form.validateAll()
@@ -6097,7 +6187,7 @@ do not tag. `scripts/release.sh vX.Y.Z "…"` runs it first and stops on red.
 | dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine. Note: `npm ci` deletes and recreates `node_modules` in the checkout the gate runs in (a worktree with its own `node_modules` too), so a locally added package that is not in the lockfile is gone after the gate |
 | version (only with an argument) | not `vX.Y.Z[-pre]`; tag already exists locally or on origin; origin cannot be asked; no `## vX.Y.Z` heading in `CHANGELOG.md`; for a stable tag: HEAD is neither on `origin/main` nor the tip of `origin/release/vX.Y.Z` |
 | build | terser fails on any file (since v1.13 `npm run build` exits with 1; before, it logged the error, exited with 0 and left the OLD dist file in place, so the gate compared a stale build with itself), or `dist/` differs from the committed build (the tag would ship something nobody tested) |
-| `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (exceptions listed with a reason: `modules/floating-dock.min.js`, no source since v1.0.0) and no stray file (`.DS_Store`) |
+| `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (an exception must be listed with a reason; none today) and no stray file (`.DS_Store`) |
 | browser gate | `npx playwright test --update-snapshots=none` fails — see below — or a screenshot baseline changed / appeared during the run |
 
 **Only a commit checked for that version can be tagged.** On green, with a

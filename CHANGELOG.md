@@ -18,15 +18,33 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## v1.14.0 — w przygotowaniu, niewydana
 
-- **`d2-ma`: webhook tylko do Make i 2destate** (audyt 2026-12-09, decyzja
-  Piotra 2026-12-17). Adres z `channels.<kanał>.webhook` w kopercie mógł
-  dotąd być dowolnym adresem `https`. Teraz wychodzi tylko
-  `https://hook.<strefa>.make.com` (każdy serwer Make: `eu1`, `eu2`, `us1`…)
-  oraz `https://2destate.com` i `https://*.2destate.com`. `localhost` zostaje do
-  testów. Webhook nie idzie też za przekierowaniem na inny adres. Inny adres nie wychodzi, a konsola podaje kanał, host i powód.
-  **Przy podbijaniu wersji:** strona z `d2-ma`, która wysyła webhook gdzie
-  indziej (np. Zapier, własny serwer), przestanie go wysyłać. Strony bez
-  `d2-ma` bez zmian.
+- **`d2-forms`: ochrona przed botami, domyślnie wyłączona** (audyt 2026-12-09,
+  „AKCEPTUJĘ. Dodajmy to.” Piotra 2026-12-17). Dwa niezależne atrybuty na
+  formularzu, wrapperze albo `<body>`, także bez `create()`:
+  `d2-form-honeypot` dodaje ukryte pole-pułapkę, `d2-form-min-time="3"`
+  minimalny czas w sekundach (najwyżej 10). Opcje JS: `honeypot`, `minTime`,
+  `spamMessage`, `waitMessage`. Żadna z nich nie gubi leada: wypełniona pułapka
+  zatrzymuje wysyłkę tylko raz (gość widzi prośbę o ponowne naciśnięcie, kolejne
+  przechodzi zawsze), a za szybka wysyłka czeka z tekstem „Wysyłanie…” i wychodzi
+  sama. Pułapki nie ma w wysyłanych danych ani
+  w dataLayer. Każde zadziałanie daje zdarzenie `form:spam`. Nie zatrzyma to
+  bota, który wysyła żądanie wprost na adres formularza. Przed włączeniem na
+  stronie klienta: test na stagingu z webflow.js, iOS Safari, menedżerami haseł
+  i czytnikiem ekranu.
+  **Przy podbijaniu wersji:** strona bez tych atrybutów i opcji działa jak dotąd.
+- **`d2-promo`: pierwszeństwo ma tag loadera** (audyt 2026-12-09, decyzja
+  Piotra 2026-12-17). Adres promocji (`d2-promo`) i stan wpisany w stronę
+  (`d2-promo-state`) z `<digi2-module>` albo `[d2-module]` nadpisywały dotąd
+  te z tagu loadera, więc element z treści CMS mógł podstawić inną promocję.
+  Teraz deklaracja działa tylko wtedy, gdy tag loadera tej wartości nie ma,
+  a pominięta zostawia ostrzeżenie w konsoli. Drugi loader też nie zmienia
+  adresu z pierwszego.
+  **Przy podbijaniu wersji:** strona, która celowo zmieniała promocję
+  deklaracją na podstronie, zostaje przy tej z tagu loadera.
+- **Usunięty moduł `floating-dock`** (decyzja Piotra 2026-12-17). Był tylko
+  plikiem w `dist/`, bez źródła od v1.0.0, więc nie dało się go poprawić ani
+  sprawdzić. `d2-floating-dock` daje teraz ostrzeżenie o nieznanym module i nie
+  ładuje niczego. Zamiennik: [dock na `d2-interactions`](docs.html#interactions-dock).
 
 ## v1.13.1 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.1” Piotra 2026-12-11; `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
 

@@ -730,6 +730,7 @@
       <a href="#forms-errors">Error Elements</a>
       <a href="#forms-tracking">UTM Tracking</a>
       <a href="#forms-reset">Reset After Success</a>
+      <a href="#forms-spam">Bot Protection</a>
       <a href="#forms-context">Context Capture</a>
       <a href="#country-picker">Phone Country Picker</a>
       <a href="#country-picker-modes">Country Picker: Modes &amp; Layouts</a>
@@ -883,6 +884,7 @@
       <a href="#toasts">Toasts</a>
       <a href="#scroll">Smooth Scroll</a>
       <a href="#lazy">Lazy Loading</a>
+      <a href="#promo">Promotion State</a>
       <a href="#countdown">Countdown</a>
       <a href="#filter">CMS Filtering</a>
       <a href="#cms">CMS List (sort + load more)</a>
@@ -992,7 +994,7 @@
       <tr><td>A name with a path (<code>d2-modules="../../npm/pkg@1/x"</code>)</td><td>Not fetched (before: any file jsDelivr serves)</td></tr>
       <tr><td><code>digi2.modules.require('nope')</code></td><td>Rejects with <code>Unknown module "nope"</code>, no request</td></tr>
     </table>
-    <p class="muted">The list is <code>KNOWN_MODULES</code> in <code>digi2-loader.js</code>: every file in <code>webflow-scripts/modules/</code> plus the legacy <code>floating-dock</code>.</p>
+    <p class="muted">The list is <code>KNOWN_MODULES</code> in <code>digi2-loader.js</code>: every file in <code>webflow-scripts/modules/</code>.</p>
     <div class="callout callout--tip">
       <span class="ic">✓</span>
       <p>Calling a module’s API also auto-loads it on demand (e.g. <code>digi2.forms.create()</code>). Use <code>&lt;digi2-module&gt;</code> when you rely on declarative features (<code>d2-show-popup</code>, consent masters, auto-format) that need the module present without a JS call.</p>
@@ -1590,6 +1592,8 @@ digi2.cookies.<span class="fn">remove</span>(<span class="string">'theme'</span>
     <h2>Forms</h2>
     <p>Wrap form in <code>&lt;div d2-form="name"&gt;</code>. Auto-injects hidden tracking fields + validation.</p>
     <pre><code>digi2.forms.<span class="fn">create</span>(<span class="string">'contact'</span>, {
+  <span class="prop">honeypot</span>: <span class="keyword">true</span>,             <span class="comment">// v1.14, off by default — see Bot Protection</span>
+  <span class="prop">minTime</span>: <span class="num">3</span>,                 <span class="comment">// v1.14, seconds, off by default</span>
   <span class="prop">ipTracking</span>: <span class="keyword">true</span>,
   <span class="prop">inputOnError</span>: {
     <span class="prop">borderColor</span>: <span class="string">'#ef4444'</span>,
@@ -1912,6 +1916,76 @@ digi2.forms.<span class="fn">restore</span>(<span class="string">'#contact-form'
     </table>
 
     <p class="muted">An <strong>error</strong> state is treated differently: only the message is cleared and every field keeps what the visitor typed — wiping a filled-in form because the server hiccuped would be its own bug. Detection watches Webflow's own show/hide via <code>MutationObserver</code>, so it doesn't care how the form was submitted, and no-ops where <code>MutationObserver</code> is missing.</p>
+  </section>
+
+  <section id="forms-spam">
+    <h2>Bot Protection</h2>
+    <p>v1.14, <strong>off by default</strong>. A trap field only bots fill in, and a minimum time before a form goes out. Neither drops a lead: a filled trap asks the visitor to press the button again, a submit that came too fast waits and then sends itself.</p>
+
+    <div class="platform" data-platform>
+      <div class="platform-tabs">
+        <button class="platform-tab is-active" data-platform-tab="js"><span class="dot"></span>JavaScript</button>
+        <button class="platform-tab" data-platform-tab="webflow"><span class="dot"></span>Webflow</button>
+      </div>
+
+      <div class="platform-panel is-active" data-platform-panel="js">
+        <pre><code>digi2.forms.<span class="fn">create</span>(<span class="string">'contact'</span>, {
+  <span class="prop">honeypot</span>: <span class="keyword">true</span>,      <span class="comment">// or 'fieldName'; false = off despite the attribute</span>
+  <span class="prop">minTime</span>: <span class="num">3</span>,          <span class="comment">// seconds, at most 10</span>
+  <span class="prop">spamMessage</span>: <span class="string">'Please press the button again.'</span>,
+  <span class="prop">waitMessage</span>: <span class="string">'Sending…'</span>,
+})
+
+digi2.forms.<span class="fn">refreshSpamGuards</span>(root)   <span class="comment">// after injecting a form</span>
+digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span class="keyword">function</span> (e) {
+  <span class="comment">// { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }</span>
+})</code></pre>
+      </div>
+
+      <div class="platform-panel" data-platform-panel="webflow">
+        <p>Add the attributes to the form, its wrapper, or <code>Body</code> for every form on the page. No <code>create()</code> embed needed.</p>
+        <div class="wf-map">
+          <div class="wf-el">
+            <span class="wf-elname">Form Block (.w-form)</span>
+            <span class="wf-arrow">→</span>
+            <span class="chip chip--attr"><span class="k">Name</span> d2-form-honeypot</span>
+            <span class="chip chip--attr"><span class="k">Value</span> (empty, or a field name)</span>
+          </div>
+          <div class="wf-el">
+            <span class="wf-elname">Form Block (.w-form)</span>
+            <span class="wf-arrow">→</span>
+            <span class="chip chip--attr"><span class="k">Name</span> d2-form-min-time</span>
+            <span class="chip chip--attr"><span class="k">Value</span> 3</span>
+          </div>
+          <div class="wf-el">
+            <span class="wf-elname">Div inside the form (optional)</span>
+            <span class="wf-arrow">→</span>
+            <span class="chip chip--attr"><span class="k">Name</span> d2-form-spam-text</span>
+          </div>
+        </div>
+        <p class="muted">A value of <code>false</code> on a form switches off what <code>Body</code> switched on. The optional div is your own styled place for the message (hide it in the Designer); its text stays unless <code>d2-form-spam-message</code> is set.</p>
+      </div>
+    </div>
+
+    <table>
+      <tr><th>Attribute</th><th>Option</th><th>Default</th><th>Description</th></tr>
+      <tr><td><code>d2-form-honeypot</code></td><td><code>honeypot</code></td><td>off</td><td>Adds the trap field. Bare = named <code>website_confirm</code>. A name the form already uses gets a <code>d2_</code> prefix</td></tr>
+      <tr><td><code>d2-form-min-time</code></td><td><code>minTime</code></td><td>off</td><td>Seconds since the form was ready. Bare = 3, cut to 10, not a number = off with a console warning</td></tr>
+      <tr><td><code>d2-form-wait-message</code></td><td><code>waitMessage</code></td><td>built in</td><td>Text while a submit waits. Built in: „Wysyłanie…” on <code>lang="pl"</code>, „Sending…” elsewhere</td></tr>
+      <tr><td><code>d2-form-spam-message</code></td><td><code>spamMessage</code></td><td>built in</td><td>Text for a filled trap. Built in: Polish on <code>&lt;html lang="pl"&gt;</code>, English elsewhere</td></tr>
+    </table>
+
+    <h3>What happens</h3>
+    <table>
+      <tr><th>Case</th><th>Result</th></tr>
+      <tr><td>The trap is filled in</td><td>Refused <strong>once</strong>, the message shows, the trap is emptied. The next press goes out whatever the trap holds, so a browser or password manager that fills it again cannot lock a visitor out. Typed values stay. A restored form is checked again</td></tr>
+      <tr><td>Submitted too fast (autofill, prefilled form)</td><td>Held, then sent by the module when the time is up. Meanwhile the visitor sees „Sending…” in the message element and the form has <code>d2-form-waiting</code> and <code>aria-busy="true"</code>. Leaving the page in those seconds loses the submit, so the value is capped at 10 s: keep it at 2–3 s</td></tr>
+      <tr><td>Invalid fields</td><td>Validation runs first and shows its errors at once</td></tr>
+      <tr><td>Retry after a Webflow error</td><td>Not checked again. A form brought back by <a href="#forms-reset">Reset After Success</a> is</td></tr>
+      <tr><td>Screen reader, keyboard</td><td>The trap is <code>aria-hidden</code> and outside the Tab order; <code>d2-ma-ignore</code> keeps it out of d2-ma</td></tr>
+      <tr><td>Submitted data, <code>dataLayer</code></td><td>The trap leaves the DOM before Webflow reads the form and is never in <code>getData()</code>, <code>form:field</code> or the dataLayer. <code>form:spam</code> stays on the digi2 bus</td></tr>
+    </table>
+    <p class="muted">Stops simple bots that run the page. A request sent straight to the form's endpoint never meets this code — use Turnstile or reCAPTCHA for that. Before switching it on for a client site, test it on staging with the real webflow.js, iOS Safari, Chrome autofill, 1Password, Bitwarden, LastPass and a screen reader.</p>
   </section>
 
   <section id="forms-context">
@@ -2741,6 +2815,35 @@ digi2.lazy.<span class="fn">refresh</span>()       <span class="comment">// afte
       <tr><td><code>rootMargin</code></td><td><code>'200px 0px'</code></td><td>Preload distance</td></tr>
     </table>
     <p class="muted">v1.13: on <code>&lt;video&gt;</code> and <code>&lt;iframe&gt;</code> the value must be an http(s), <code>//…</code> or relative address. <code>javascript:</code>, <code>data:</code> and other schemes (often from a CMS field) are not loaded: console warning, <code>d2-lazy-error</code> class, <code>onError</code>.</p>
+  </section>
+
+  <!-- ── PROMO ── -->
+  <section id="promo">
+    <h2>Promotion State</h2>
+    <p>Show or hide elements depending on whether a promotion is running in 2destate.</p>
+    <pre><code>&lt;script src="…/digi2-loader.min.js"
+  <span class="prop">d2-promo</span>=<span class="string">"https://api.2destate.com/api/v1/projects/&lt;PROJECT_ID&gt;/promo-state"</span>&gt;&lt;/script&gt;
+
+&lt;div <span class="prop">d2-promo-when</span>=<span class="string">"active"</span>&gt;Sale on now&lt;/div&gt;
+&lt;div <span class="prop">d2-promo-when</span>=<span class="string">"active"</span> <span class="prop">d2-promo-campaign</span>=<span class="string">"autumn-sale"</span>&gt;…&lt;/div&gt;</code></pre>
+    <table>
+      <tr><th>Attribute</th><th>Element</th><th>Description</th></tr>
+      <tr><td><code>d2-promo</code></td><td>Loader tag</td><td>Address that returns the project's promotion state</td></tr>
+      <tr><td><code>d2-promo-state</code></td><td>Loader tag</td><td>State baked into the page: <code>active</code>, <code>inactive</code> or the JSON payload</td></tr>
+      <tr><td><code>d2-promo-when</code></td><td>Any</td><td><code>active</code> shows while the promotion runs, <code>inactive</code> hides</td></tr>
+      <tr><td><code>d2-promo-campaign</code></td><td>Any</td><td>Only this campaign key</td></tr>
+      <tr><td><code>d2-promo-tag</code></td><td>Any</td><td>Only when a discounted product carries this tag</td></tr>
+      <tr><td><code>d2-promo-min-products</code></td><td>Any</td><td>Only from this number of discounted products</td></tr>
+    </table>
+    <h3>Which source wins</h3>
+    <table>
+      <tr><th>Where <code>d2-promo</code> / <code>d2-promo-state</code> is</th><th>Result</th></tr>
+      <tr><td>Loader tag only, or a <a href="#per-page-modules">page declaration</a> only</td><td>Used</td></tr>
+      <tr><td>Both, with different values</td><td>The loader tag wins (v1.14.0); the declaration is skipped with a <code>console.warn</code></td></tr>
+      <tr><td>Two loaders, with different values</td><td>The first loader wins; the second is skipped with a <code>console.warn</code></td></tr>
+    </table>
+    <p class="muted">Until v1.13.1 the declaration replaced the loader tag, so an element in CMS content could point the page at another promotion.</p>
+    <p class="muted">Preview without touching the campaign: <code>?d2-promo-preview=on</code>, <code>=off</code> or <code>=&lt;campaign-key&gt;</code>. Only the browser that opens the link sees it.</p>
   </section>
 
   <!-- ── COUNTDOWN ── -->
