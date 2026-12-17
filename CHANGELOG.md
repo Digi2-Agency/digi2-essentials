@@ -22,12 +22,15 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   „AKCEPTUJĘ. Dodajmy to.” Piotra 2026-12-17). Dwa niezależne atrybuty na
   formularzu, wrapperze albo `<body>`, także bez `create()`:
   `d2-form-honeypot` dodaje ukryte pole-pułapkę, `d2-form-min-time="3"`
-  minimalny czas w sekundach. Opcje JS: `honeypot`, `minTime`, `spamMessage`.
-  Żadna z nich nie gubi leada: przy wypełnionej pułapce gość widzi prośbę
-  o ponowne naciśnięcie przycisku i drugie naciśnięcie przechodzi, a za szybka
-  wysyłka czeka i wychodzi sama. Pułapki nie ma w wysyłanych danych ani
+  minimalny czas w sekundach (najwyżej 10). Opcje JS: `honeypot`, `minTime`,
+  `spamMessage`, `waitMessage`. Żadna z nich nie gubi leada: wypełniona pułapka
+  zatrzymuje wysyłkę tylko raz (gość widzi prośbę o ponowne naciśnięcie, kolejne
+  przechodzi zawsze), a za szybka wysyłka czeka z tekstem „Wysyłanie…” i wychodzi
+  sama. Pułapki nie ma w wysyłanych danych ani
   w dataLayer. Każde zadziałanie daje zdarzenie `form:spam`. Nie zatrzyma to
-  bota, który wysyła żądanie wprost na adres formularza.
+  bota, który wysyła żądanie wprost na adres formularza. Przed włączeniem na
+  stronie klienta: test na stagingu z webflow.js, iOS Safari, menedżerami haseł
+  i czytnikiem ekranu.
   **Przy podbijaniu wersji:** strona bez tych atrybutów i opcji działa jak dotąd.
 
 ## v1.13.1 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.1” Piotra 2026-12-11; `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze

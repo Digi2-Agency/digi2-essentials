@@ -2900,8 +2900,9 @@ digi2.forms.refreshSpamGuards(root)   // after injecting a form
 | Attribute | Option | What it does |
 |---|---|---|
 | `d2-form-honeypot` | `honeypot` | adds a trap field people cannot see. Value = its name, bare = `website_confirm` |
-| `d2-form-min-time="3"` | `minTime` | seconds since the form was ready; bare = 3, cut to 30 |
+| `d2-form-min-time="3"` | `minTime` | seconds since the form was ready; bare = 3, cut to 10 |
 | `d2-form-spam-message="…"` | `spamMessage` | text shown when the trap was filled in. Without it: Polish on `<html lang="pl">`, English elsewhere |
+| `d2-form-wait-message="…"` | `waitMessage` | text while a submit waits. Without it: „Wysyłanie…” on `lang="pl"`, „Sending…” elsewhere |
 | `[d2-form-spam-text]` | — | your own element for that text; without one the module adds a plain `<div role="alert">` at the end of the form |
 
 An option other than `null` beats the attribute; every attribute has the
@@ -2909,23 +2910,28 @@ An option other than `null` beats the attribute; every attribute has the
 
 **Neither check drops a lead.**
 
-- **Trap filled in** — the submit is refused once, the message asks to press the
-  button again and the trap is emptied. A person whose browser or password
-  manager filled it gets through on the second press; everything typed stays. A
-  bot that fills every field and submits once does not.
+- **Trap filled in** — the submit is refused **once**, the message asks to press
+  the button again and the trap is emptied. The next press goes out whatever
+  the trap holds, so a browser, an extension or a password manager that fills it
+  again cannot lock a person out; everything typed stays. A bot that fills every
+  field and submits once is stopped; one that submits twice is not. A form
+  brought back blank by a restore is checked again.
 - **Too fast** — the submit is held and the module sends it itself when the time
   is up (`requestSubmit()` with the same button). Autofill, a prefilled form and
   quick hands only wait. The time runs from the form being ready, not from the
-  first keystroke, so most people never meet it. While it waits the form has
-  `d2-form-waiting` and `aria-busy="true"` to style. Somebody who leaves the page
-  within those seconds does lose the submit — keep the value at 2–3 s.
+  first keystroke, so most people never meet it. While it waits the visitor sees
+  „Wysyłanie…” / „Sending…” in the message element, and the form has
+  `d2-form-waiting` and `aria-busy="true"` to style the button. Somebody who
+  leaves the page within those seconds does lose the submit, so the value is
+  capped at 10 s — keep it at 2–3 s.
 
 What else to know:
 
 - Validation runs first, so errors show at once and `form:submit` is reported
   only for a submit that goes out.
 - The trap is a `type="text"` input (bots skip `hidden`) in an `aria-hidden`,
-  clipped box, `tabindex="-1"`, `autocomplete="off"`. It is taken out of the
+  clipped box, `tabindex="-1"`, `autocomplete="off"`, with `d2-ma-ignore` so
+  d2-ma does not count it as a form field. It is taken out of the
   DOM before the form is read: webflow.js also sends fields without a name. It is
   not in `getData()`, `form:field` or the dataLayer.
 - A form that passed is not checked again (a retry after a Webflow error goes
@@ -2937,6 +2943,10 @@ What else to know:
 - It stops simple bots that run the page. A request sent straight to the form's
   endpoint never meets this code — that needs a server-side check (Turnstile,
   reCAPTCHA).
+- **Before switching it on for a client site:** test it on the staging site
+  (`*.webflow.io`) with the real webflow.js, iOS Safari (the "next field" arrows
+  of the keyboard), Chrome address autofill, 1Password, Bitwarden, LastPass and a
+  screen reader.
 
 ### Auto-Injected Hidden Inputs
 

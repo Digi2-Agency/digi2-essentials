@@ -216,17 +216,18 @@ test.describe('forms: bot protection (v1.14)', () => {
   });
 
   test('a fast submit waits and is sent by itself, once', async ({ page }) => {
-    await guard(page, { 'd2-form-min-time': '30' });
-    // 1.5 s left, and both presses in one step: a slow machine must not turn the
+    await guard(page, { 'd2-form-min-time': '10' });
+    // 1.5 s of 10 left, and both presses in one step: a slow machine must not turn the
     // second press into a click on a form that is already gone.
     const held = await page.evaluate(() => {
       const form = document.getElementById('sandbox-form');
-      form._d2SpamGuard.since = Date.now() - 28500;
+      form._d2SpamGuard.since = Date.now() - 8500;
       document.getElementById('wyslij').click();
       document.getElementById('wyslij').click();
       return { sent: window.sent.length, busy: form.getAttribute('aria-busy') };
     });
     expect(held).toEqual({ sent: 0, busy: 'true' });
+    await expect(page.locator('[d2-form-spam-text]')).toHaveText('Wysyłanie…');
     await expect(page.locator('.w-form-done')).toBeVisible({ timeout: 10000 });
     expect(await page.evaluate(() => window.sent.length)).toBe(1);
     expect(await page.evaluate(() => window.spam)).toEqual(['min-time:delayed']);

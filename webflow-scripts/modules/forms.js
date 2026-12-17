@@ -71,15 +71,16 @@
  * without create() too.
  *   d2-form-honeypot               hidden trap field; value = its name
  *                                  (default "website_confirm"). Filled in = not
- *                                  sent, a message asks to press the button
- *                                  again and the trap is emptied, so a person
- *                                  whose browser filled it gets through
+ *                                  sent once, a message asks to press the button
+ *                                  again, and the next press goes out whatever
+ *                                  the trap holds — a person is never stuck
  *   d2-form-min-time="3"           seconds since the form was ready (bare = 3,
- *                                  at most 30). A faster submit is held and
- *                                  sends itself when the time is up
+ *                                  at most 10). A faster submit is held, the
+ *                                  visitor sees "Sending…", and it sends itself
  *   d2-form-spam-message="…"       text of that message
+ *   d2-form-wait-message="…"       text while a submit waits
  *   [d2-form-spam-text]            your own element for it (optional)
- * create(): honeypot, minTime, spamMessage. Event: form:spam
+ * create(): honeypot, minTime, spamMessage, waitMessage. Event: form:spam
  * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
  */
 (function () {
@@ -563,6 +564,7 @@
         honeypot: null,               // v1.14: true | 'fieldName' — hidden trap field; false = off despite the attribute
         minTime: null,                // v1.14: seconds — a faster submit waits and then sends itself
         spamMessage: null,            // v1.14: text shown when the trap field was filled in
+        waitMessage: null,            // v1.14: text shown while a too-fast submit waits
         cookieDurationDays: 365,
         customFields: {},
         ipApiUrl: 'https://api.ipify.org?format=json',
@@ -2504,12 +2506,13 @@
   // Bot protection (v1.14, audit 2026-12-09) — opt-in, see the file header
   //
   // A lead must never vanish without a trace, so neither check throws one away:
-  //   trap field — refused once, with a visible message. The trap is emptied,
-  //     so a person whose browser or password manager filled it presses the
-  //     button again and gets through. A bot that fills and submits once does not.
+  //   trap field — refused ONCE, with a visible message. The next press goes
+  //     out whatever the trap holds: a browser or password manager that fills
+  //     it again must not lock a person out. A bot that submits once is stopped.
   //   minimum time — measured from the form being ready, not from the first
   //     keystroke. A submit that comes sooner (autofill, prefilled form, quick
-  //     hands) is held and sent by the module when the time is up.
+  //     hands) is held — the visitor sees "Sending…" — and sent by the module
+  //     when the time is up. At most 10 s, so nobody waits long enough to leave.
   // Once a submit passes, the trap leaves the DOM before Webflow reads the
   // fields (webflow.js also sends fields without a name), and the form is not
   // checked again until restoreWebflowForm() brings it back blank.
@@ -2519,10 +2522,14 @@
   // ---------------------------------------------------------------------------
   var SPAM_TRAP_NAME = 'website_confirm';
   var SPAM_MIN_SECONDS = 3;
-  var SPAM_MAX_SECONDS = 30;
+  var SPAM_MAX_SECONDS = 10;
   var SPAM_TEXT = {
     pl: 'Formularz nie został jeszcze wysłany. Naciśnij przycisk ponownie.',
     en: 'The form has not been sent yet. Please press the button again.',
+  };
+  var SPAM_WAIT_TEXT = {
+    pl: 'Wysyłanie…',
+    en: 'Sending…',
   };
 
   // The closest element carrying the attribute (form, wrapper, <body>), either
@@ -2570,6 +2577,7 @@
   function _insertTrap(formEl, name) {
     var box = document.createElement('div');
     box.setAttribute('aria-hidden', 'true');
+    box.setAttribute('d2-ma-ignore', '');           // d2-ma: not a field of the form (form_abandon)
     Object.assign(box.style, {
       position: 'absolute', width: '1px', height: '1px', margin: '0', padding: '0',
       overflow: 'hidden', clipPath: 'inset(50%)', opacity: '0', pointerEvents: 'none',
@@ -2614,7 +2622,7 @@
     if (old) {
       // Armed from the attributes at start; create() only changes something
       // when it brings its own options.
-      if (!options || (o.honeypot == null && o.minTime == null && o.spamMessage == null)) return true;
+      if (!options || (o.honeypot == null && o.minTime == null && o.spamMessage == null && o.waitMessage == null)) return true;
       disarmSpamGuard(formEl);
     }
     var trapName = _spamTrapName(honeypot, formEl);
@@ -2625,6 +2633,8 @@
       trapName: trapName,
       minMs: minMs,
       message: pick(o.spamMessage, 'd2-form-spam-message') || '',
+      waitMessage: pick(o.waitMessage, 'd2-form-wait-message') || '',
+      refused: false,
       since: old ? old.since : Date.now(),
       passed: false,
       timer: null,
@@ -2657,6 +2667,7 @@
     _stopWaiting(formEl, guard);
     _hideSpamText(guard);
     guard.passed = false;
+    guard.refused = false;
     guard.since = Date.now();
     if (guard.trapName && !guard.trap) guard.trap = _insertTrap(formEl, guard.trapName);
   }
@@ -2668,7 +2679,7 @@
     formEl.removeAttribute('aria-busy');
   }
 
-  function _showSpamText(formEl, guard) {
+  function _showSpamText(formEl, guard, waiting) {
     if (!guard.text) {
       var el = formEl.querySelector('[d2-form-spam-text]');
       var own = !el;
@@ -2682,9 +2693,16 @@
     }
     var t = guard.text.el;
     var lang = String((document.documentElement && document.documentElement.lang) || '').slice(0, 2).toLowerCase();
-    // The site's own element keeps the words put into it in the Designer.
-    if (guard.message) t.textContent = guard.message;
-    else if (!String(t.textContent || '').trim()) t.textContent = SPAM_TEXT[lang] || SPAM_TEXT.en;
+    if (!guard.text.own && guard.text.designer == null) guard.text.designer = String(t.textContent || '');
+    var own = waiting ? guard.waitMessage : guard.message;
+    var builtIn = waiting ? (SPAM_WAIT_TEXT[lang] || SPAM_WAIT_TEXT.en) : (SPAM_TEXT[lang] || SPAM_TEXT.en);
+    // The site's own element keeps the words put into it in the Designer for
+    // the trap message; the wait text is always set (it is a different state).
+    if (own) t.textContent = own;
+    else if (!waiting && guard.text.designer && guard.text.designer.trim()) t.textContent = guard.text.designer;
+    else t.textContent = builtIn;
+    if (waiting) t.setAttribute('d2-form-spam-state', 'waiting');
+    else t.setAttribute('d2-form-spam-state', 'refused');
     t.style.display = 'block';
   }
 
@@ -2709,7 +2727,9 @@
       return true;
     };
 
-    if (guard.trap && guard.trap.input.value) {
+    // Once only: the next press goes out even if something filled the trap again.
+    if (guard.trap && guard.trap.input.value && !guard.refused) {
+      guard.refused = true;
       guard.trap.input.value = '';
       _stopWaiting(formEl, guard);
       _showSpamText(formEl, guard);
@@ -2727,10 +2747,11 @@
         formEl.setAttribute('aria-busy', 'true');
         guard.timer = setTimeout(function () {
           _stopWaiting(formEl, guard);
+          _hideSpamText(guard);
           guard.since = -Infinity;             // waited in full, the clock is not asked again
           _resend(formEl, submitter);
         }, left);
-        _hideSpamText(guard);
+        _showSpamText(formEl, guard, true);
         _reportSpam(formEl, 'min-time', 'delayed');
       }
       return stop();

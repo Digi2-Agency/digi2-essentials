@@ -1930,8 +1930,9 @@ digi2.forms.<span class="fn">restore</span>(<span class="string">'#contact-form'
       <div class="platform-panel is-active" data-platform-panel="js">
         <pre><code>digi2.forms.<span class="fn">create</span>(<span class="string">'contact'</span>, {
   <span class="prop">honeypot</span>: <span class="keyword">true</span>,      <span class="comment">// or 'fieldName'; false = off despite the attribute</span>
-  <span class="prop">minTime</span>: <span class="num">3</span>,          <span class="comment">// seconds, at most 30</span>
+  <span class="prop">minTime</span>: <span class="num">3</span>,          <span class="comment">// seconds, at most 10</span>
   <span class="prop">spamMessage</span>: <span class="string">'Please press the button again.'</span>,
+  <span class="prop">waitMessage</span>: <span class="string">'Sending…'</span>,
 })
 
 digi2.forms.<span class="fn">refreshSpamGuards</span>(root)   <span class="comment">// after injecting a form</span>
@@ -1968,21 +1969,22 @@ digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span 
     <table>
       <tr><th>Attribute</th><th>Option</th><th>Default</th><th>Description</th></tr>
       <tr><td><code>d2-form-honeypot</code></td><td><code>honeypot</code></td><td>off</td><td>Adds the trap field. Bare = named <code>website_confirm</code>. A name the form already uses gets a <code>d2_</code> prefix</td></tr>
-      <tr><td><code>d2-form-min-time</code></td><td><code>minTime</code></td><td>off</td><td>Seconds since the form was ready. Bare = 3, cut to 30, not a number = off with a console warning</td></tr>
+      <tr><td><code>d2-form-min-time</code></td><td><code>minTime</code></td><td>off</td><td>Seconds since the form was ready. Bare = 3, cut to 10, not a number = off with a console warning</td></tr>
+      <tr><td><code>d2-form-wait-message</code></td><td><code>waitMessage</code></td><td>built in</td><td>Text while a submit waits. Built in: „Wysyłanie…” on <code>lang="pl"</code>, „Sending…” elsewhere</td></tr>
       <tr><td><code>d2-form-spam-message</code></td><td><code>spamMessage</code></td><td>built in</td><td>Text for a filled trap. Built in: Polish on <code>&lt;html lang="pl"&gt;</code>, English elsewhere</td></tr>
     </table>
 
     <h3>What happens</h3>
     <table>
       <tr><th>Case</th><th>Result</th></tr>
-      <tr><td>The trap is filled in</td><td>Refused once, the message shows, the trap is emptied. The next press goes out, so a visitor whose browser filled the trap is not stuck. Typed values stay</td></tr>
-      <tr><td>Submitted too fast (autofill, prefilled form)</td><td>Held, then sent by the module when the time is up. Meanwhile the form has <code>d2-form-waiting</code> and <code>aria-busy="true"</code>. Leaving the page in those seconds loses the submit: keep it at 2–3 s</td></tr>
+      <tr><td>The trap is filled in</td><td>Refused <strong>once</strong>, the message shows, the trap is emptied. The next press goes out whatever the trap holds, so a browser or password manager that fills it again cannot lock a visitor out. Typed values stay. A restored form is checked again</td></tr>
+      <tr><td>Submitted too fast (autofill, prefilled form)</td><td>Held, then sent by the module when the time is up. Meanwhile the visitor sees „Sending…” in the message element and the form has <code>d2-form-waiting</code> and <code>aria-busy="true"</code>. Leaving the page in those seconds loses the submit, so the value is capped at 10 s: keep it at 2–3 s</td></tr>
       <tr><td>Invalid fields</td><td>Validation runs first and shows its errors at once</td></tr>
       <tr><td>Retry after a Webflow error</td><td>Not checked again. A form brought back by <a href="#forms-reset">Reset After Success</a> is</td></tr>
-      <tr><td>Screen reader, keyboard</td><td>The trap is <code>aria-hidden</code> and outside the Tab order</td></tr>
+      <tr><td>Screen reader, keyboard</td><td>The trap is <code>aria-hidden</code> and outside the Tab order; <code>d2-ma-ignore</code> keeps it out of d2-ma</td></tr>
       <tr><td>Submitted data, <code>dataLayer</code></td><td>The trap leaves the DOM before Webflow reads the form and is never in <code>getData()</code>, <code>form:field</code> or the dataLayer. <code>form:spam</code> stays on the digi2 bus</td></tr>
     </table>
-    <p class="muted">Stops simple bots that run the page. A request sent straight to the form's endpoint never meets this code — use Turnstile or reCAPTCHA for that.</p>
+    <p class="muted">Stops simple bots that run the page. A request sent straight to the form's endpoint never meets this code — use Turnstile or reCAPTCHA for that. Before switching it on for a client site, test it on staging with the real webflow.js, iOS Safari, Chrome autofill, 1Password, Bitwarden, LastPass and a screen reader.</p>
   </section>
 
   <section id="forms-context">

@@ -1637,11 +1637,31 @@ test('v1.14 honeypot filled: refused once with a message, event and console; the
   assert.equal(x.sent.length, 1);
 });
 
-test('v1.14 honeypot: a bot that fills the trap every time never gets through', () => {
+test('v1.14 honeypot: refused once only — a trap filled again does not lock the visitor out', () => {
   const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-honeypot': '' } } });
-  for (let i = 0; i < 3; i++) { x.trap().value = 'x'; assert.equal(x.submit(), false); }
-  assert.equal(x.spam().length, 3);
-  assert.equal(x.sent.length, 0);
+  x.trap().value = 'x';
+  assert.equal(x.submit(), false);
+  x.trap().value = 'filled again by an extension';
+  assert.equal(x.submit(), true);
+  assert.equal(x.spam().length, 1);
+  assert.equal(x.sent.length, 1);
+  assert.equal(x.sent[0].includes('website_confirm'), false);
+});
+
+test('v1.14 honeypot: a restored form refuses a filled trap once again', () => {
+  const x = spamEnvironment({ webflow: true, attrs: { wrapper: { 'd2-form-honeypot': '' } } });
+  x.trap().value = 'x';
+  x.submit();
+  x.submit();
+  x.forms.restore(x.form);
+  x.trap().value = 'x';
+  assert.equal(x.submit(), false);
+  assert.equal(x.spam().length, 2);
+});
+
+test('v1.14 honeypot: the trap box carries d2-ma-ignore, so d2-ma does not count it as a form field', () => {
+  const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-honeypot': '' } } });
+  assert.equal(x.trap().parentNode.hasAttribute('d2-ma-ignore'), true);
 });
 
 test('v1.14 honeypot: own name, data- alias, "false" closer to the form, a name the form already uses', () => {
@@ -1686,13 +1706,16 @@ test('v1.14 min-time: a fast submit waits, then is sent by itself, once, however
   assert.equal(x.form.getAttribute('aria-busy'), 'true');
   assert.equal(x.form.hasAttribute('d2-form-waiting'), true);
   assert.deepEqual(x.spam().map((e) => [e.reason, e.action]), [['min-time', 'delayed']]);
-  assert.equal(x.text(), null, 'no message: the form is about to go');
+  assert.equal(x.text().style.display, 'block', 'the visitor sees that it is being sent');
+  assert.equal(x.text().textContent, 'Sending…');
+  assert.equal(x.text().getAttribute('d2-form-spam-state'), 'waiting');
   x.pass(1499);
   assert.equal(x.sent.length, 0);
   x.pass(1);
   assert.equal(x.sent.length, 1);
   assert.equal(x.form.hasAttribute('d2-form-waiting'), false);
   assert.equal(x.form.getAttribute('aria-busy'), null);
+  assert.equal(x.text().style.display, 'none');
   x.pass(60000);
   assert.equal(x.sent.length, 1);
 });
@@ -1710,7 +1733,7 @@ test('v1.14 min-time: after the time, and with a clock set back, nobody waits lo
   assert.equal(x.sent.length, 1);
 });
 
-test('v1.14 min-time: bad and extreme values — garbage and 0 = off, milliseconds cut to 30 s', () => {
+test('v1.14 min-time: bad and extreme values — garbage and 0 = off, milliseconds cut to 10 s', () => {
   for (const v of ['abc', '-1', '0', 'false']) {
     const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': v } } });
     assert.equal(x.submit(), true, v);
@@ -1718,8 +1741,36 @@ test('v1.14 min-time: bad and extreme values — garbage and 0 = off, millisecon
   const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '3000' } } });
   assert.equal(x.warnings.length, 1);
   assert.equal(x.submit(), false);
-  x.pass(30000);
+  x.pass(9999);
+  assert.equal(x.sent.length, 0);
+  x.pass(1);
   assert.equal(x.sent.length, 1);
+});
+
+test('v1.14 min-time: the waiting text in Polish, from the attribute and from the option', () => {
+  let x = spamEnvironment({ lang: 'pl', attrs: { wrapper: { 'd2-form-min-time': '2' } } });
+  x.submit();
+  assert.equal(x.text().textContent, 'Wysyłanie…');
+  x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '2', 'd2-form-wait-message': 'Chwileczkę' } } });
+  x.submit();
+  assert.equal(x.text().textContent, 'Chwileczkę');
+  x = spamEnvironment();
+  x.create({ minTime: 2, waitMessage: 'Z opcji' });
+  x.submit();
+  assert.equal(x.text().textContent, 'Z opcji');
+});
+
+test('v1.14 the site\'s own element: its Designer text for a filled trap comes back after the waiting text', () => {
+  const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-honeypot': '', 'd2-form-min-time': '2' } } });
+  const own = createElement('div', { 'd2-form-spam-text': '' });
+  own.textContent = 'Tekst z Designera';
+  x.form.appendChild(own);
+  x.trap().value = 'x';
+  x.submit();                                   // refused: the Designer text
+  assert.equal(own.textContent, 'Tekst z Designera');
+  x.submit();                                   // then the wait: the built-in text
+  assert.equal(own.textContent, 'Sending…');
+  assert.equal(x.form.querySelectorAll('[d2-form-spam-text]').length, 1);
 });
 
 test('v1.14 min-time: the press keeps its button; without requestSubmit the button is clicked', () => {
@@ -1754,7 +1805,7 @@ test('v1.14 trap and min-time together: the trap is checked first, then the rest
   x.submit();
   x.submit();
   assert.deepEqual(x.spam().map((e) => e.reason), ['honeypot', 'min-time']);
-  assert.equal(x.text().style.display, 'none');
+  assert.equal(x.text().getAttribute('d2-form-spam-state'), 'waiting', 'the refusal message gives way to the waiting text');
   x.pass(3000);
   assert.equal(x.sent.length, 1);
   assert.equal(x.sent[0].includes('website_confirm'), false);
@@ -1774,6 +1825,16 @@ test('v1.14 with create(): validation errors show at once, form:submit is report
   assert.equal(names.filter((n) => n === 'form:spam').length, 1);
   assert.equal(x.spam()[0].name, 'contact');
   assert.equal(x.sent.length, 1);
+});
+
+test('v1.14 the waiting text goes away even when the re-send is stopped by validation', () => {
+  const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '2' } } });
+  x.create({ validation: { EMAIL: { required: true } } });
+  x.submit();
+  x.email.value = '';                           // cleared while waiting
+  x.pass(2000);
+  assert.equal(x.sent.length, 0);
+  assert.equal(x.text().style.display, 'none');
 });
 
 test('v1.14 with create() and onSubmit: the callback waits for the guard and gets no trap field', () => {
