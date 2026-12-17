@@ -26,7 +26,7 @@
  *   d2-lightbox →  modules/lightbox.js  Image lightbox — custom Designer modal or built-in fallback
  *                                       Optional value picks the built-in bottom UI: d2-lightbox="thumbs" | "counter"
  *   d2-ma="URL" →  modules/ma.js        Marketing automation: unit views → profile in IndexedDB →
- *                                       scenario rules from digi2.app (popup, dataLayer, webhook)
+ *                                       scenario rules from digi2.app (popup, dataLayer)
  *   d2-booking="pk_…"
  *               →  modules/booking.js   Booking a rental from the page: form, calendar, price,
  *                                       payment, the return from the checkout and the guest's own

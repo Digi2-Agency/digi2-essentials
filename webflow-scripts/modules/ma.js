@@ -17,9 +17,6 @@
  *   d2-ma="<url>"                 Scenario envelope (§13.3). Empty = digi2.ma.load()
  *                                 (ma.23) only https://digi2.app/… or https://api.2destate.com/…;
  *                                 anything else is not fetched (console.warn), also in load()
- *                                 (v1.14) channels.<name>.webhook in it: only
- *                                 https://hook.<zone>.make.com/… (eu1, eu2, us1…) and
- *                                 https://*.2destate.com/…; http(s)://localhost for testing
  *   d2-ma-consent-required        "true" | "false". v1.13: only "false" on the tag switches
  *                                 consent off; the envelope's storage.consentRequired can
  *                                 only turn it on (true wins over "false"). Without the
@@ -159,8 +156,9 @@
  *   action content                [d2-ma-slot] text with {{pref.*}} / {{unit.*}} fields,
  *                                 or a templateId from the envelope's templates.content[]
  *   action map_mark               Units matching the profile on the 2destate map
- *   channels.<k>.via              Any via → the page sends nothing (MA-D30: e-mail, SMS
- *                                 and calls go from our side, never from the browser)
+ *   action webhook                Removed in v1.14 (MA-D36): the page never sends to Make.
+ *                                 A node with it is passed over with one console.warn, the
+ *                                 rest of the scenario runs; channels are ignored
  *   cooldownMinutes               Minimum gap between runs of an action
  *
  * ─── Page conditions (ma.5, §13.11.2a) ─────────────────────────────────────
@@ -268,14 +266,16 @@
 
   var TRIGGERS = { unit_view: 1, type_view: 1, return_visit: 1, lead: 1, crm_call_result: 1,
     exit_intent: 1, engagement: 1, form_abandon: 1, search_filter: 1, page: 1 };
-  var ACTIONS = { popup: 1, datalayer: 1, webhook: 1, content: 1, map_mark: 1, map_order: 1, prefer_filters: 1 };
+  var ACTIONS = { popup: 1, datalayer: 1, content: 1, map_mark: 1, map_order: 1, prefer_filters: 1 };
+  // v1.14 (MA-D36, Piotr 2026-12-18): przeglądarka nie wysyła nic do Make. Węzeł
+  // webhook ze starej koperty przechodzi bez działania, żeby ścieżka szła dalej.
+  var REMOVED_ACTIONS = { webhook: 1 };
   // Akcje stanu strony: żyją do przeładowania, every_time wolno tylko im (§13.8.3a).
   var STATE_ACTIONS = { content: 1, map_mark: 1, map_order: 1 };
   var DL_EVENTS = { ma_segment: 1, ma_segment_exit: 1, ma_exit_intent: 1, ma_engaged: 1, ma_form_abandon: 1, ma_content: 1 };
   // Parametry zdarzeń dataLayer z wyzwalacza albo akcji na ścieżce (§13.8.3).
   var DL_PARAMS = { ma_engaged: ['seconds', 'scroll_pct'], ma_form_abandon: ['form_id', 'fields_touched'],
     ma_content: ['slot', 'template_id'] };
-  var CHANNELS = { email: 1, sms: 1, ai_call: 1 };
   var SCRIPT_VERSION = 52;   // ma.19 = numer tagu (test pilnuje zgodności z CHANGELOG); porównywane z minScript koperty
   var SLOT_RE = /^[a-z0-9-]{1,64}$/;
   // Bez imp- (klasy mapy 2destate, np. imp-object-hidden ukryłby lokale) i d2-ma-.
@@ -614,7 +614,7 @@
   }
 
   // Adres lokalu bez reszty adresu strony: gclid, fbclid, UTM albo ?email=
-  // z linku kampanii nie mogą trafić do d2ma ani do webhooka. Zostaje tylko
+  // z linku kampanii nie mogą trafić do d2ma. Zostaje tylko
   // to, co wskazuje lokal.
   var UNIT_PARAMS = ['sm-unit', 'd2-unit'];
   function cleanUrl(raw) {
@@ -867,7 +867,7 @@
   function compile(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var env = {
-      raw: raw, scenarios: [], channels: raw.channels && typeof raw.channels === 'object' ? raw.channels : {},
+      raw: raw, scenarios: [],
       storage: raw.storage && typeof raw.storage === 'object' ? raw.storage : {},
       project: str(raw.project2destate), demoState: null
     };
@@ -1086,6 +1086,11 @@
       return true;
     }
     if (node.type === 'action') {
+      if (REMOVED_ACTIONS[node['do']]) {
+        _warn(where + ' — action "' + node['do'] + '" was removed in v1.14 (MA-D36), nothing is sent; the scenario goes on');
+        node.removed = true;
+        return true;
+      }
       if (!ACTIONS[node['do']]) { _warn(where + ' — unknown action "' + node['do'] + '", skipped'); return false; }
       if (node['do'] === 'popup' && !TEMPLATE_RE.test(String(node.template || ''))) {
         _warn(where + ' — popup template "' + node.template + '" is not a plain name, skipped');
@@ -1122,10 +1127,6 @@
       }
       if ((node['do'] === 'map_mark' || node['do'] === 'map_order' || node['do'] === 'prefer_filters') && !MAP_BY[node.by]) {
         _warn(where + ' — ' + node['do'] + ' by "' + node.by + '" is not rooms, floor or both, skipped');
-        return false;
-      }
-      if (node['do'] === 'webhook' && !CHANNELS[node.channel]) {
-        _warn(where + ' — unknown channel "' + node.channel + '", skipped');
         return false;
       }
       return true;
@@ -1576,12 +1577,8 @@
         if (!preferFilters(sc, node, true)) return;
         recordFrequency(st, node, ctx.unit);
       }
-    } else if (kind === 'webhook') {
-      if (sendWebhook(sc, node, ctx)) {
-        recordFrequency(st, node, ctx.unit);
-        _emit('ma:action', { scenarioId: sc.id, nodeId: node.id, 'do': 'webhook', channel: node.channel });
-      }
     }
+    // node.removed (webhook, v1.14): nothing to do, the path goes on.
     done(st, node, ctx);
     propagate(sc, st, node, ctx, pass, seen);
   }
@@ -1637,91 +1634,6 @@
     save();
     render();
     _emit('ma:change', {});
-  }
-
-  // ---------------------------------------------------------------------------
-  // Akcja webhook (§13.4) - bez danych osobowych, tylko testowe kontakty
-  // ---------------------------------------------------------------------------
-
-  // v1.14 (audyt 2026-12-09, decyzja Piotra 2026-12-17): tylko Make
-  // i 2destate. Make ma kilka serwerów (eu1, eu2, us1…), konto klienta bywa na
-  // innym niż agencji, więc strefa jest dowolna: hook.<strefa>.make.com. Koperta jest zdalna, więc jej adres nie może wskazać obcego
-  // serwera. Porównujemy host z parsera URL, tego samego, którego używa fetch
-  // (https://hook.eu1.make.com@obcy.example/ to obcy.example).
-  var WEBHOOK_HOST_RE = /^(hook\.[a-z]{2}\d+\.make\.com|([a-z0-9-]+\.)*2destate\.com)$/;
-
-  // '' = adres dozwolony, inaczej powód odmowy (do console.warn, bez ścieżki:
-  // adres webhooka Make działa jak hasło).
-  // Ta sama reguła co w panelu 2destate (_make_webhook_ok, ma/contract.py).
-  function webhookUrlRefusal(url) {
-    // Surowy napis, zanim parser go poprawi: wycina tabulatory i końce linii,
-    // a "\\" czyta jak "/".
-    if (/[\s\\\x00-\x1f]/.test(url)) return 'has a space, a control character or a backslash';
-    var m = /^(https?):\/\/([^\/?#]+)(\/?)/i.exec(url);
-    if (!m) return 'is not a full https address';
-    if (m[2].indexOf('@') !== -1) return 'has user info (@) in front of the host';
-    var u;
-    try { u = new URL(url); } catch (e) { return 'is not a full https address'; }
-    var host = String(u.hostname).toLowerCase();
-    // Odbiornik testowy na tym komputerze, dowolny port.
-    if (/^(localhost|127\.0\.0\.1)$/.test(host)) return '';
-    if (u.protocol !== 'https:') return 'is not https';
-    if (!WEBHOOK_HOST_RE.test(host)) return 'points to "' + host + '", only hook.<zone>.make.com and 2destate.com are allowed';
-    if (u.port) return 'has port ' + u.port + ', only the default https port is allowed';
-    if (!m[3]) return 'has no path';
-    return '';
-  }
-
-  // Adres kanału: webhook z koperty v0. Kanał z via (§13.10) strona pomija -
-  // e-mail, SMS i telefon zleca wyłącznie lead po naszej stronie (MA-D30).
-  function channelUrl(ch, name) {
-    if (!ch || typeof ch !== 'object') return '';
-    if (ch.via != null) {
-      _warn('channel "' + name + '" has via "' + ch.via + '" — the page does not send it (MA-D30)');
-      return '';
-    }
-    var url = typeof ch.webhook === 'string' ? ch.webhook : '';
-    if (!url) return '';
-    var refusal = webhookUrlRefusal(url);
-    if (refusal) {
-      _warn('channel "' + name + '": webhook address ' + refusal + ' — not sent');
-      return '';
-    }
-    return url;
-  }
-
-  function sendWebhook(sc, node, ctx) {
-    var where = 'scenario "' + sc.id + '": webhook "' + node.id + '"';
-    if (node.testOnly !== true) {
-      _warn(where + ' has no testOnly: true — not sent (contract v0 sends to agency test contacts only)');
-      return false;
-    }
-    var url = channelUrl(envelope.channels[node.channel], node.channel);
-    if (!url) {
-      _warn(where + ' — channel "' + node.channel + '" has no usable webhook address');
-      return false;
-    }
-    if (typeof fetch !== 'function') return false;
-    var body = {
-      scenarioId: sc.id, revision: sc.revision, nodeId: node.id, channel: node.channel,
-      template: node.template == null ? null : String(node.template),
-      unit: ctx.unit || null, segment: ctx.segment || null,
-      visitorId: state.visitorId, testOnly: true, ts: Date.now()
-    };
-    try {
-      fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-        keepalive: true, credentials: 'omit', mode: 'cors',
-        redirect: 'error'     // dozwolony host nie może odesłać treści na inny
-      }).then(function (r) {
-        if (r && !r.ok) _warn(where + ' — webhook answered ' + r.status);
-      }, function (e) { _warn(where + ' — webhook failed', e); });
-    } catch (e) {
-      _warn(where + ' — webhook failed', e);
-      return false;
-    }
-    _log('webhook → ' + node.channel, body);
-    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -2328,7 +2240,7 @@
   }
 
   // Wyjście ze strony (ma.20): tylko fakt w d2ma — jak formsOnExit, żadnych akcji
-  // scenariusza (dataLayer, webhook, popup) w chwili wyjścia. Wyzwalacza
+  // scenariusza (dataLayer, popup) w chwili wyjścia. Wyzwalacza
   // search_filter nie odtwarzamy przy następnej odsłonie: filtr dotyczył strony,
   // której już nie ma; zostaje w profilu, kontekście leadu i filterLog (minCount).
   function filterOnExit() {
@@ -4355,7 +4267,7 @@
   }
 
   // Przy wyjściu ze strony tylko fakt w d2ma - akcje gałęzi idą przy następnej
-  // odsłonie (jak odłożone, ważne 24 h). Żadnego webhooka ani dataLayer teraz.
+  // odsłonie (jak odłożone, ważne 24 h). Żadnego dataLayer teraz.
   function formsOnExit() {
     if (!tracking || !state) return;
     var added = false;

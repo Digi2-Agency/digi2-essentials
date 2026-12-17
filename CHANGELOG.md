@@ -18,6 +18,15 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## v1.14.0 — w przygotowaniu, niewydana
 
+- **`d2-ma`: usunięta akcja `webhook`** (audyt 2026-12-09, „AKCEPTUJĘ,
+  usuwamy webhook z d2-ma i z panelu” Piotra 2026-12-18, MA-D36). Przeglądarka
+  gościa nie wysyła już niczego do Make: kanał przeglądarka → Make wycofano,
+  a e-mail, SMS i telefon zleca tylko lead po naszej stronie (MA-D30). Węzeł
+  `do: "webhook"` ze starej koperty przechodzi bez działania: jedno ostrzeżenie
+  w konsoli z nazwą scenariusza i węzła, żadnego żądania, reszta scenariusza
+  działa. `channels` w kopercie są pomijane.
+  **Przy podbijaniu wersji:** żaden klient tej akcji nie używał, więc strony
+  nic nie tracą.
 - **`d2-forms`: ochrona przed botami, domyślnie wyłączona** (audyt 2026-12-09,
   „AKCEPTUJĘ. Dodajmy to.” Piotra 2026-12-17). Dwa niezależne atrybuty na
   formularzu, wrapperze albo `<body>`, także bez `create()`:
