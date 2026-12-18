@@ -12,9 +12,9 @@
 
   Wszystko jest tu fikcyjne: lokale „Osiedla Demo", zdarzenia 3D Estate
   wypychane przyciskami tak, jak robi to makieta (dwie nazwy na zdarzenie),
-  udawana mapa 2destate (window.d2estate) i webhook, który nie wychodzi
-  z przeglądarki - fetch na /sandbox-hook/ jest przechwytywany i logowany
-  w panelu. Bez formularzy i bez danych osobowych.
+  i udawana mapa 2destate (window.d2estate). Bez formularzy i bez danych
+  osobowych. Akcji webhook nie ma od v1.14 (MA-D36): strona nic nie wysyła
+  do Make.
 
   Jak uruchomić
   -------------
@@ -96,7 +96,7 @@
     <button type="button" d2-ma-clear>Wyczyść dane</button>
   </div>
 
-  <h2>Dziennik (dataLayer ma_*, webhooki, zdarzenia modułu)</h2>
+  <h2>Dziennik (dataLayer ma_*, zdarzenia modułu)</h2>
   <pre class="log" id="log"></pre>
 </div>
 
@@ -122,16 +122,6 @@
     var t = new Date().toLocaleTimeString('pl-PL');
     logEl.textContent = t + '  ' + line + (data ? '  ' + JSON.stringify(data) : '') + '\n' + logEl.textContent;
   }
-
-  // ---- Webhook, który nie wychodzi z przeglądarki ----------------------------
-  var realFetch = window.fetch.bind(window);
-  window.fetch = function (url, init) {
-    if (String(url).indexOf('/sandbox-hook/') >= 0) {
-      log('WEBHOOK ' + String(url).split('/sandbox-hook/')[1], JSON.parse(init.body));
-      return Promise.resolve(new Response('{}', { status: 200 }));
-    }
-    return realFetch(url, init);
-  };
 
   window.dataLayer = window.dataLayer || [];
   var push = window.dataLayer.push;
@@ -192,7 +182,7 @@
   // Przycisk panelu: nowa koperta z podniesionym crmCallSeq.
   var seq = 0;
   function wynik(result) {
-    realFetch('ma-koperta.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (k) {
+    fetch('ma-koperta.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (k) {
       seq = Math.max(seq, (k.demoState && k.demoState.crmCallSeq) || 0) + 1;
       k.demoState.crmCallResult = result;
       k.demoState.crmCallSeq = seq;
@@ -216,7 +206,7 @@
   // Koperta obiektem (adres względny nie jest na liście hostów, ma.23) — po załadowaniu
   // modułów, żeby load() trafił w prawdziwy moduł, nie w proxy loadera (ma.26).
   window.digi2.onReady(function () {
-    realFetch('ma-koperta.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    fetch('ma-koperta.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (k) { return window.digi2.ma.load(k); })
       .then(null, function (e) { log('koperta: ' + e); });
   });

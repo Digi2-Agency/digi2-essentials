@@ -1621,7 +1621,7 @@ building, status, isPromo, url, image, source }`. `url` is never the page
 address as it stands: it is `origin + pathname + ?sm-unit=<id>` (3D Estate) or
 `?d2-unit=<id>` (2destate), and a URL passed to `track()` keeps only those two
 parameters — `gclid`, `fbclid`, UTM or an `?email=` from a campaign link never
-reach `d2ma` or the webhook. 3D Estate statuses map by
+reach `d2ma`. 3D Estate statuses map by
 number (`1` available, `2` reserved, `3` or `isNotAvailable` sold, other →
 `other`) because the names are the developer's own dictionary. 2destate price is
 `promo_price_gross` while `promo_active`, else `price_gross`; `building` is
@@ -1671,7 +1671,7 @@ until reload.
   `consentRequired: true` while the page is open). `consent:updated` granting
   the category starts the module; withdrawing it deletes the database.
 - **`visitorId`:** `crypto.randomUUID()` — the only identifier that leaves the
-  page (webhook body).
+  page, and only with `d2-ma-hot-lead` (the `/visit` signal to 2destate).
 
 ### Scenario engine (§13.3a)
 
@@ -1694,7 +1694,7 @@ segment }` in `state.scenarios[scenarioId].nodes`.
   event waits for the next one.
 - **Path unit:** the unit of the view that fired the nearest unit trigger,
   carried along the path; a path without one uses the last viewed unit.
-  `once_per_unit` keys on it, the popup shows it, the webhook sends it.
+  `once_per_unit` keys on it, the popup shows it.
 - **Frequency** per scenario + node: `visit` (visit number), `units` (list),
   `at` (time). A skipped action marks itself done and its successors run at
   once (rule 6). Popups record frequency when the decision is made and undo it
@@ -1884,16 +1884,12 @@ behaves as if that time had passed — deferred actions included.
   from the content action before it). Those carry `segment` only when the node
   has `params.segment`, and only `ma_segment` / `ma_segment_exit` change the
   profile's segment.
-- **webhook** — `POST` JSON `{ scenarioId, revision, nodeId, channel, template,
-  unit, segment, visitorId, testOnly: true, ts }`, `keepalive`, no credentials.
-  Refused without `testOnly: true` on the node, and for anything but
-  `https://` (or `http://localhost` for testing). Channels: `email`, `sms`,
-  `ai_call`. A channel with any `via` (§13.10) is never sent from the page —
-  `console.warn`, the branch goes on: per MA-D30 (Piotr, 20.10) the browser
-  never orders an e-mail, SMS or call; only a lead on our side does. There is
-  no `sales_notify` channel (unknown channel → node skipped). The address is
-  public: rate limits, template whitelist and recipients are Make's job
-  (§13.4).
+- **webhook** — **removed in v1.14** (MA-D36, Piotr 2026-12-18): the browser
+  never sends to Make. No client site used it, and e-mail, SMS and calls come
+  only from a lead on our side (MA-D30). A node `do: "webhook"` in an old
+  envelope is passed over: one `console.warn` with the scenario and the node
+  when the envelope loads, no request, and the rest of the path runs.
+  `channels` in the envelope are ignored, with or without `via`.
 - **content** (ma.4) — `slot` + exactly one of `text` (≤ 160 chars) or
   `templateId`. Fields in double braces, the §13.9.2 list: `{{pref.rooms}}`,
   `{{pref.floor}}`, `{{pref.roomsLabel}}`, `{{unit.name}}`, `{{unit.rooms}}`,
@@ -2039,7 +2035,7 @@ nodes gets no extra listener. Before consent nothing is collected.
   On `pagehide` nothing is sent: the module only stores the fact in
   `state.formExits` (`formId`, `data-name`, number of fields, time) and runs
   the branch on the next page view, like a deferred action, void after 24 h —
-  no webhook, no `dataLayer`, no `sendBeacon` while the page closes. Only the
+  no `dataLayer`, no `sendBeacon` while the page closes. Only the
   form id, its `data-name` and the number of fields touched leave the
   listener — never values or field names. The `pagehide` write is best effort:
   a tab closed outright may not get the IndexedDB write committed, and then
@@ -2613,7 +2609,7 @@ loader tag switches them off):
   flat_type, flat_building, flat_availability, flat_price, flat_isPromo, view_source: 'wyszukiwarka' | 'mapa' }
 ```
 
-Every contract key is in every push; a missing value is sent as `undefined`, not left out (ma.21) — a GTM Data Layer Variable reads the data model, so a missing key would keep the previous push's value. `item_list_sort` only for `price`, `area`, `floor` × `asc` / `desc` (ma.18) — for `rooms`, `name`, `custom` it is left out. A filter change reaches the profile and the scenarios once, after 500 ms of quiet (ma.18: a price slider is one `search_filter`, not ten). Only `source: "user"` counts — a missing `source` does not. A change still waiting for those 500 ms is written at once on form submit (so it is in the lead context — `search_filter` scenario actions may run at that moment), with the time of the last change (ma.19). On `pagehide` only the fact is stored in `d2ma` (ma.20): no scenario action at exit — no dataLayer push, webhook or popup, like form exits — and the trigger is not replayed on the next page; the filter stays in the profile, the lead context and `filterLog`. A list ordered `custom` (our own `setProductOrder`) sends no `view_item_list`, and the next list event has no `item_list_sort`. `digi2.ma.clear()` also resets the search: `setFilters(map, { rooms: null, floor: null, areaMin: null, areaMax: null, priceMin: null, priceMax: null, status: null, building: null }, { source: 'api' })` — explicit nulls, because core 1.7.0 merges filters and `{}` would change nothing; fields the visitor touched stay (ma.26). `prefer_filters` reads the `{ applied, skipped }` result: when nothing was applied (a touched field, no search panel) it does not count as done and tries again next visit (ma.26). `total` is `getProducts().length`; `flat_price` is
+Every contract key is in every push; a missing value is sent as `undefined`, not left out (ma.21) — a GTM Data Layer Variable reads the data model, so a missing key would keep the previous push's value. `item_list_sort` only for `price`, `area`, `floor` × `asc` / `desc` (ma.18) — for `rooms`, `name`, `custom` it is left out. A filter change reaches the profile and the scenarios once, after 500 ms of quiet (ma.18: a price slider is one `search_filter`, not ten). Only `source: "user"` counts — a missing `source` does not. A change still waiting for those 500 ms is written at once on form submit (so it is in the lead context — `search_filter` scenario actions may run at that moment), with the time of the last change (ma.19). On `pagehide` only the fact is stored in `d2ma` (ma.20): no scenario action at exit — no dataLayer push or popup, like form exits — and the trigger is not replayed on the next page; the filter stays in the profile, the lead context and `filterLog`. A list ordered `custom` (our own `setProductOrder`) sends no `view_item_list`, and the next list event has no `item_list_sort`. `digi2.ma.clear()` also resets the search: `setFilters(map, { rooms: null, floor: null, areaMin: null, areaMax: null, priceMin: null, priceMax: null, status: null, building: null }, { source: 'api' })` — explicit nulls, because core 1.7.0 merges filters and `{}` would change nothing; fields the visitor touched stay (ma.26). `prefer_filters` reads the `{ applied, skipped }` result: when nothing was applied (a touched field, no search panel) it does not count as done and tries again next visit (ma.26). `total` is `getProducts().length`; `flat_price` is
 the promo price while a promotion runs.
 
 ### State actions: `every_time`, `map_order` (ma.5)
@@ -2675,8 +2671,7 @@ tracking still on.
 ### Sandbox
 
 `sandbox/ma.html` + `sandbox/ma-koperta.json` (loaded as an object with `digi2.ma.load(k)`, since ma.23 a relative URL is not fetched): fake units, both search engines
-simulated, a lead button (no form), "phone result" buttons acting as the panel,
-and a webhook that never leaves the browser.
+simulated, a lead button (no form), "phone result" buttons acting as the panel.
 
 ---
 

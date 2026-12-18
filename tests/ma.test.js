@@ -331,8 +331,9 @@ function strona(opts) {
       if (st === -1) return Promise.reject(new Error('offline: ' + url));
       return Promise.resolve({ ok: st >= 200 && st < 300, status: st, headers: { get: (h) => (h === 'Retry-After' ? (o.retryAfter || null) : null) } });
     }
-    if (url.indexOf('hook.') >= 0 || url.indexOf('localhost') >= 0 || url.indexOf('/api/ma/channel/') >= 0) {
-      webhooki.push({ url, body: JSON.parse(init.body) });
+    if ((init && /"testOnly":true/.test(String(init.body))) || url.indexOf('hook.') >= 0 || url.indexOf('localhost') >= 0 || url.indexOf('/api/ma/channel/') >= 0) {
+      webhooki.push({ url, body: JSON.parse(init.body), init });
+      if (o.bladWebhooka) return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve({ ok: true, status: 200 });
     }
     if (o.api && url.indexOf('/products') >= 0) {
@@ -478,11 +479,14 @@ const LEAD = {
     { id: 'a1', type: 'action', do: 'datalayer', event: 'ma_segment_exit', params: { segment: 'sprzedaz' } },
     { id: 't2', type: 'trigger', when: { event: 'crm_call_result', result: 'no_answer' } },
     { id: 't3', type: 'trigger', when: { event: 'return_visit' } },
-    { id: 'a2', type: 'action', do: 'webhook', channel: 'email', template: 'handlowiec-zadzwon', testOnly: true },
-    { id: 'a3', type: 'action', do: 'webhook', channel: 'sms', template: 'termin', testOnly: true, delayMinutes: 15 },
+    { id: 'a2', type: 'action', do: 'datalayer', event: 'ma_segment', params: { segment: 'po-telefonie' } },
+    { id: 'a3', type: 'action', do: 'datalayer', event: 'ma_segment', params: { segment: 'termin' }, delayMinutes: 15 },
   ],
   edges: [['t1', 'a1'], ['a1', 't2'], ['t2', 't3'], ['t3', 'a2'], ['a2', 'a3']],
 };
+
+// Ile razy na tej odsłonie poszedł segment `seg` (akcje datalayer szablonu LEAD).
+const ile = (env, seg) => env.segmenty().filter((e) => e.segment === seg).length;
 
 const isArgs = (x) => Object.prototype.toString.call(x) === '[object Arguments]';
 
@@ -1621,7 +1625,7 @@ test('popup: wiersz API bez fields nie czyści hasła ani obrazka; wiersz bez id
   assert.equal(m2.ostrzezenia.length, 0);
 });
 
-test('Lead bez kontaktu: lead → wyjście z grupy → nieodebrany telefon → powrót → e-mail, SMS po 15 min', async () => {
+test('Lead bez kontaktu: lead → wyjście z grupy → nieodebrany telefon → powrót → segment, drugi po 15 min', async () => {
   const k = (seq, result) => koperta([LEAD], { demoState: { crmCallResult: result, crmCallSeq: seq, timeScale: 1 } });
   const p1 = await start({ koperta: k(4, 'no_answer') });
   p1.dataLayer.push({ event: 'oa3de__contact-form-make-inquiry', data: { units: [] } });
@@ -1629,24 +1633,19 @@ test('Lead bez kontaktu: lead → wyjście z grupy → nieodebrany telefon → p
   assert.deepEqual(p1.segmenty().map((e) => [e.event, e.segment]), [['ma_segment_exit', 'sprzedaz']]);
   // Wynik, który leżał w kopercie przed leadem, nie jest nowy.
   const p2 = await powrot(p1, 2 * H);
-  assert.equal(p2.webhooki.length, 0);
+  assert.equal(ile(p2, 'po-telefonie'), 0);
   // Panel wysyła „nie odebrał" (seq 5), odwiedzający przeładowuje stronę w tej samej wizycie…
   const p3 = await powrot(p2, MIN, { koperta: k(5, 'no_answer') });
-  assert.equal(p3.webhooki.length, 0);
+  assert.equal(ile(p3, 'po-telefonie'), 0);
   // …a potem wraca.
   const p4 = await powrot(p3, 2 * H, { koperta: k(5, 'no_answer') });
-  assert.equal(p4.webhooki.length, 1);
-  const w = p4.webhooki[0];
-  assert.equal(w.url, 'https://hook.eu1.make.com/demo-email');
-  assert.deepEqual(Object.keys(w.body).sort(), ['channel', 'nodeId', 'revision', 'scenarioId', 'segment', 'template', 'testOnly', 'ts', 'unit', 'visitorId']);
-  assert.equal(w.body.testOnly, true);
-  assert.equal(w.body.segment, 'sprzedaz');
-  assert.equal(w.body.template, 'handlowiec-zadzwon');
+  assert.equal(ile(p4, 'po-telefonie'), 1);
+  assert.equal(p4.segmenty().find((e) => e.segment === 'po-telefonie').ma_scenario, 'lead-bez-kontaktu');
   await p4.minie(14 * MIN);
-  assert.equal(p4.webhooki.length, 1);
+  assert.equal(ile(p4, 'termin'), 0);
   await p4.minie(2 * MIN);
-  assert.equal(p4.webhooki.length, 2);
-  assert.equal(p4.webhooki[1].url, 'https://hook.eu1.make.com/demo-sms');
+  assert.equal(ile(p4, 'termin'), 1);
+  assert.equal(p4.webhooki.length, 0, 'v1.14: nic do Make');
 });
 
 test('crm_call_result: inny wynik niż w węźle nie rusza ścieżki', async () => {
@@ -1656,7 +1655,7 @@ test('crm_call_result: inny wynik niż w węźle nie rusza ścieżki', async () 
   await p1.gotowe();
   const p2 = await powrot(p1, MIN, { koperta: k(1, 'answered') });
   const p3 = await powrot(p2, 2 * H);
-  assert.equal(p3.webhooki.length, 0);
+  assert.equal(ile(p3, 'po-telefonie'), 0);
 });
 
 test('reload() łapie nowy wynik telefonu na otwartej stronie', async () => {
@@ -1665,44 +1664,33 @@ test('reload() łapie nowy wynik telefonu na otwartej stronie', async () => {
   await env.gotowe();
   await env.minie(1000);
   await env.ma.load(koperta([LEAD], { demoState: { crmCallResult: 'no_answer', crmCallSeq: 1 } }));
-  assert.equal(env.webhooki.length, 0);
+  assert.equal(ile(env, 'po-telefonie'), 0);
   env.ma.simulateReturn();
   await env.gotowe();
-  assert.equal(env.webhooki.length, 1);
+  assert.equal(ile(env, 'po-telefonie'), 1);
 });
 
 test('odłożona akcja przepada po 24 h', async () => {
   const sc = klon(LEAD);
-  sc.nodes[1] = { id: 'a1', type: 'action', do: 'webhook', channel: 'email', template: 'x', testOnly: true, delayMinutes: 60 };
+  sc.nodes[1] = { id: 'a1', type: 'action', do: 'datalayer', event: 'ma_segment', params: { segment: 'x' }, delayMinutes: 60 };
   sc.edges = [['t1', 'a1']];
   const p1 = await start({ koperta: koperta([sc]) });
   p1.dataLayer.push({ event: 'generate_lead' });
   await p1.gotowe();
-  assert.equal(p1.webhooki.length, 0);
+  assert.equal(ile(p1, 'x'), 0);
   const p2 = await powrot(p1, 25 * H);
-  assert.equal(p2.webhooki.length, 0);
+  assert.equal(ile(p2, 'x'), 0);
 });
 
-test('odłożony webhook idzie przy najbliższej wizycie, gdy strona była zamknięta', async () => {
+test('odłożona akcja idzie przy najbliższej wizycie, gdy strona była zamknięta', async () => {
   const sc = klon(LEAD);
-  sc.nodes[1] = { id: 'a1', type: 'action', do: 'webhook', channel: 'email', template: 'x', testOnly: true, delayMinutes: 60 };
+  sc.nodes[1] = { id: 'a1', type: 'action', do: 'datalayer', event: 'ma_segment', params: { segment: 'x' }, delayMinutes: 60 };
   sc.edges = [['t1', 'a1']];
   const p1 = await start({ koperta: koperta([sc]) });
   p1.dataLayer.push({ event: 'generate_lead' });
   await p1.gotowe();
   const p2 = await powrot(p1, 2 * H);
-  assert.equal(p2.webhooki.length, 1);
-});
-
-test('webhook bez testOnly: true nie wychodzi', async () => {
-  const sc = klon(LEAD);
-  sc.nodes[1] = { id: 'a1', type: 'action', do: 'webhook', channel: 'email', template: 'x' };
-  sc.edges = [['t1', 'a1']];
-  const env = await start({ koperta: koperta([sc]) });
-  env.dataLayer.push({ event: 'generate_lead' });
-  await env.gotowe();
-  assert.equal(env.webhooki.length, 0);
-  assert.ok(env.ostrzezenia.some((w) => w.includes('testOnly')));
+  assert.equal(ile(p2, 'x'), 1);
 });
 
 test('symuluj powrót zamyka wizytę tak, jakby minęło afterHours', async () => {
@@ -2126,14 +2114,13 @@ test('form_abandon: wysłany formularz się nie liczy; d2-ma-ignore i formIds', 
 
 test('form_abandon przy pagehide: tylko fakt w d2ma, akcje przy następnej odsłonie (≤ 24 h), nic w chwili wyjścia', async () => {
   const k = koperta([scenariusz('porzucony', { event: 'form_abandon' },
-    [DL('ma_form_abandon'), { do: 'webhook', channel: 'email', testOnly: true }])]);
+    [DL('ma_form_abandon')])]);
   const env = await start({ koperta: k });
   const { pole, form } = formularz({ 'data-name': 'Kontakt' });
   env.dom('focusin', { target: pole });
   env.okno('pagehide');
   await env.gotowe();
   assert.equal(env.segmenty().length, 0, 'bez dataLayer przy wyjściu');
-  assert.equal(env.webhooki.length, 0, 'bez webhooka przy wyjściu');
   const fakt = env._dysk.state.formExits;
   assert.equal(fakt.length, 1);
   assert.deepEqual([fakt[0].formId, fakt[0].name, fakt[0].fields], ['kontakt', 'Kontakt', 1]);
@@ -2141,7 +2128,6 @@ test('form_abandon przy pagehide: tylko fakt w d2ma, akcje przy następnej odsł
 
   const p2 = await powrot(env, 10 * MIN);
   assert.deepEqual(p2.segmenty().map((e) => e.form_id), ['kontakt'], 'na następnej odsłonie');
-  assert.equal(p2.webhooki.length, 1);
   assert.deepEqual([...(p2._dysk.state.formExits || [])], [], 'fakt zużyty');
   const p3 = await powrot(p2, 10 * MIN);
   assert.equal(p3.segmenty().length, 0, 'raz');
@@ -2357,34 +2343,52 @@ test('content pominięty przez frequency: ma_content za nim nadal zna slot', asy
   assert.deepEqual(env.segmenty().map((e) => e.slot), ['hero', 'hero']);
 });
 
-test('kanał z via (§13.10) strona pomija — MA-D30; sales_notify nieznany; cooldownMinutes na webhooku v0', async () => {
-  const k = koperta([scenariusz('kanaly', { event: 'lead' }, [
+// v1.14 (MA-D36, Piotr 2026-12-18): akcja webhook usunięta. Stara koperta
+// z takim węzłem nie wysyła nic, daje jedno ostrzeżenie, reszta ścieżki działa.
+test('v1.14: węzeł webhook ze starej koperty nic nie wysyła, ostrzega raz, a reszta scenariusza działa', async () => {
+  const k = koperta([scenariusz('stary', { event: 'lead' }, [
+    { do: 'webhook', channel: 'email', template: 'x', testOnly: true },
     { do: 'webhook', channel: 'sms', testOnly: true },
-    { do: 'webhook', channel: 'ai_call', testOnly: true },
-    { do: 'webhook', channel: 'email', testOnly: true, cooldownMinutes: 1440 },
-  ]), scenariusz('handlowiec', { event: 'lead' }, [{ do: 'webhook', channel: 'sales_notify', testOnly: true }])],
-  { channels: {
+    DL('ma_segment', { segment: 'dalej' }),
+  ])], { channels: {
     email: { webhook: 'https://hook.eu1.make.com/demo-email' },
     sms: { via: 'digi2', webhook: 'https://hook.eu1.make.com/sms' },
-    ai_call: { via: 'make', webhook: 'https://hook.eu1.make.com/call', temporary: true },
+    sales_notify: { webhook: 'https://evil.example/x' },
   } });
   const env = await start({ koperta: k });
-  env.dataLayer.push({ event: 'generate_lead', email: 'jan@example.com' });
-  await env.gotowe();
-  assert.deepEqual(env.webhooki.map((w) => w.url), ['https://hook.eu1.make.com/demo-email'], 'tylko kanał v0 bez via');
-  assert.ok(!JSON.stringify(env.webhooki).includes('jan@'));
-  assert.ok(env.ostrzezenia.some((w) => w.includes('"sms" has via "digi2"')));
-  assert.ok(env.ostrzezenia.some((w) => w.includes('"ai_call" has via "make"')));
-  assert.ok(env.ostrzezenia.some((w) => w.includes('unknown channel "sales_notify"')));
-  // Drugi lead w ciągu doby: cooldown.
-  await env.minie(2 * H);
+  const ostrz = env.ostrzezenia.filter((w) => w.includes('was removed in v1.14'));
+  assert.equal(ostrz.length, 2, 'jedno na węzeł');
+  assert.ok(ostrz[0].includes('scenario "stary"') && ostrz[0].includes('node "a1"'), ostrz[0]);
+  assert.ok(ostrz[1].includes('node "a2"'), ostrz[1]);
+  assert.ok(!env.ostrzezenia.some((w) => /channel|via/.test(w)), 'channels ignorowane bez błędu');
+
   env.dataLayer.push({ event: 'generate_lead' });
   await env.gotowe();
-  assert.equal(env.webhooki.length, 1, 'cooldownMinutes 1440');
-  await env.minie(23 * H);
+  await env.minie(10 * MIN);
+  assert.equal(env.webhooki.length, 0);
+  assert.ok(!env.pobrania.some((u) => /make\.com|evil\.example/.test(u)), 'fetch do Make nie woła');
+  assert.deepEqual(env.segmenty().map((e) => e.segment), ['dalej'], 'akcja za węzłem webhook idzie');
+  assert.ok(!env.ostrzezenia.some((w) => w.includes('was removed') && w.includes('lead')), 'ostrzeżenie przy wczytaniu koperty, nie przy każdym uruchomieniu');
+  assert.equal(env.ostrzezenia.filter((w) => w.includes('was removed in v1.14')).length, 2);
+});
+
+test('v1.14: koperta z samym węzłem webhook nie psuje innych scenariuszy', async () => {
+  const env = await start({ koperta: koperta([
+    scenariusz('tylko-webhook', { event: 'lead' }, [{ do: 'webhook', channel: 'email', testOnly: true }]),
+    scenariusz('inny', { event: 'lead' }, [DL('ma_segment', { segment: 'inny' })]),
+  ]) });
   env.dataLayer.push({ event: 'generate_lead' });
   await env.gotowe();
-  assert.equal(env.webhooki.length, 2, 'po dobie znowu');
+  assert.deepEqual(env.segmenty().map((e) => e.segment), ['inny']);
+  assert.equal(env.webhooki.length, 0);
+});
+
+test('nieznana akcja dalej jest pomijana razem z gałęzią (sales_notify nie istnieje)', async () => {
+  const env = await start({ koperta: koperta([scenariusz('nowa', { event: 'lead' }, [{ do: 'sales_notify' }, DL('ma_segment', { segment: 'za' })])]) });
+  assert.ok(env.ostrzezenia.some((w) => w.includes('unknown action "sales_notify"')));
+  env.dataLayer.push({ event: 'generate_lead' });
+  await env.gotowe();
+  assert.equal(env.segmenty().length, 0);
 });
 
 // ---------------------------------------------------------------------------

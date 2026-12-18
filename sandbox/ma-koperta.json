@@ -3,11 +3,6 @@
   "site": "osiedle-demo-sandbox",
   "project2destate": null,
   "storage": { "retentionDays": 90, "consentRequired": false },
-  "channels": {
-    "email": { "webhook": "http://localhost:5175/sandbox-hook/email" },
-    "sms": { "webhook": "http://localhost:5175/sandbox-hook/sms" },
-    "ai_call": { "webhook": "http://localhost:5175/sandbox-hook/ai_call" }
-  },
   "demoState": { "crmCallResult": null, "crmCallSeq": 0, "timeScale": 60 },
   "scenarios": [
     {
@@ -41,8 +36,8 @@
         { "id": "a1", "type": "action", "do": "datalayer", "event": "ma_segment_exit", "params": { "segment": "sprzedaz" } },
         { "id": "t2", "type": "trigger", "when": { "event": "crm_call_result", "result": "no_answer" } },
         { "id": "t3", "type": "trigger", "when": { "event": "return_visit" } },
-        { "id": "a2", "type": "action", "do": "webhook", "channel": "email", "template": "handlowiec-lead-na-stronie", "testOnly": true },
-        { "id": "a3", "type": "action", "do": "webhook", "channel": "sms", "template": "propozycja-terminu", "testOnly": true, "delayMinutes": 15 }
+        { "id": "a2", "type": "action", "do": "datalayer", "event": "ma_segment", "params": { "segment": "po-telefonie" } },
+        { "id": "a3", "type": "action", "do": "datalayer", "event": "ma_segment", "params": { "segment": "termin" }, "delayMinutes": 15 }
       ],
       "edges": [["t1", "a1"], ["a1", "t2"], ["t2", "t3"], ["t3", "a2"], ["a2", "a3"]]
     }
