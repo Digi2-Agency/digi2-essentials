@@ -164,7 +164,7 @@ Keep the loader in the **global site head** (no flags) and request modules **per
 - **Only known module names load** (v1.12.1). The name goes straight into the
   script URL, so the loader fetches only modules this release ships
   (`KNOWN_MODULES` in `digi2-loader.js`: the files in
-  `webflow-scripts/modules/` plus the legacy `floating-dock`). Anything else —
+  `webflow-scripts/modules/`). Anything else —
   an unknown `d2-x` flag, a typo in `d2-modules`, a name with `/` or `..` —
   is skipped with one `console.warn`, and `digi2.modules.require()` rejects
   with `Unknown module "…"` without a request. Before 1.12.1 the name was used
@@ -1414,7 +1414,7 @@ own — no republish, nobody clicking at midnight.
 
 | Attribute | Element | Description |
 |---|---|---|
-| `d2-promo="<url>"` | `<script>` | Endpoint returning the project's promotion state |
+| `d2-promo="<url>"` | `<script>` | Endpoint returning the project's promotion state. The loader tag wins over a page declaration (see below) |
 | `d2-promo-state` | `<script>` | State baked into the page: `active`, `inactive`, or the JSON payload |
 | `d2-promo-when` | any | `active` shows while conditions hold, `inactive` hides |
 | `d2-promo-campaign` | any | Campaign key from 2destate |
@@ -1433,6 +1433,29 @@ digi2.promo.hasTag('special-offer')  // true when a discounted product carries i
 digi2.promo.refresh()          // ask 2destate again, bypassing the browser cache
 digi2.promo.apply()            // re-apply after adding elements yourself
 ```
+
+### Which source wins
+
+`d2-promo` and `d2-promo-state` are read from the loader tag first (v1.14.0).
+The loader tag is site code, while a page declaration (`<digi2-module>`,
+`[d2-module]`) can come from CMS content or an embed, so a declaration must not
+point the page at another promotion.
+
+| Where the value is | Result |
+|---|---|
+| Loader tag only | Used |
+| Declaration only | Used (the first one, when there are more) |
+| Both, different | Loader tag; the declaration is skipped with a `console.warn` |
+| Two loaders, different | The first loader; the second is skipped with a `console.warn` |
+
+Each attribute is decided on its own: a page may take the endpoint from the
+loader tag and the state from a declaration. Until v1.13.1 the last one read
+won, which was the declaration.
+
+**A site that covers several 2destate projects** (one site, a page per
+investment) must not put `d2-promo` on the site-wide loader tag: the tag would
+win on every page. Put it on the loader of each project's page instead (page
+code, not a declaration in CMS content).
 
 ### How the state gets there
 
@@ -6157,7 +6180,7 @@ do not tag. `scripts/release.sh vX.Y.Z "…"` runs it first and stops on red.
 | dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine. Note: `npm ci` deletes and recreates `node_modules` in the checkout the gate runs in (a worktree with its own `node_modules` too), so a locally added package that is not in the lockfile is gone after the gate |
 | version (only with an argument) | not `vX.Y.Z[-pre]`; tag already exists locally or on origin; origin cannot be asked; no `## vX.Y.Z` heading in `CHANGELOG.md`; for a stable tag: HEAD is neither on `origin/main` nor the tip of `origin/release/vX.Y.Z` |
 | build | terser fails on any file (since v1.13 `npm run build` exits with 1; before, it logged the error, exited with 0 and left the OLD dist file in place, so the gate compared a stale build with itself), or `dist/` differs from the committed build (the tag would ship something nobody tested) |
-| `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (exceptions listed with a reason: `modules/floating-dock.min.js`, no source since v1.0.0) and no stray file (`.DS_Store`) |
+| `npm test` | any node:test suite fails — including `tests/build.test.js`: every file in `dist/` has a source in `webflow-scripts/` (an exception must be listed with a reason; none today) and no stray file (`.DS_Store`) |
 | browser gate | `npx playwright test --update-snapshots=none` fails — see below — or a screenshot baseline changed / appeared during the run |
 
 **Only a commit checked for that version can be tagged.** On green, with a

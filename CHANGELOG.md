@@ -32,6 +32,19 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   stronie klienta: test na stagingu z webflow.js, iOS Safari, menedżerami haseł
   i czytnikiem ekranu.
   **Przy podbijaniu wersji:** strona bez tych atrybutów i opcji działa jak dotąd.
+- **`d2-promo`: pierwszeństwo ma tag loadera** (audyt 2026-12-09, decyzja
+  Piotra 2026-12-17). Adres promocji (`d2-promo`) i stan wpisany w stronę
+  (`d2-promo-state`) z `<digi2-module>` albo `[d2-module]` nadpisywały dotąd
+  te z tagu loadera, więc element z treści CMS mógł podstawić inną promocję.
+  Teraz deklaracja działa tylko wtedy, gdy tag loadera tej wartości nie ma,
+  a pominięta zostawia ostrzeżenie w konsoli. Drugi loader też nie zmienia
+  adresu z pierwszego.
+  **Przy podbijaniu wersji:** strona, która celowo zmieniała promocję
+  deklaracją na podstronie, zostaje przy tej z tagu loadera.
+- **Usunięty moduł `floating-dock`** (decyzja Piotra 2026-12-17). Był tylko
+  plikiem w `dist/`, bez źródła od v1.0.0, więc nie dało się go poprawić ani
+  sprawdzić. `d2-floating-dock` daje teraz ostrzeżenie o nieznanym module i nie
+  ładuje niczego. Zamiennik: [dock na `d2-interactions`](docs.html#interactions-dock).
 
 ## v1.13.1 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.13.1” Piotra 2026-12-11; `d2-attribution`: PAGE_URL bez obcych parametrów i pola starego skryptu w formularzach; dotyczy stron z flagą `d2-attribution` na loaderze
 

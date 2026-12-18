@@ -7,10 +7,10 @@ window.D2DOCS = {
     { label: 'Start', items: ['start', 'loader'] },
     { label: 'Listy CMS', items: ['cms', 'filter'] },
     { label: 'Formularze', items: ['forms', 'countrypicker'] },
-    { label: 'Komponenty UI', items: ['popups', 'toasts', 'tabs', 'dropdowns', 'sliders', 'lightbox', 'interactions', 'floatingdock'] },
+    { label: 'Komponenty UI', items: ['popups', 'toasts', 'tabs', 'dropdowns', 'sliders', 'lightbox', 'interactions'] },
     { label: 'Efekty', items: ['animate', 'scroll', 'lazy'] },
     { label: 'Narzędzia', items: ['format', 'countdown', 'copy', 'cookies'] },
-    { label: 'Marketing', items: ['google', 'abtests', 'datalayer', 'ma'] },
+    { label: 'Marketing', items: ['google', 'abtests', 'datalayer', 'promo', 'ma'] },
     { label: 'Rezerwacje', items: ['booking'] }
   ],
 
@@ -34,7 +34,6 @@ window.D2DOCS = {
       { key: 'sliders', label: 'Slidery', flag: 'd2-sliders' },
       { key: 'lightbox', label: 'Lightbox', flag: 'd2-lightbox' },
       { key: 'interactions', label: 'Interakcje', flag: 'd2-interactions' },
-      { key: 'floatingdock', label: 'Floating dock', flag: 'd2-floating-dock' },
       { key: 'animate', label: 'Animacje scroll', flag: 'd2-animate' },
       { key: 'scroll', label: 'Smooth scroll', flag: 'd2-scroll' },
       { key: 'lazy', label: 'Lazy loading', flag: 'd2-lazy' },

@@ -35,6 +35,9 @@
  *   2. localStorage — what the last visit saw, painted instantly.
  *   3. fetch — the truth, which then replaces both of the above.
  *
+ * The address and d2-promo-state come from the loader tag first (v1.14.0); a
+ * page declaration counts only when no loader tag has set that value.
+ *
  * A failed request leaves the page looking exactly as it does with no
  * promotion running. The site is never held hostage by an API.
  *
