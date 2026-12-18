@@ -1,0 +1,3 @@
+# Consent banner: served byte for byte (SRI). No CRLF conversion on any machine.
+webflow-scripts/consent/*.js -text
+dist/consent/*.js -text

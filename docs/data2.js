@@ -806,6 +806,32 @@
   };
 
   /* ════════════════════════ GOOGLE ════════════════════════ */
+  M.consentbanner = {
+    name: 'Baner zgód (d2-cookies)',
+    short: 'Baner zgód',
+    cat: 'Marketing',
+    flag: 'osobny plik: dist/consent/d2-cookies-banner.js',
+    icon: 'google',
+    size: '25 KB (bez minifikacji)',
+    auto: true,
+    tagline: 'Okno zgód Consent Mode v2: Ustawienia i Akceptuję wszystkie, zgoda ważna 365 dni.',
+    desc: 'Osobny plik, <b>nie moduł loadera</b>: loader dokłada moduły asynchronicznie, więc baner przyszedłby po GTM, a <code>d2-cookies</code> na loaderze to pomocnik ciasteczek. Pierwsza kopia to baner 0.1.10 z repo webflow, bajt w bajt, bez minifikacji, więc SRI źródła = SRI pliku na CDN. Zapis: <code>consentModeV2</code> i <code>consentModeV2:savedAt</code> w tym samym formacie co moduł d2-gtm; po 365 dniach odmowa i baner od nowa.',
+    install: '<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"\n  integrity="sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP" crossorigin="anonymous"\n  data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>',
+    installNote: 'W <code>&lt;head&gt;</code>, synchronicznie, po skrypcie <code>consent default</code> i GTM. Zawsze przypięta wersja z <code>integrity</code>, nigdy <code>@latest</code> ani <code>@main</code>. Wersje banera i SRI: <code>webflow-scripts/consent/versions.json</code>. Wycofanie: poprzedni tag i jego SRI w head strony.',
+    attrs: [
+      { g: 'Wygląd', a: 'data-accent', v: '#hex', el: 'tag script banera', d: 'Kolor przycisków i paska z logo.' },
+      { g: 'Wygląd', a: 'data-logo', v: 'URL', el: 'tag script banera', d: 'Logo; bez niego z nagłówka strony (data-logo-auto="0" wyłącza). Zamiennik: window.d2CookiesLogo.' },
+      { g: 'Wygląd', a: 'data-logo-svg', v: 'selektor', el: 'tag script banera', d: 'Logo z inline svg strony.' },
+      { g: 'Wygląd', a: 'data-head', v: 'dark', el: 'tag script banera', d: 'Ciemny pasek z logo.' },
+      { g: 'Treść', a: 'data-policy', v: 'URL', el: 'tag script banera', d: 'Link do polityki prywatności.' },
+      { g: 'Treść', a: 'data-lang', v: 'pl | en | de', el: 'tag script banera', d: 'Język okna, ma pierwszeństwo przed html lang.' },
+      { g: 'Zachowanie', a: 'data-wait / data-wait-for / data-wait-max', v: 'zdarzenie / selektor / ms', el: 'tag script banera', d: 'Baner po intro strony, najwyżej 15000 ms.' },
+      { g: 'Zachowanie', a: 'data-scroll-lock', v: '0', el: 'tag script banera', d: 'Bez blokady przewijania.' },
+      { g: 'Zachowanie', a: 'data-preview', v: 'd2cookies', el: 'tag script banera', d: 'Tylko z ?d2cookies=1.' },
+      { g: 'Zachowanie', a: 'data-d2-cookies', v: 'open', el: 'link lub przycisk', d: 'Otwiera ustawienia (też #consentsIcon, .open-consent-trigger, window.d2Cookies.open()).' }
+    ]
+  };
+
   M.google = {
     name: 'Google — GTM + Consent Mode v2',
     short: 'GTM + Consent',

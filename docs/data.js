@@ -10,7 +10,7 @@ window.D2DOCS = {
     { label: 'Komponenty UI', items: ['popups', 'toasts', 'tabs', 'dropdowns', 'sliders', 'lightbox', 'interactions'] },
     { label: 'Efekty', items: ['animate', 'scroll', 'lazy'] },
     { label: 'Narzędzia', items: ['format', 'countdown', 'copy', 'cookies'] },
-    { label: 'Marketing', items: ['google', 'abtests', 'datalayer', 'promo', 'ma'] },
+    { label: 'Marketing', items: ['google', 'consentbanner', 'abtests', 'datalayer', 'promo', 'ma'] },
     { label: 'Rezerwacje', items: ['booking'] }
   ],
 

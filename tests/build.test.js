@@ -23,7 +23,8 @@ test('every file in dist/ is built from a source (or listed with a reason), no s
   const dist = walk(path.join(ROOT, 'dist')).sort();
   const built = new Set(walk(path.join(ROOT, 'webflow-scripts'))
     .filter((f) => f.endsWith('.js'))
-    .map((f) => f.replace(/\.js$/, '.min.js')));
+    // consent/ is copied as is (build.js VERBATIM_DIRS), everything else is minified.
+    .map((f) => (f.startsWith('consent/') ? f : f.replace(/\.js$/, '.min.js'))));
   const orphans = dist.filter((f) => !built.has(f) && !NO_SOURCE[f]);
   assert.deepEqual(orphans, [], 'files in dist/ without a source in webflow-scripts/');
   const missing = [...built].filter((f) => !dist.includes(f));

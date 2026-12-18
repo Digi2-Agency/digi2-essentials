@@ -1,0 +1,168 @@
+// Consent banner (dist/consent/d2-cookies-banner.js) in a real Chromium: the
+// 365-day validity of a saved choice (moved from the webflow repo,
+// baner-zgod/test-waznosc-zgody.cjs) and the shared consentModeV2:savedAt
+// format with the d2-gtm module (dist/modules/google.min.js), both orders.
+// The page is built per case: "consent default" in head like on client sites
+// (reads consentModeV2, then the old consentMode key), a gtm.js event, then
+// the banner from dist/. Nothing leaves localhost.
+const { test, expect } = require('@playwright/test');
+
+const DAY = 86400000, V2 = 'consentModeV2', AT = 'consentModeV2:savedAt';
+const zgoda = (a, r, p) => JSON.stringify({ ad_storage: r, ad_user_data: r, ad_personalization: r, analytics_storage: a, personalization_storage: p, functionality_storage: 'granted', security_storage: 'granted' });
+const TAK = zgoda('granted', 'granted', 'granted'), NIE = zgoda('denied', 'denied', 'denied');
+const data = (dni, h) => JSON.stringify({ t: Date.now() - dni * DAY, h });
+const HEAD = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+var z=null;try{z=JSON.parse(localStorage.getItem('consentModeV2')||localStorage.getItem('consentMode'))}catch(e){}
+gtag('consent','default',z||{ad_storage:'denied',analytics_storage:'denied'});dataLayer.push({event:'gtm.js'});`;
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
+
+// what: 'banner' (default), 'google' (d2-gtm module only), 'banner+google', 'google+banner'
+function html(what) {
+  const banner = '<script src="/dist/consent/d2-cookies-banner.js"></script>';
+  const google = '<script>window.digi2={}</script><script src="/dist/modules/google.min.js"></script>';
+  const order = { banner: [banner], google: [google], 'banner+google': [banner, google], 'google+banner': [google, banner] }[what];
+  return `<!doctype html><html lang="pl"><head><script>${HEAD}</script>${order.join('')}<script>window.poSkrypcie=dataLayer.length</script></head><body><main>x</main></body></html>`;
+}
+
+async function start(browser, baseURL, ls, opts) {
+  opts = opts || {};
+  const ctx = await browser.newContext({ baseURL }), page = await ctx.newPage(), err = [], outside = [];
+  page.on('pageerror', (e) => err.push(e.message));
+  await ctx.route('**/*', (r) => {
+    const url = r.request().url();
+    if (!LOCAL.test(url)) { outside.push(url); return r.abort(); }
+    if (url.endsWith('/consent-test.html')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: page.__html || '<!doctype html><body>start</body>' });
+    return r.continue();
+  });
+  await page.goto('/consent-test.html');
+  await page.evaluate((o) => { localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }, ls);
+  if (opts.block) await page.addInitScript((b) => {
+    const rzuca = () => { throw new DOMException('zablokowane', 'SecurityError'); };
+    if (b === 'wszystko') Object.defineProperty(window, 'localStorage', { get: rzuca });
+    else Storage.prototype[b === 'zapis' ? 'setItem' : 'removeItem'] = rzuca;
+  }, opts.block);
+  page.__html = html(opts.what || 'banner');
+  const stan = () => page.evaluate(() => {
+    let ls = null; try { ls = { ...localStorage }; } catch (e) {}
+    const el = document.querySelector('.d2c');
+    return { ls, dl: dataLayer.map((e) => (e.event ? e : [...e])), poSkrypcie: window.poSkrypcie, baner: !!el && !el.hidden };
+  });
+  const wejdz = async () => {
+    await page.goto('/consent-test.html');
+    if (page.__html.indexOf('d2-cookies-banner') !== -1) await page.waitForSelector('.d2c', { state: 'attached' });
+    return stan();
+  };
+  return { page, stan, wejdz, koniec: async () => { expect(err, 'JS errors').toEqual([]); expect(outside, 'requests outside localhost').toEqual([]); await ctx.close(); } };
+}
+const upd = (s) => s.dl.filter((e) => e[0] === 'consent' && e[1] === 'update').map((e) => e[2]);
+const ev = (s) => s.dl.filter((e) => e.event === 'd2_consent_update');
+const swieza = (s) => { const d = JSON.parse(s.ls[AT] || 'null'); return !!d && d.h === s.ls[V2] && Math.abs(Date.now() - d.t) < 60000; };
+
+test.describe('consent banner: 365 days', () => {
+  for (const [n, d] of [['no date', null], ['date: bad JSON', '{zepsute'], ['date: null', 'null'], ['date: a number', '5'], ['date: t not a number', JSON.stringify({ t: 'abc', h: TAK })], ['date: no t', JSON.stringify({ h: TAK })], ['date of another choice, 366 days', data(366, NIE)]]) {
+    test(`${n}: the choice stays, counted from now`, async ({ browser, baseURL }) => {
+      const x = await start(browser, baseURL, d === null ? { [V2]: TAK } : { [V2]: TAK, [AT]: d }), s = await x.wejdz();
+      expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); expect(swieza(s), s.ls[AT]).toBe(true);
+      expect(upd(s)).toEqual([]); expect(ev(s)).toEqual([]);
+      await x.koniec();
+    });
+  }
+
+  test('364 days: nothing changes, the date neither', async ({ browser, baseURL }) => {
+    const d = data(364, TAK), x = await start(browser, baseURL, { [V2]: TAK, [AT]: d }), s = await x.wejdz();
+    expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); expect(s.ls[AT]).toBe(d); expect(upd(s)).toEqual([]); expect(ev(s)).toEqual([]);
+    await x.koniec();
+  });
+
+  test('366 days: refusal, banner, the old consentMode key goes too, then a new choice', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK), consentMode: TAK, inny: '1' });
+    let s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(s.ls).toEqual({ inny: '1' });
+    const u = upd(s), e = ev(s);
+    expect(u.length).toBe(1);
+    for (const k of ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage', 'personalization_storage']) expect(u[0][k]).toBe('denied');
+    expect(e.length).toBe(1);
+    expect(e[0]).toMatchObject({ consent_ad_storage: 'denied', consent_analytics_storage: 'denied', consent_personalization_storage: 'denied', consent_source: 'd2-cookies-expired' });
+    const i = (k) => s.dl.findIndex(k);
+    expect(i((q) => q[1] === 'default')).toBeLessThan(i((q) => q[1] === 'update'));
+    expect(i((q) => q[1] === 'update')).toBeLessThan(i((q) => q.event === 'd2_consent_update'));
+    expect(i((q) => q.event === 'd2_consent_update'), 'refusal in head, not after DOMContentLoaded').toBeLessThan(s.poSkrypcie);
+    expect(i((q) => q.event === 'gtm.js'), 'known limit: the update comes after gtm.js').toBeLessThan(i((q) => q[1] === 'update'));
+    s = await x.wejdz();
+    expect(s.dl[0][2].ad_storage).toBe('denied'); expect(s.baner).toBe(true); expect(ev(s)).toEqual([]);
+    await x.page.click('[data-d2c=all]'); s = await x.stan();
+    expect(swieza(s)).toBe(true); expect(ev(s).length).toBe(1); expect(ev(s)[0]).toMatchObject({ consent_ad_storage: 'granted', consent_source: 'd2-cookies' }); expect(s.baner).toBe(false);
+    s = await x.wejdz(); expect(s.baner).toBe(false); expect(s.dl[0][2].ad_storage).toBe('granted');
+    await x.koniec();
+  });
+
+  test('366 days of a refusal: banner, no d2_consent_update', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: NIE, [AT]: data(366, NIE) }), s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(ev(s)).toEqual([]); expect(upd(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('every choice writes the date, also the same choice again', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}); let s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(upd(s)).toEqual([]); expect(s.ls[AT]).toBeUndefined();
+    await x.page.click('[data-d2c=all]'); s = await x.stan(); expect(swieza(s)).toBe(true);
+    await x.page.evaluate(([k, d]) => { const o = JSON.parse(localStorage[k]); o.t -= 100 * d; localStorage[k] = JSON.stringify(o); d2Cookies.open(); }, [AT, DAY]);
+    await x.page.click('[data-d2c=save]'); s = await x.stan(); expect(swieza(s)).toBe(true); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('a broken saved choice: banner, no date', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: '{zepsute' }), s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(s.ls[AT]).toBeUndefined();
+    await x.koniec();
+  });
+
+  test('blocked storage: banner, the choice works on this page; blocked write keeps the choice; blocked delete still refuses', async ({ browser, baseURL }) => {
+    let x = await start(browser, baseURL, { [V2]: TAK }, { block: 'wszystko' }); let s = await x.wejdz();
+    expect(s.baner).toBe(true);
+    await x.page.click('[data-d2c=all]'); s = await x.stan(); expect(s.baner).toBe(false); expect(upd(s).length).toBe(1); expect(ev(s).length).toBe(1);
+    await x.koniec();
+    x = await start(browser, baseURL, { [V2]: TAK }, { block: 'zapis' }); s = await x.wejdz();
+    expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); await x.koniec();
+    x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK) }, { block: 'usuwanie' }); s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(upd(s).length).toBe(1); await x.koniec();
+  });
+});
+
+// consentModeV2:savedAt = { t, h } in both codes: a date written by one is
+// honoured by the other (same expiry, no reset of a fresh date).
+test.describe('consent banner and d2-gtm: one savedAt format', () => {
+  test('banner saves, d2-gtm reads it: a fresh date stays, 366 days expire', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {});
+    await x.wejdz(); await x.page.click('[data-d2c=all]'); let s = await x.stan();
+    const saved = s.ls[AT]; expect(swieza(s)).toBe(true);
+    x.page.__html = html('google'); s = await x.wejdz();
+    expect(s.ls[AT], 'd2-gtm keeps the banner date').toBe(saved);
+    expect(await x.page.evaluate(() => digi2.google.consent.get().ad_storage)).toBe('granted');
+    await x.page.evaluate(([k, d]) => { const o = JSON.parse(localStorage[k]); o.t -= 366 * d; localStorage[k] = JSON.stringify(o); }, [AT, DAY]);
+    s = await x.wejdz();
+    expect(s.ls[V2], 'd2-gtm expires a banner choice after 365 days').toBeUndefined();
+    expect(s.ls[AT]).toBeUndefined();
+    await x.koniec();
+  });
+
+  test('d2-gtm saves, the banner reads it: a fresh date stays, 366 days expire', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}, { what: 'google' });
+    await x.wejdz(); await x.page.evaluate(() => digi2.google.consent.grantAll()); let s = await x.stan();
+    const saved = s.ls[AT]; expect(swieza(s)).toBe(true);
+    x.page.__html = html('banner'); s = await x.wejdz();
+    expect(s.baner).toBe(false); expect(s.ls[AT], 'the banner keeps the d2-gtm date').toBe(saved);
+    await x.page.evaluate(([k, d]) => { const o = JSON.parse(localStorage[k]); o.t -= 366 * d; localStorage[k] = JSON.stringify(o); }, [AT, DAY]);
+    s = await x.wejdz();
+    expect(s.baner).toBe(true); expect(s.ls[V2]).toBeUndefined(); expect(s.ls[AT]).toBeUndefined();
+    await x.koniec();
+  });
+
+  for (const what of ['banner+google', 'google+banner']) {
+    test(`both on one page (${what}): one date, no reset`, async ({ browser, baseURL }) => {
+      const d = data(100, TAK), x = await start(browser, baseURL, { [V2]: TAK, [AT]: d }, { what }), s = await x.wejdz();
+      expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); expect(s.ls[AT]).toBe(d);
+      await x.koniec();
+    });
+  }
+});
