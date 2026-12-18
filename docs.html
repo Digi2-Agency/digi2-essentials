@@ -755,6 +755,7 @@
     </button>
     <div class="sidebar-group-items">
       <a href="#google">Overview</a>
+      <a href="#consent-banner">Consent Banner</a>
     </div>
   </div>
 
@@ -2224,6 +2225,37 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
   </section>
 
   <!-- ── GOOGLE ── -->
+  <section id="consent-banner">
+    <h2>Consent Banner (d2-cookies)</h2>
+    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. First copy: banner 0.1.10 from the webflow repo, byte for byte, never minified.</p>
+    <h3>Install</h3>
+    <p>In <code>&lt;head&gt;</code>, synchronous, after the <code>consent default</code> script and GTM. Always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
+    <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"</span>
+  <span class="prop">integrity</span>=<span class="string">"sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
+  <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
+    <table>
+      <tr><th>Attribute</th><th>Description</th></tr>
+      <tr><td><code>data-accent</code></td><td>Colour of buttons and the logo bar (hex)</td></tr>
+      <tr><td><code>data-policy</code></td><td>Link to the privacy policy</td></tr>
+      <tr><td><code>data-logo</code> / <code>window.d2CookiesLogo</code></td><td>Logo URL; otherwise taken from the page header (<code>data-logo-auto="0"</code> turns that off)</td></tr>
+      <tr><td><code>data-logo-svg</code></td><td>Logo from an inline <code>&lt;svg&gt;</code> of the page</td></tr>
+      <tr><td><code>data-head="dark"</code></td><td>Dark logo bar</td></tr>
+      <tr><td><code>data-lang</code></td><td><code>pl</code>, <code>en</code>, <code>de</code>; wins over <code>&lt;html lang&gt;</code></td></tr>
+      <tr><td><code>data-wait</code>, <code>data-wait-for</code>, <code>data-wait-max</code></td><td>Show after the page intro event, at most 15000 ms</td></tr>
+      <tr><td><code>data-scroll-lock="0"</code></td><td>No scroll lock while open</td></tr>
+      <tr><td><code>data-preview="d2cookies"</code></td><td>Only with <code>?d2cookies=1</code></td></tr>
+    </table>
+    <h3>Saved choice</h3>
+    <table>
+      <tr><th>Case</th><th>Result</th></tr>
+      <tr><td>Choice made</td><td><code>consentModeV2</code>, <code>consentModeV2:savedAt</code> <code>{ t, h }</code>, <code>consent update</code>, <code>d2_consent_update</code> when it changed</td></tr>
+      <tr><td>Saved date missing or of another choice</td><td>Counted from now, nothing else changes</td></tr>
+      <tr><td>Older than 365 days</td><td>Keys removed (also the old <code>consentMode</code>), refusal sent (<code>consent_source: 'd2-cookies-expired'</code>), banner shows again</td></tr>
+      <tr><td>Date written by <a href="#google">d2-gtm</a></td><td>Honoured: one format, one expiry</td></tr>
+    </table>
+    <p class="muted">The refusal after 365 days comes after <code>gtm.js</code>, so tags firing on page load see the old choice once. The banner version and its SRI are in <code>webflow-scripts/consent/versions.json</code>. Roll back: the previous pinned tag and its SRI in the page head.</p>
+  </section>
+
   <section id="google">
     <h2>Google / Consent</h2>
     <p>Handles Consent Mode V2, GTM injection, consent manager. Configured via <code>d2-gtm="GTM-XXX"</code> on the loader tag.</p>

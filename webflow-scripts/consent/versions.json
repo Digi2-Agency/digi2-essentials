@@ -1,0 +1,11 @@
+{
+  "file": "d2-cookies-banner.js",
+  "note": "Byte-for-byte copy of baner-zgod/d2-cookies.js from the webflow repo. dist/consent/ serves it unminified, so the SRI below is the one the pages use. A new banner version = a new line here and the same hash in tests/consent-banner.test.js.",
+  "current": "0.1.10",
+  "versions": {
+    "0.1.10": {
+      "sri": "sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP",
+      "source": "Digi2-Agency/webflow, baner-zgod/d2-cookies.js z commita 0986d43 (PR 288, merge 02abd0f; main c779de6 w dniu kopii)"
+    }
+  }
+}

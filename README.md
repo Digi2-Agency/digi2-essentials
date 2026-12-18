@@ -312,6 +312,74 @@ A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its
 
 ---
 
+## Consent banner (d2-cookies)
+
+The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
+"Akceptuję wszystkie", saved choice valid 365 days. **A separate file, not a
+loader module**: `dist/consent/d2-cookies-banner.js` (source
+`webflow-scripts/consent/`). It moved here from the webflow repo
+(`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy is
+banner **0.1.10** byte for byte.
+
+Why not a module: the loader adds modules asynchronously, so the banner would
+come after GTM, and the name `d2-cookies` is the cookie helpers
+(`modules/cookies.js`). The file is never minified (`build.js`,
+`VERBATIM_DIRS`): `dist/` holds the same bytes, so the SRI of the source is the
+SRI of the served file.
+
+### Install
+
+In `<head>`, synchronous (no `async`, no `defer`), in this order:
+`consent default` script, GTM, banner.
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"
+  integrity="sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP" crossorigin="anonymous"
+  data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
+```
+
+- Always a pinned library version with `integrity`. Never `@latest`, `@main`
+  or a commit: a banner that changes under a page changes what visitors agreed to.
+- The banner version and its SRI live in `webflow-scripts/consent/versions.json`;
+  `tests/consent-banner.test.js` fails when the file changes without a new
+  entry there.
+- Roll back: put the previous pinned tag and its SRI back in the page head.
+
+### Attributes on the script tag
+
+| Attribute | Description |
+|---|---|
+| `data-accent` | Colour of buttons and the logo bar (hex) |
+| `data-policy` | Link to the privacy policy |
+| `data-logo` / `window.d2CookiesLogo` | Logo URL (otherwise taken from the page header) |
+| `data-logo-auto="0"` | No logo from the header |
+| `data-logo-svg="selector"` | Logo from an inline `<svg>` of the page |
+| `data-head="dark"` | Dark logo bar (white logo) |
+| `data-lang="pl\|en\|de"` | Language of the window; wins over `<html lang>` |
+| `data-wait`, `data-wait-for`, `data-wait-max` | Show after the page intro event (max 15000 ms) |
+| `data-scroll-lock="0"` | Do not lock scrolling while the banner is open |
+| `data-preview="d2cookies"` | Only with `?d2cookies=1` (tests on a live page) |
+
+Re-open: `#consentsIcon`, `.open-consent-trigger`, `[data-d2-cookies="open"]`,
+`window.d2Cookies.open()`.
+
+### What it writes
+
+- `localStorage consentModeV2` (the same key as [d2-gtm](#google--consent) and
+  the `consent default` script), `gtag('consent', 'update')` and
+  `dataLayer { event: 'd2_consent_update', consent_ad_storage, … }` when the
+  choice changes.
+- `consentModeV2:savedAt` `{ t, h }`: the same format and rules as the d2-gtm
+  module. A date written by one is honoured by the other
+  (`tests/browser/consent-banner.spec.js`, both orders). No date or a date of
+  another choice = counted from now.
+- After 365 days: both keys and the old `consentMode` key are removed, a
+  refusal goes out (`consent update` and `d2_consent_update` with
+  `consent_source: 'd2-cookies-expired'`, the event only when something was
+  granted) and the banner shows again. Known limit: the refusal comes after
+  `gtm.js`, so tags firing on page load see the old choice once; only a
+  `consent default` that checks the date fixes that.
+
 ## Attribution (`d2-attribution`)
 
 **Opt-in per site, v1.11.** One place in the loader that knows where the

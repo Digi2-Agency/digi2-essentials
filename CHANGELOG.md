@@ -16,6 +16,21 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Następna wersja — w przygotowaniu, niewydana
+
+- **Baner zgód d2-cookies w bibliotece** (decyzja Piotra 2026-12-18, czat
+  webflow: przeniesienie wg rekomendacji architekt-it). Osobny plik
+  `dist/consent/d2-cookies-banner.js`, nie moduł loadera: wpina się własnym
+  synchronicznym `<script>` w head, po `consent default` i GTM, zawsze z
+  przypiętą wersją i `integrity`. Pierwsza kopia to baner 0.1.10 z repo webflow
+  bajt w bajt (bez minifikacji), SRI
+  `sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP`.
+  Wersje i SRI: `webflow-scripts/consent/versions.json`. Testy ważności zgody
+  i wspólnego formatu daty z d2-gtm są teraz w bramce wydania.
+  **Przy podbijaniu wersji:** żadna strona tego pliku jeszcze nie ładuje.
+  Strony z banerem z repo webflow działają jak dotąd; przejście na plik z
+  biblioteki to osobna zmiana na każdej stronie.
+
 ## v1.14.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.14.0” Piotra 2026-12-18; `d2-ma` bez akcji webhook, `d2-forms` z opcjonalną ochroną przed botami, `d2-promo` z pierwszeństwem tagu loadera, usunięty `floating-dock`; strony bez `d2-ma`, `d2-promo` i `d2-floating-dock` działają jak dotąd
 
 - **`d2-ma`: usunięta akcja `webhook`** (audyt 2026-12-09, „AKCEPTUJĘ,

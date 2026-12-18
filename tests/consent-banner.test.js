@@ -1,0 +1,48 @@
+// Consent banner (d2-cookies) in dist/consent/: the exact bytes the client
+// pages pin with an SRI hash. Moved from the webflow repo (baner-zgod/) in
+// the stage 1 of the move, decision of Piotr 2026-12-18 (webflow chat).
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = path.join(ROOT, 'webflow-scripts', 'consent', 'd2-cookies-banner.js');
+const DIST = path.join(ROOT, 'dist', 'consent', 'd2-cookies-banner.js');
+const VERSIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'webflow-scripts', 'consent', 'versions.json'), 'utf8'));
+
+// Written here on purpose, not read from versions.json only: a changed file
+// must fail until someone updates both on purpose (new SRI = every page that
+// pins the banner has to change its tag).
+const EXPECTED = { version: '0.1.10', sri: 'sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP' };
+
+const sri = (file) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
+
+test('dist/consent holds the source byte for byte (no minification, no CRLF)', () => {
+  assert.ok(fs.readFileSync(DIST).equals(fs.readFileSync(SRC)), 'dist differs from webflow-scripts/consent');
+  assert.ok(!fs.readFileSync(DIST).includes(Buffer.from('\r')), 'CR in the served file');
+});
+
+test('the served file has the SRI recorded in the repo', () => {
+  assert.equal(sri(DIST), EXPECTED.sri);
+  assert.equal(VERSIONS.current, EXPECTED.version);
+  assert.equal(VERSIONS.versions[VERSIONS.current].sri, EXPECTED.sri);
+});
+
+test('the file says the version it is', () => {
+  assert.match(fs.readFileSync(DIST, 'utf8'), new RegExp("version: '" + EXPECTED.version.replace(/\./g, '\\.') + "'"));
+});
+
+test('the banner is not a loader module (loaded async, and d2-cookies is modules/cookies.js)', () => {
+  const loader = fs.readFileSync(path.join(ROOT, 'webflow-scripts', 'digi2-loader.js'), 'utf8');
+  const list = loader.slice(loader.indexOf('var KNOWN_MODULES'), loader.indexOf('];', loader.indexOf('var KNOWN_MODULES')));
+  assert.doesNotMatch(list, /consent|banner/);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'dist', 'modules', 'd2-cookies-banner.min.js')));
+});
+
+test('.gitattributes keeps the bytes on every machine', () => {
+  const attrs = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
+  assert.match(attrs, /^webflow-scripts\/consent\/\*\.js -text$/m);
+  assert.match(attrs, /^dist\/consent\/\*\.js -text$/m);
+});

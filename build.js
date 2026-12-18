@@ -80,10 +80,29 @@ function formatBytes(bytes) {
 // Build
 // ---------------------------------------------------------------------------
 
+// Files served exactly as written, never minified: the consent banner is
+// pinned on client pages with an SRI hash of its source (webflow repo,
+// baner-zgod/d2-cookies.js), so dist/ must hold the same bytes.
+const VERBATIM_DIRS = ['consent'];
+
+function isVerbatim(relative) {
+  return VERBATIM_DIRS.indexOf(relative.split(path.sep)[0]) !== -1;
+}
+
+function distName(relative) {
+  return isVerbatim(relative) ? relative : relative.replace(/\.js$/, '.min.js');
+}
+
 async function buildFile(file) {
+  if (isVerbatim(file.relative)) {
+    const outPath = path.join(DIST_DIR, distName(file.relative));
+    ensureDir(outPath);
+    fs.copyFileSync(file.src, outPath);
+    console.log(`  ${file.relative.padEnd(30)} ${formatBytes(fs.statSync(file.src).size).padStart(10)}    copied as is (SRI)`);
+    return true;
+  }
   const code = fs.readFileSync(file.src, 'utf8');
-  const minName = file.relative.replace(/\.js$/, '.min.js');
-  const outPath = path.join(DIST_DIR, minName);
+  const outPath = path.join(DIST_DIR, distName(file.relative));
 
   try {
     const result = await minify(code, TERSER_OPTIONS);
@@ -131,9 +150,8 @@ async function buildAll() {
   let totalSrc = 0;
   let totalMin = 0;
   for (const file of files) {
-    const minName = file.relative.replace(/\.js$/, '.min.js');
     totalSrc += fs.statSync(file.src).size;
-    totalMin += fs.statSync(path.join(DIST_DIR, minName)).size;
+    totalMin += fs.statSync(path.join(DIST_DIR, distName(file.relative))).size;
   }
   console.log(`  Total: ${formatBytes(totalSrc)} → ${formatBytes(totalMin)} (${((1 - totalMin / totalSrc) * 100).toFixed(0)}% smaller)\n`);
   return true;
