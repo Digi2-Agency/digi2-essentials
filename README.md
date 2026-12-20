@@ -6265,6 +6265,13 @@ It is not a release gate and does not replace `release:check`. It runs only
 when GitHub Actions are enabled for the repository (Settings → Actions); they
 were off on 2026-12-20, so until then the release gate is the only scan.
 
+What the scan covers: `gitleaks git` walks every ref the checkout has
+(`git log --all`: local branches, remote-tracking branches, tags), so a
+local branch that was never pushed is scanned too, and a clone with fewer
+refs scans fewer commits (593 on piotr-linux, 2026-12-20). A `.gitleaks.toml`
+in the repository root replaces the default rules and changes the result:
+adding one is a change to the gate and goes through review like the script.
+
 ### Pinning, integrity (SRI) and rollback
 
 Audit 2026-12-09. Every stable tag is `@latest` for every client site at once,
