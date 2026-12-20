@@ -6261,9 +6261,13 @@ that cannot be closed, but skipping the gate is now a deliberate act.
 **CI: secret scan only.** `.github/workflows/gitleaks.yml` runs the same
 `gitleaks git` scan on every pull request and push to `main` (official
 binary pinned by version and SHA-256, no third-party action, read-only token).
-It is not a release gate and does not replace `release:check`. It runs only
-when GitHub Actions are enabled for the repository (Settings → Actions); they
-were off on 2026-12-20, so until then the release gate is the only scan.
+It is not a release gate and does not replace `release:check`. GitHub Actions
+are on for this repository only (Piotr, 2026-12-20; every other Digi2-Agency
+repository has them off): organization policy "Selected repositories" with
+`digi2-essentials` alone, and only GitHub-owned actions pinned to a full
+commit SHA may run here — a workflow with any other action, or with a tag
+instead of a SHA, is refused. First runs green on 2026-12-20 (PR #113 and the
+merge to `main`).
 
 What the scan covers: `gitleaks git` walks every ref the checkout has
 (`git log --all`: local branches, remote-tracking branches, tags), so a
