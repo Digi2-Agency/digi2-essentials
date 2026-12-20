@@ -4,7 +4,7 @@
 #   npm run release:check                 # gate only
 #   npm run release:check -- v1.9.3       # + version checks (CHANGELOG entry, tag free, branch)
 #
-# Steps: npm ci → build → dist/ committed → node tests → browser gate (Playwright, any
+# Steps: secrets (gitleaks) → npm ci → build → dist/ committed → node tests → browser gate (Playwright, any
 # installed Chromium — tests/browser/browser.js; pixels strict only with
 # D2_GATE_PIXELS=strict — tests/browser/visual.js;
 # Chromium headless, sandbox/gate-*.html on 127.0.0.1, dist/ files only).
@@ -50,6 +50,16 @@ if [ -n "$VERSION" ]; then
     fi
   fi
 fi
+
+step "secrets (gitleaks)"
+# Audit 2026-12-09: the repository is public and dist/ goes to every client
+# site, so a key committed by mistake is public at once. Whole history, the same
+# scan as .github/workflows/gitleaks.yml; checked false positives go in
+# .gitleaksignore, one fingerprint each. Missing gitleaks is red, not a skip.
+command -v gitleaks >/dev/null 2>&1 \
+  || fail "gitleaks not installed — install it: https://github.com/gitleaks/gitleaks#installing"
+gitleaks git --help >/dev/null 2>&1 || fail "gitleaks too old (needs the 'git' command, 8.19+) — update it"
+gitleaks git --redact --no-banner --log-level warn --exit-code 1 . || fail "gitleaks found a secret — remove it (and rotate the key), or add its fingerprint to .gitleaksignore if it is not one"
 
 step "dependencies (npm ci)"
 # Audit 2026-12-09: the gate built and tested with whatever node_modules the
