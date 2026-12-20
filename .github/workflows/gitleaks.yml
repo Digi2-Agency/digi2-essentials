@@ -1,0 +1,38 @@
+# Secret scan of the whole git history on every pull request and push to main.
+# The repository is public and dist/ goes to every client site through jsDelivr:
+# a key committed by mistake is public the moment it is pushed.
+#
+# gitleaks binary from the official release, pinned by version and SHA-256 (no
+# third-party action; gitleaks-action needs a licence for organisation repos).
+# False positives: .gitleaksignore (one fingerprint each). The release gate
+# (scripts/release-check.sh) runs the same scan locally before every tag.
+name: gitleaks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $f" | sha256sum -c -
+          tar -xzf "$f" gitleaks
+      - name: Scan history
+        run: ./gitleaks git --redact --no-banner --exit-code 1 .

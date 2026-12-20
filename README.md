@@ -6240,6 +6240,7 @@ do not tag. `scripts/release.sh vX.Y.Z "…"` runs it first and stops on red.
 
 | Step | Fails when |
 |---|---|
+| secrets (gitleaks) | `gitleaks git` finds a secret anywhere in the git history (since 2026-12-20; audit 2026-12-09: the repository is public and `dist/` goes to every client site, so a committed key is public the moment it is pushed), or `gitleaks` is not installed / older than 8.19 (red, never a skip — install it from https://github.com/gitleaks/gitleaks#installing). A finding checked by hand as not a secret goes in `.gitleaksignore`, one fingerprint (`commit:file:rule:line`) per line with a dated reason — never a whole rule or path. A real key: remove it **and rotate it**; rewriting history does not take it back from clones and caches |
 | dependencies | `npm ci --ignore-scripts` fails: `package-lock.json` out of step with `package.json` (exact versions since v1.13) or the registry unreachable. The gate always builds with exactly the locked dependencies, and install scripts of dependencies never run on the release machine. Note: `npm ci` deletes and recreates `node_modules` in the checkout the gate runs in (a worktree with its own `node_modules` too), so a locally added package that is not in the lockfile is gone after the gate |
 | version (only with an argument) | not `vX.Y.Z[-pre]`; tag already exists locally or on origin; origin cannot be asked; no `## vX.Y.Z` heading in `CHANGELOG.md`; for a stable tag: HEAD is neither on `origin/main` nor the tip of `origin/release/vX.Y.Z` |
 | build | terser fails on any file (since v1.13 `npm run build` exits with 1; before, it logged the error, exited with 0 and left the OLD dist file in place, so the gate compared a stale build with itself), or `dist/` differs from the committed build (the tag would ship something nobody tested) |
@@ -6256,6 +6257,20 @@ it. A hand-made `git tag` or `npm version` stops at the push.
 `npm install` enables the hook (`core.hooksPath .githooks`), and so does
 `scripts/release.sh`. `git push --no-verify` still gets past it — without CI
 that cannot be closed, but skipping the gate is now a deliberate act.
+
+**CI: secret scan only.** `.github/workflows/gitleaks.yml` runs the same
+`gitleaks git` scan on every pull request and push to `main` (official
+binary pinned by version and SHA-256, no third-party action, read-only token).
+It is not a release gate and does not replace `release:check`. It runs only
+when GitHub Actions are enabled for the repository (Settings → Actions); they
+were off on 2026-12-20, so until then the release gate is the only scan.
+
+What the scan covers: `gitleaks git` walks every ref the checkout has
+(`git log --all`: local branches, remote-tracking branches, tags), so a
+local branch that was never pushed is scanned too, and the number of
+commits scanned differs between clones. A `.gitleaks.toml`
+in the repository root replaces the default rules and changes the result:
+adding one is a change to the gate and goes through review like the script.
 
 ### Pinning, integrity (SRI) and rollback
 
@@ -6391,6 +6406,8 @@ tests/                        ← node:test suites (node --test tests/)
 
 sandbox/                      ← local test pages (gate-*.html = release gate)
 scripts/                      ← release-check.sh, release.sh
+.github/workflows/gitleaks.yml ← CI secret scan (runs when GitHub Actions are on)
+.gitleaksignore               ← checked gitleaks false positives, one fingerprint each
 
 dist/                         ← production (minified only)
   digi2-loader.min.js

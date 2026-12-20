@@ -18,6 +18,16 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Następna wersja — w przygotowaniu, niewydana
 
+- **Skan sekretów (gitleaks) w bramce wydania i w CI** (audyt 2026-12-09,
+  zadanie CRM a3f50113). Bramka `release:check` przed tagiem przeszukuje całą
+  historię git i staje na czerwono przy znalezionym kluczu albo braku
+  `gitleaks` na maszynie wydającej. Ten sam skan jest w
+  `.github/workflows/gitleaks.yml` na każdy PR i push do `main`, gdy na repo
+  włączone są GitHub Actions. Wyjątki (sprawdzone fałszywe trafienia) w
+  `.gitleaksignore`, po jednym odcisku.
+  **Przy podbijaniu wersji:** na stronach klientów nic się nie zmienia, to
+  zmiana tylko w repo. Maszyna, z której wydajesz, potrzebuje `gitleaks`.
+
 - **Baner zgód d2-cookies w bibliotece** (decyzja Piotra 2026-12-18, czat
   webflow: przeniesienie wg rekomendacji architekt-it). Osobny plik
   `dist/consent/d2-cookies-banner.js`, nie moduł loadera: wpina się własnym

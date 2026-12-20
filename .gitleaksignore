@@ -1,0 +1,6 @@
+# gitleaks: findings checked by hand and confirmed as not secrets.
+# One fingerprint per line (commit:file:rule:line) — never a whole rule or path.
+#
+# 2026-12-20: Idempotency-Key in the booking API contract fixture is a sample
+# UUID from the contract, not a credential (generic-api-key false positive).
+78fd66c78bd275fe4794bffd07fc17a29a5a8d7c:tests/fixtures/booking-api/booking.json:generic-api-key:6
