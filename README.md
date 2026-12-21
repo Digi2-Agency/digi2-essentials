@@ -3308,6 +3308,12 @@ What the module does — and does not do:
   sets `position: relative` only if yours is `static`).
 - A `<div>` or a Link Block gets `role="button"` and `tabindex="0"`, and answers
   to Enter / Space. A real `<button>` gets `type="button"` so it can't submit.
+- Only the button itself opens and closes the list. Clicks and keys inside the
+  list stay there: you can click into the search box, type a name with a space
+  and pick a country with the mouse, Enter or Space. Focus then goes back to the
+  phone field. (Versions up to v1.14.0 closed the list on a click or a space.)
+- Prefer a Div Block or a Link Block over a Button: HTML does not allow a search
+  box inside a `<button>`. The module handles it, a screen reader may not.
 - Leave the value empty (`d2-country-picker-toggle`) and it takes the phone field
   in the same `<label>` or `<form>`. With several fields, name them.
 
