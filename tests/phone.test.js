@@ -132,10 +132,10 @@ test('check(): what counts as a number, without a picker', () => {
     ['600100200', ['600-100-200', 'PL', null]], ['+48600100200', ['600-100-200', 'PL', null]], ['0048 600 100 200', ['600-100-200', 'PL', null]],
     ['48600100200', ['600-100-200', 'PL', null]], 
     // Poland dials no zero: a Ukrainian number without its code, not +48 671234567.
-    ['0671234567', ['0671234567', 'PL', 'long']], ['067 123 45 67', ['0671234567', 'PL', 'long']], ['0600100200', ['0600100200', 'PL', 'long']],
-    ['+48 0671234567', ['0671234567', 'PL', 'long']], ['48 0671234567', ['480671234567', 'PL', 'long']], ['067123456', ['067-123-456', 'PL', 'short']],
-    ['067123', ['067-123', 'PL', 'short']], ['0', ['0', 'PL', 'short']], ['048600100200', ['600-100-200', 'PL', null]],
-    ['+48 (0) 600 100 200', ['0600100200', 'PL', 'long']],
+    ['0671234567', ['0671234567', 'PL', 'zero']], ['067 123 45 67', ['0671234567', 'PL', 'zero']], ['0600100200', ['0600100200', 'PL', 'zero']],
+    ['+48 0671234567', ['0671234567', 'PL', 'zero']], ['48 0671234567', ['480671234567', 'PL', 'long']], ['067123456', ['067-123-456', 'PL', 'zero']],
+    ['067123', ['067-123', 'PL', 'zero']], ['0', ['0', 'PL', 'zero']], ['048600100200', ['600-100-200', 'PL', null]],
+    ['+48 (0) 600 100 200', ['0600100200', 'PL', 'zero']],
     ['481234567', ['481-234-567', 'PL', null]], ['4812345678', ['4812345678', 'PL', 'long']], ['600', ['600', 'PL', 'short']],
     ['+380 067 123 45 67', ['+380671234567', 'UA', null]], ['+38', ['+38', 'PL', 'short']], ['+48', ['+48', 'PL', 'short']],
     ['+225 0701020304', ['+2250701020304', 'CI', null]], ['+39 06 1234 5678', ['+390612345678', 'IT', null]],
@@ -149,7 +149,7 @@ test('check(): what counts as a number, without a picker', () => {
   // Elsewhere the zero is a trunk prefix and still goes.
   assert.deepEqual(c('0671234567', { country: 'UA' }), ['671234567', 'UA', null]);
   assert.deepEqual(c('01512 3456789', { country: 'DE' }), ['15123456789', 'DE', null]);
-  assert.deepEqual(c('0671234567', { length: 'PL:9-10' }), ['067-123-4567', 'PL', 'long'], 'also with a wider length of your own');
+  assert.deepEqual(c('0671234567', { length: 'PL:9-10' }), ['067-123-4567', 'PL', 'zero'], 'also with a wider length of your own');
   assert.equal(phone.check('').valid, false);
   assert.equal(phone.check('600100200').valid, true);
 });
@@ -165,7 +165,7 @@ test('too many digits are never cut', () => {
 test('detect-code off: only a plus means a dialing code', () => {
   const { phone } = page({ tag: Object.assign({ 'd2-phone-detect-code': 'false' }, SITE) });
   assert.equal(phone.check('48600100200').error, 'long');
-  assert.equal(phone.check('0048600100200').error, 'long');
+  assert.equal(phone.check('0048600100200').error, 'zero');
   assert.equal(phone.check('+48600100200').formatted, '600-100-200');
 });
 
@@ -277,6 +277,12 @@ test('texts: built-in pl / en, {length}, attribute read whole, messages option',
   assert.equal(say({}, '600', { 'd2-phone-message-short': 'Za krótki; {length} cyfr @ PL' }), 'Za krótki; 9 cyfr @ PL');
   assert.equal(say({}, '600', {}, { messages: { short: 'Jeszcze trochę' } }), 'Jeszcze trochę');
   assert.equal(say({}, '600100200'), '');
+  // Not "too long, 9 digits": that would make the visitor delete the zero.
+  assert.equal(say({}, '0671234567'), 'Polski numer nie zaczyna się od zera. Przy numerze z zagranicy wpisz kierunkowy po znaku +.');
+  assert.equal(say({}, '+48 067'), 'Polski numer nie zaczyna się od zera. Przy numerze z zagranicy wpisz kierunkowy po znaku +.');
+  assert.equal(say({ lang: 'en' }, '0671234567'), 'A Polish number does not start with a zero. For a number from abroad type the dialing code after a + sign.');
+  assert.equal(say({}, '0671234567', { 'd2-phone-message-zero': 'Bez zera' }), 'Bez zera');
+  assert.equal(say({}, '0671234567', { 'd2-phone-message-long': 'Za długi' }).includes('Za długi'), false, 'the text for a long number is not for this one');
 });
 
 // ---- the field --------------------------------------------------------------
@@ -327,9 +333,10 @@ test('0671234567 with Poland is refused; Ukraine picked from the list makes it r
     p.digi2.emit('loaded');
     x.value = typed;
     p.digi2.phone.get(x).refresh();
-    assert.deepEqual([x.value, iso, p.digi2.phone.get(x).error().reason], [refused, 'PL', 'long'], mode);
+    assert.deepEqual([x.value, iso, p.digi2.phone.get(x).error().reason], [refused, 'PL', 'zero'], mode);
+    assert.match(p.digi2.phone.get(x).error().message, /wybierz kraj albo wpisz kierunkowy/, 'a picker on the field: the list is the way out');
     p.digi2.phone.get(x).refresh();
-    assert.equal(p.digi2.phone.get(x).error().reason, 'long', mode + ': still refused when read again');
+    assert.equal(p.digi2.phone.get(x).error().reason, 'zero', mode + ': still refused when read again');
     iso = 'UA';
     x.value = rewritten;                    // what the picker writes in this mode
     p.digi2.emit('country-picker:change', { input: x, iso });

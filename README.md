@@ -109,7 +109,7 @@ Only the modules you declare get loaded. Loader: **5.9 KB** min / **2.4 KB** gzi
 | `d2-cookies` | cookies | 1.2 KB | get/set/remove/getAll |
 | `d2-forms` | forms | 18.9 KB | UTM tracking + validation + password toggle + consent master |
 | `d2-country-picker` | country-picker | 27.5 KB | Phone country picker — flag + dialing code written into the number |
-| `d2-phone` | phone | 17.2 KB | Phone number layout, length check, code without a plus, value sent — set per site |
+| `d2-phone` | phone | 17.9 KB | Phone number layout, length check, code without a plus, value sent — set per site |
 | `d2-tabs` | tabs | 5.8 KB | Tabs & accordions with animations |
 | `d2-sliders` | sliders | 7.8 KB | Carousel with touch/drag, autoplay, CMS feed (start/end/index) |
 | `d2-animate` | animate | 5.2 KB | 22 scroll animation presets + stagger |
@@ -3504,7 +3504,7 @@ before** — the file is not even loaded (a browser test compares it with v1.14.
 | `d2-phone-country="PL"` | `PL` | Country of a number without a code when the field has no country picker |
 | `d2-phone-detect-code="false"` | on | Stop reading `0048…` and `48…` as `+48…` |
 | `d2-phone-output="digits"` | `formatted` | What the form sends: digits, or the number as shown |
-| `d2-phone-message-short` / `-long` / `-code` | built-in pl / en | Error texts, `{length}` = digits needed. Read whole, so `;` and `@` are safe |
+| `d2-phone-message-short` / `-long` / `-code` / `-zero` | built-in pl / en | Error texts, `{length}` = digits needed. `zero` = a Polish number with a zero in front. Read whole, so `;` and `@` are safe |
 | `d2-phone-error-text` | — | Your own element for the text in a form **without** `d2-forms` |
 
 Put them on the loader tag for the whole site, or on a wrapper / form / field to
@@ -3522,7 +3522,7 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 | `600-10` | `600-10` | refused: too short |
 | `6001002003` | `6001002003` | refused: too long, **nothing is cut** |
 | `380671234567` | `380671234567` | refused: a foreign code needs `+` or `00` |
-| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567`. The zero stays in an unfinished number too |
+| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567`. The zero stays in an unfinished number too. The message names the way out (choose the country, type the code after `+`), not the number of digits |
 | `+48 (0) 600 100 200` | `0600100200` | refused, for the same reason |
 | `+380 67 123 45 67`, `00380671234567` | picker: Ukraine + `671234567`; no picker: `+380671234567` | accepted |
 | `+999 123 456` with a picker | `+999123456` | refused: no such code |
@@ -3546,7 +3546,7 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
   the code stays in the field (`+48 600-100-200`). A number starting with a code
   is moved to the picker when the visitor leaves the field or submits.
 - **`d2-forms`** — the result is its `phone` rule, with error names `phoneShort`,
-  `phoneLong`, `phoneCode` (also keys of `errorMessages`, which win over the
+  `phoneLong`, `phoneCode`, `phoneZero` (also keys of `errorMessages`, which win over the
   attributes). The text lands in `[d2-form-error-text]`.
 - **Without `d2-forms`** — the browser's own validation blocks the submit
   (`setCustomValidity`). With `novalidate` or a `[d2-phone-error-text]` element the
