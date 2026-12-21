@@ -84,8 +84,8 @@
  * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
  *
  * With d2-phone (v1.16) the `phone` rule of its fields is the module's: errors
- * phoneShort / phoneLong / phoneCode, texts from d2-phone-message-* or
- * errorMessages. Without d2-phone nothing changes.
+ * phoneShort / phoneLong / phoneCode / phoneZero, texts from d2-phone-message-*
+ * or errorMessages. Without d2-phone nothing changes.
  */
 (function () {
   'use strict';
@@ -940,7 +940,7 @@
       var userMessages = this.options.errorMessages;
       var isCustom = !!(userMessages && userMessages[ruleName]);
       var msg = (isCustom ? userMessages[ruleName] : null)
-        || (this._phoneMessages && this._phoneMessages[ruleName])   // phoneShort / phoneLong / phoneCode
+        || (this._phoneMessages && this._phoneMessages[ruleName])   // phoneShort / phoneLong / phoneCode / phoneZero
         || DEFAULT_ERROR_MESSAGES[ruleName] || ruleName;
       _log('error message → ' + ruleName, { custom: isCustom, message: msg });
       if (ruleParam !== undefined && ruleParam !== true) {
