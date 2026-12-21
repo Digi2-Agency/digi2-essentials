@@ -2093,6 +2093,7 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><td>While typing</td><td>Paste or type <code>+380…</code> and the flag follows the number</td></tr>
       <tr><td>On blur</td><td>The number gets its prefix: <code>0601234567</code> → <code>+48 601234567</code> (the national trunk zero goes)</td></tr>
       <tr><td>On submit</td><td>Normalised again in the capture phase, so <code>d2-forms</code> validates the final number</td></tr>
+      <tr><td>Enter in the search box</td><td>Picks the highlighted or first country. With no match nothing happens, and the form is never sent</td></tr>
       <tr><td>Switching country</td><td>Rewrites an existing prefix: PL → DE turns <code>+48 601…</code> into <code>+49 601…</code></td></tr>
     </table>
 
@@ -2164,7 +2165,7 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><th>Layout</th><th>What you get</th></tr>
       <tr><td><code>inside</code> (default)</td><td>Flag inside the field, intl-tel-input style. The module measures its button and sets the field’s left padding — drop any left-icon class from the field, the flag becomes the icon</td></tr>
       <tr><td><code>split</code></td><td>Flag + caret as its own box on the left. The module wraps the field in a flex row, puts the button <strong>before</strong> it in the DOM (Tab reaches the country first) and matches heights. The field’s padding is not touched</td></tr>
-      <tr><td>Your own toggle</td><td><code>d2-country-picker-toggle="PHONE"</code> on a Div / Link Block / Button you built. The field is not wrapped, moved or padded; the list is appended inside your element. Div and Link Block get <code>role="button"</code> + <code>tabindex="0"</code>, a real button gets <code>type="button"</code>. Empty value = the phone field in the same <code>&lt;label&gt;</code> or <code>&lt;form&gt;</code></td></tr>
+      <tr><td>Your own toggle</td><td><code>d2-country-picker-toggle="PHONE"</code> on a Div / Link Block / Button you built. The field is not wrapped, moved or padded; the list is appended inside your element. Div and Link Block get <code>role="button"</code> + <code>tabindex="0"</code>, a real button gets <code>type="button"</code>. Empty value = the phone field in the same <code>&lt;label&gt;</code> or <code>&lt;form&gt;</code> Only the button itself opens and closes the list; clicks, spaces and Enter inside the list stay there. Prefer a Div or Link Block: HTML does not allow a search box inside a <code>&lt;button&gt;</code></td></tr>
     </table>
     <div class="wf-map">
       <div class="wf-el">

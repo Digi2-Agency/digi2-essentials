@@ -18,6 +18,16 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Następna wersja — w przygotowaniu, niewydana
 
+- **Własny przycisk kraju z Designera: lista nie zamyka się już sama**
+  (`d2-country-picker-toggle`). Do tej pory klik w pole „Szukaj kraju” albo
+  spacja zamykały listę, więc nie dało się wpisać „Wielka Brytania”, a w Div
+  i Link Blocku nie dało się wybrać kraju klawiaturą. Teraz listę otwiera
+  i zamyka tylko sam przycisk, a po wyborze kursor wraca do pola telefonu.
+- **Enter w polu „Szukaj kraju” nie wysyła formularza**, gdy nic nie pasuje do
+  wpisanego tekstu. Dotyczy wszystkich układów `d2-country-picker`.
+  **Przy podbijaniu wersji:** nic nie trzeba zmieniać na stronach. Poza tymi
+  dwoma przypadkami przełącznik kraju działa jak dotąd.
+
 - **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra
   2026-12-17, zadanie CRM 561d7d8e). Nowy atrybut na tagu loadera, obok
   `d2-attribution`. Dopóki odwiedzający nie da zgody `analytics_storage`

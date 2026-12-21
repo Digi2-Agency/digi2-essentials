@@ -501,6 +501,13 @@
       this.search = search;
       search.addEventListener('input', function () { self._renderOptions(search.value); });
       search.addEventListener('keydown', function (e) { self._onMenuKey(e); });
+      // Inside a real <button> the browser presses the button when Space is
+      // released, also in a field within it (Chromium, Firefox).
+      if (toggle.tagName === 'BUTTON' && this.layout === 'custom') {
+        search.addEventListener('keyup', function (e) {
+          if ((e.key === ' ' || e.key === 'Spacebar') && e.preventDefault) e.preventDefault();
+        });
+      }
     }
 
     this.optionsBox = document.createElement('div');
@@ -520,14 +527,21 @@
     this.setCountry(start.iso, { silent: true, rewrite: false });
 
     // --- wiring -------------------------------------------------------------
+    // In the author's own toggle the list is a child of the button, so its clicks
+    // and keys come up here too. They belong to the list, not to the button.
+    // preventDefault stays for them: a label around the toggle would pass the
+    // click on to the phone field, a Link Block would jump to its address.
+    var fromList = function (e) { return menu.contains(e.target); };
     toggle.addEventListener('click', function (e) {
       e.preventDefault();
+      if (fromList(e)) return;
       self.isOpen() ? self.close() : self.open();
     });
 
     if (this.layout === 'custom' && toggle.tagName !== 'BUTTON') {
       toggle.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        if (fromList(e)) return;
         if (e.preventDefault) e.preventDefault();
         self.isOpen() ? self.close() : self.open();
       });
