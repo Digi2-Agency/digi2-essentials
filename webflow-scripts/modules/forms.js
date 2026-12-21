@@ -1624,6 +1624,13 @@
       if (this.options.pageMeta && this._findField('PAGE_REFERRER', false)) {
         this._setTrackingField('PAGE_REFERRER', this._pageReferrer(), false);
       }
+      // A referrer field the site put in the form itself (PAGE_REFERRER,
+      // REFERRER) is the site's and normally left alone — but not while
+      // consent-required blocks the source (review #115).
+      if (blocked) {
+        var ownRef = this._findField('PAGE_REFERRER', false);
+        if (ownRef) ownRef.value = '';
+      }
     }
 
     // Origin and path only: the query of the previous page is not ours to keep.

@@ -281,7 +281,9 @@ Atrybut `d2-attribution-consent-required` na tagu loadera (alias `data-…`, `fa
 jednej stronie: dopóki `analytics_storage` nie jest `granted`, `fields()` / `fill()` zwracają puste `UTM_*`, click id
 i `ATTRIBUTION_PATH`, `ATTRIBUTION_STATUS=no-consent`; d2-forms czyści `PAGE_REFERRER`, ID GA i kontekst leada dla
 datalayer. `get()` i `value()` bez zmian (reguły popupów w przeglądarce). Zgoda na stronie → `attribution:change`
-→ pola od razu pełne (zapis historii jak dotąd, §3.3). Strony bez atrybutu: bez zmian. Zastępuje obejście
+→ pola od razu pełne: bieżąca odsłona i odsłony, na których zgoda już była (zapis historii jak dotąd, §3.3). Odsłona
+sprzed zgody nie wraca, bo bez zgody nic nie jest zapisywane: wejście z reklamy na A i zgoda dopiero na B = lead bez UTM
+z A. Zachowanie tych wejść wymagałoby zapisu bez zgody, czyli zmiany AT-D8 (decyzja Piotra, nie ten PR). Recenzja #115. Strony bez atrybutu: bez zmian. Zastępuje obejście
 `formularze-standard/d2-atrybucja-pola-1-3.html` 1.3.0 w repo webflow (PR webflow 271, Mapeciaki).
 
 ## 6. Ryzyka i otwarte

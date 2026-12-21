@@ -601,6 +601,30 @@ test('v1.15 consent-required="false" and no attribute: this pageview goes into t
   });
 });
 
+test('v1.15 consent-required: Consent Mode default granted (no banner) opens the lead source', () => {
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ, dataLayer: [gtagArgs('consent', 'default', { analytics_storage: 'granted' })] });
+  assert.equal(p.attribution.leadSourceAllowed(), true);
+  assert.equal(p.attribution.fields().UTM_SOURCE, 'google');
+});
+
+test('v1.15 consent-required: a GTM template banner (Google tag state only) opens it too', () => {
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ });
+  p.window.google_tag_data = { ics: { entries: { analytics_storage: { default: false, update: true } } } };
+  assert.equal(p.attribution.leadSourceAllowed(), true);
+  assert.equal(p.attribution.fields().UTM_SOURCE, 'google');
+});
+
+test('v1.15 consent-required: an entry from a page before consent is not kept — only this pageview and later ones', () => {
+  const storage = makeStorage();
+  pageview({ url: AD_URL, scriptAttrs: REQ, storage });   // page A from the ad, no answer yet
+  const dl = [];
+  const b = pageview({ url: 'https://site.pl/kontakt', referrer: 'https://site.pl/', now: T0 + 60e3, scriptAttrs: REQ, storage, dataLayer: dl });
+  dl.push(gtagArgs('consent', 'update', { analytics_storage: 'granted' }));
+  const f = b.attribution.fields();
+  assert.equal(f.UTM_SOURCE, '', 'the ad on page A was never stored');
+  assert.equal(f.ATTRIBUTION_PATH, '2026-10-02 (direct)/(none)/(not set)');
+});
+
 test('v1.15 data-d2-attribution-consent-required works as an alias', () => {
   const p = pageview({ url: AD_URL, scriptAttrs: { 'data-d2-attribution-consent-required': 'true' } });
   assert.equal(p.attribution.fields().UTM_SOURCE, '');

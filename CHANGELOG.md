@@ -26,7 +26,10 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   `PAGE_REFERRER` i ID GA są puste, a d2-forms nie podaje `lead_source` do
   datalayer. `ATTRIBUTION_STATUS` zostaje `no-consent`, więc w CRM dalej
   widać, ile leadów przyszło bez zgody. Po zgodzie, także danej na tej samej
-  stronie, wracają wszystkie UTM i historia wejść z poprzednich stron. Reguły
+  stronie, pola od razu się wypełniają: UTM i ścieżka z bieżącej odsłony oraz
+  z wcześniejszych odsłon i wizyt, na których zgoda już była. Wejście sprzed
+  zgody nie wraca: kto wszedł z reklamy na stronę A, a zgodził się dopiero na
+  B, wyśle lead bez UTM z A, bo bez zgody warstwa niczego nie zapisuje. Reguły
   popupów (`d2-popup-utm`) dalej widzą bieżącą odsłonę, bo nic nie wysyłają.
   Wartość `false` wyłącza. Nowa metoda `digi2.attribution.leadSourceAllowed()`.
   **Przy podbijaniu wersji:** strony bez nowego atrybutu działają jak dotąd.

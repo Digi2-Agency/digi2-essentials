@@ -1133,7 +1133,7 @@ test('submitting with Enter still reports the attempt', () => {
 // d2-attribution (v1.11): fields from the loader's digi2.attribution, no cookies
 // ---------------------------------------------------------------------------
 
-function attributionEnv(fields) {
+function attributionEnv(fields, cookie = '') {
   const body = createElement('body');
   const wrapper = createElement('div', { 'd2-form': 'lead' });
   const form = createElement('form');
@@ -1146,7 +1146,7 @@ function attributionEnv(fields) {
     querySelector(selector) { return body.querySelector(selector); },
     querySelectorAll(selector) { return body.querySelectorAll(selector); },
   };
-  Object.defineProperty(document, 'cookie', { get: () => '', set: (v) => writes.push(v) });
+  Object.defineProperty(document, 'cookie', { get: () => cookie, set: (v) => writes.push(v) });
   const current = Object.assign({}, fields);
   const listeners = {};
   const window = {
@@ -1923,8 +1923,8 @@ const BLANK_FIELDS = {
   GCLID: '', FBCLID: '', MSCLKID: '', ATTRIBUTION_PATH: '', ATTRIBUTION_STATUS: 'no-consent',
 };
 
-function blockedEnv() {
-  const env = attributionEnv(BLANK_FIELDS);
+function blockedEnv(cookie = '') {
+  const env = attributionEnv(BLANK_FIELDS, cookie);
   env.allowed = false;
   env.document.referrer = 'https://www.google.com/search?q=mieszkania';
   env.window.digi2.attribution.leadSourceAllowed = () => env.allowed;
@@ -1976,4 +1976,33 @@ test('v1.15 consent-required, no consent: the lead context for datalayer carries
   assert.equal(d.leadSource, null);
   assert.equal(d.leadMedium, null);
   assert.equal(d.hasFbclid, false);
+});
+
+test('v1.15 consent-required, no consent: no GA id even with a _ga cookie; back after consent (review #115)', () => {
+  const env = blockedEnv('_ga=GA1.1.111.222');
+  env.window.digi2.forms.create('lead', { autoValidation: false, pageMeta: false });
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '');
+  env.allowed = true;
+  env.listeners['attribution:change'].forEach((fn) => fn({}));
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '111.222');
+});
+
+test('v1.15 consent-required, no consent: the site\'s own PAGE_REFERRER / REFERRER field is emptied too (review #115)', () => {
+  ['PAGE_REFERRER', 'REFERRER'].forEach((name) => {
+    const env = blockedEnv();
+    const own = createElement('input', { name });
+    own.value = 'https://www.google.com/';
+    env.form.appendChild(own);
+    env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+    assert.equal(own.value, '', name);
+  });
+});
+
+test('v1.15 without consent-required the site\'s own PAGE_REFERRER field stays the site\'s', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  const own = createElement('input', { name: 'PAGE_REFERRER' });
+  own.value = 'site-value';
+  env.form.appendChild(own);
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(own.value, 'site-value');
 });

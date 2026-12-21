@@ -481,9 +481,13 @@ alias `data-…`, value `false` = off). Until `analytics_storage` is granted
 lead context d2-forms gives datalayer has no `lead_source` and
 `has_gclid` / `has_fbclid` false. `ATTRIBUTION_STATUS` stays `no-consent`,
 so the CRM still counts leads without consent. `PAGE_URL` already drops
-`utm_*` and click ids without consent. Consent given on the page brings
-everything back at once (`attribution:change`, and again on submit): every
-UTM and the visit history. `get()` and `value()` still see this pageview —
+`utm_*` and click ids without consent. A referrer field the site put in the
+form itself (`PAGE_REFERRER`, `REFERRER`) is emptied too. Consent given on
+the page fills the fields at once (`attribution:change`, and again on
+submit): UTM and the path of this pageview and of earlier pageviews and
+visits made with consent. A pageview before consent does not come back —
+without consent nothing is stored, so an ad landing on page A with consent
+given only on page B leaves the lead without A's UTM. `get()` and `value()` still see this pageview —
 popup rules (`d2-popup-utm`) run in the browser and send nothing.
 `digi2.attribution.leadSourceAllowed()` says whether the lead may carry a
 source now; `consentRequired` whether the option is on. Sites without the
