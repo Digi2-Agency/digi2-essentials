@@ -164,9 +164,7 @@ for (const how of ['type', 'paste', 'fill']) {
   });
 }
 
-// Without a picker: the cases of the webflow team (osiedlelatawcow/
-// pola-standard-2026-12/testy/telefon.js). One differs on purpose: two numbers
-// in one field stay whole instead of being cut to 16 digits.
+// Without a picker. Two numbers in one field stay whole: never cut, refused.
 const PLAIN = [
   ['600100200', '600-100-200', true], ['600 100 200', '600-100-200', true], ['+48 600 100 200', '600-100-200', true],
   ['0048600100200', '600-100-200', true], ['48600100200', '600-100-200', true], ['22 123 45 67', '221-234-567', true],
@@ -241,7 +239,7 @@ test('another country in the picker: its layout, its length, the error follows',
   expect(await pick('UA')).toBe('67 123 45 67');
   expect(await pick('PL')).toBe('671-234-567');
   await enter(page, 'osobno', '12345678', 'type');
-  expect(await outcome(page, 'osobno')).toMatchObject({ error: 'phoneShort', text: 'Numer telefonu jest za krótki. Liczba cyfr: 9.' });
+  expect(await outcome(page, 'osobno')).toMatchObject({ error: 'phoneShort', text: 'Numer telefonu jest za krótki. Wymagana liczba cyfr: 9.' });
   expect(await pick('DK')).toBe('12345678');
   await expect(page.locator(field('osobno'))).not.toHaveAttribute('d2-error');
   await expect(page.locator('#osobno .blad')).toBeHidden();
@@ -319,7 +317,7 @@ test('the browser checks, the text goes to your element: no bubble, focus on the
   }, field('natywny'));
   await enter(page, 'natywny', '6001002003', 'type');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#natywny [d2-phone-error-text]')).toHaveText('Numer telefonu jest za długi. Liczba cyfr: 9.');
+  await expect(page.locator('#natywny [d2-phone-error-text]')).toHaveText('Numer telefonu jest za długi. Wymagana liczba cyfr: 9.');
   await expect(page.locator('#natywny [d2-phone-error-text]')).toBeVisible();
   await expect(page.locator(field('natywny'))).toBeFocused();
   expect(await page.evaluate(() => [window.__bubble, window.__sent.length])).toEqual([false, 0]);
@@ -336,4 +334,74 @@ test('a number written by a script counts at the submit, not the verdict on the 
   await enter(page, 'natywny', '600', 'type');
   expect(await press('600100200')).toEqual(['600100200']);
   expect(await press('600')).toEqual([]);
+});
+
+// A field nobody can correct must not stop the form: the lead would be lost
+// without a word. The same number in a field on the screen still stops it.
+const press = (page, form, submit) => page.evaluate(([f, how]) => {
+  const el = document.getElementById(f);
+  window.__sent.length = 0;
+  if (how === 'requestSubmit') el.requestSubmit(); else el.querySelector('button[type=submit]').click();
+  return window.__sent.length;
+}, [form, submit]);
+
+const OUT_OF_REACH = {
+  'display: none': (x) => { x.closest('.pole').style.display = 'none'; },
+  'visibility: hidden (a Webflow slide)': (x) => { x.closest('.pole').style.visibility = 'hidden'; },
+  readonly: (x) => { x.readOnly = true; },
+};
+
+for (const [name, change] of Object.entries(OUT_OF_REACH)) {
+  test('a short number out of reach does not stop the form: ' + name, async ({ page }) => {
+    await open(page);
+    for (const form of ['natywny', 'wlasny', 'osobno', 'prefiks', 'zwykly']) {   // browser check, novalidate, d2-forms
+      await enter(page, form, '600', 'type');
+      expect(await press(page, form), form + ', on the screen').toBe(0);
+      await page.evaluate(([s, fn]) => { new Function('x', 'return (' + fn + ')(x)')(document.querySelector(s)); }, [field(form), String(change)]);
+      expect(await press(page, form), form + ', out of reach').toBe(1);
+    }
+  });
+}
+
+test('a second phone field in a closed step: the form goes, and stops again when the step opens', async ({ page }) => {
+  await open(page);
+  for (const form of ['natywny', 'wlasny']) {
+    await enter(page, form, '600100200', 'type');
+    await page.evaluate((f) => {
+      const step = document.createElement('div');
+      step.className = 'krok';
+      step.style.display = 'none';
+      step.innerHTML = '<input type="tel" name="PHONE2" value="600">';
+      document.getElementById(f).prepend(step);
+    }, form);
+    await page.waitForFunction((f) => !!document.querySelector('#' + f + ' [name=PHONE2]')._d2Phone, form);
+    expect(await press(page, form), form).toBe(1);
+    await page.evaluate((f) => { document.querySelector('#' + f + ' .krok').style.display = ''; }, form);
+    expect(await press(page, form), form + ', open').toBe(0);
+  }
+});
+
+test('hidden after typing, sent by a script with requestSubmit()', async ({ page }) => {
+  await open(page);
+  await enter(page, 'natywny', '600', 'type');
+  expect(await press(page, 'natywny', 'requestSubmit')).toBe(0);
+  await page.evaluate(() => document.activeElement.blur());   // hiding a focused field blurs it, and that alone would help
+  await page.evaluate((s) => { document.querySelector(s).closest('.pole').style.display = 'none'; }, field('natywny'));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await press(page, 'natywny', 'requestSubmit')).toBe(1);
+});
+
+test('a button with formnovalidate (Back, Save draft) is not stopped', async ({ page }) => {
+  await open(page);
+  for (const form of ['natywny', 'wlasny']) {
+    await enter(page, form, '600', 'type');
+    expect(await page.evaluate((f) => {
+      const b = document.createElement('button');
+      b.formNoValidate = true;
+      document.getElementById(f).append(b);
+      b.click();
+      return window.__sent.splice(0).map((r) => r.PHONE);
+    }, form), form).toEqual(['600']);
+    expect(await press(page, form), form + ', the usual button').toBe(0);
+  }
 });

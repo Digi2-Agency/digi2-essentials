@@ -2318,7 +2318,9 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
       <tr><td>Without <code>d2-forms</code></td><td>The browser blocks the submit and shows the text. With <code>novalidate</code> or a <code>d2-phone-error-text</code> element the module does it itself</td></tr>
       <tr><td>Country changed in the picker</td><td>The number is laid out and checked again for the new country</td></tr>
       <tr><td><code>d2-phone-output="digits"</code></td><td>The digits are in the field during the <code>submit</code> event, then the layout comes back. Code that reads the field later: <code>digi2.phone.get(input).value()</code></td></tr>
-      <tr><td><code>pattern</code> or a short <code>maxlength</code> on the field</td><td>Taken off: they would refuse the separators or cut a pasted number</td></tr>
+      <tr><td>Hidden, <code>readonly</code> or <code>disabled</code> field, a closed step or tab</td><td>Never stops the form — nobody could correct the number there. A <code>formnovalidate</code> button is not stopped either</td></tr>
+      <tr><td><code>type="tel"</code> used for something else (tax number, postcode)</td><td>The loader flag covers it too: it would be checked as a phone and lose its <code>pattern</code>. Put <code>d2-phone="false"</code> on that field</td></tr>
+      <tr><td><code>pattern</code> or a short <code>maxlength</code> on the field</td><td>Taken off: they would refuse the separators or cut a pasted number. Remove a <code>pattern</code> that requires dashes in the Designer as well — if the module ever fails to load, it refuses a correct number</td></tr>
       <tr><td>Wide length range, e.g. Germany’s 5–13</td><td>The own code without a plus (<code>49…</code>) is ambiguous. Set the length: <code>DE:7-11</code></td></tr>
       <tr><td>Another phone mask on the page</td><td>Remove it — two masks fight over one field</td></tr>
       <tr><td>Loader from <code>@latest</code></td><td>Add <code>d2-phone</code> only after a stable release contains the module, or pin the version</td></tr>

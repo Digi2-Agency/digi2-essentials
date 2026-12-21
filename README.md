@@ -109,7 +109,7 @@ Only the modules you declare get loaded. Loader: **5.9 KB** min / **2.4 KB** gzi
 | `d2-cookies` | cookies | 1.2 KB | get/set/remove/getAll |
 | `d2-forms` | forms | 18.9 KB | UTM tracking + validation + password toggle + consent master |
 | `d2-country-picker` | country-picker | 24.2 KB | Phone country picker — flag + dialing code written into the number |
-| `d2-phone` | phone | 16.7 KB | Phone number layout, length check, code without a plus, value sent — set per site |
+| `d2-phone` | phone | 17.1 KB | Phone number layout, length check, code without a plus, value sent — set per site |
 | `d2-tabs` | tabs | 5.8 KB | Tabs & accordions with animations |
 | `d2-sliders` | sliders | 7.8 KB | Carousel with touch/drag, autoplay, CMS feed (start/end/index) |
 | `d2-animate` | animate | 5.2 KB | 22 scroll animation presets + stagger |
@@ -3509,6 +3509,9 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 - Another country in the picker lays the number out again and checks it again.
 - A number of a country without a layout is shown as digits.
 - An empty field is not this module's business — `required` decides.
+- A field nobody can correct never stops the form: hidden (`display: none`, a
+  closed step or tab, a Webflow slide), `readonly` or `disabled`. A button with
+  `formnovalidate` (Back, Save draft) is not stopped either.
 
 ### With other modules
 
@@ -3532,7 +3535,12 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 - With `digits` a number that carries its code keeps the plus: `+380671234567`.
 - `pattern` and a `maxlength` under 40 are taken off handled fields: they would
   refuse the separators or cut a pasted number before it can be checked.
-  `destroy()` puts them back.
+  `destroy()` puts them back. **Remove a `pattern` that requires separators
+  (`\d{3}-\d{3}-\d{3}`) in the Designer too:** if `phone.min.js` ever fails to
+  load, that pattern refuses a correct `600100200`.
+- **The flag on the loader tag means every `type="tel"`.** A tax number or a
+  postcode built with that type would be checked as a phone and lose its own
+  `pattern`: put `d2-phone="false"` on that field.
 - Only a leading `0` counts as a trunk prefix, and it stays in countries where it is
   part of the number (Italy, Ivory Coast…).
 - `48…` without a plus is read as a code only when the rest fits the country's

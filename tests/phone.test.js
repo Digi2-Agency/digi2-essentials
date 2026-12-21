@@ -136,7 +136,8 @@ test('check(): what counts as a number, without a picker', () => {
     ['+225 0701020304', ['+2250701020304', 'CI', null]], ['+39 06 1234 5678', ['+390612345678', 'IT', null]],
     ['+1 416 555 0123', ['+14165550123', 'US', null]], ['', ['', 'PL', null]], ['abc', ['', 'PL', null]],
     // No such country in the table: whole, and long enough to be a number.
-    ['+800 1234 5678', ['+80012345678', 'PL', null]], ['+999 1', ['+9991', 'PL', 'short']], ['+9991234567890123', ['+9991234567890123', 'PL', 'long']],
+    ['+800 1234 5678', ['+80012345678', 'PL', null]], ['+999 1', ['+9991', 'PL', 'short']],
+    ['+883 123 456', ['+883123456', 'PL', 'short']], ['+883 123 456 7', ['+8831234567', 'PL', null]], ['+9991234567890123', ['+9991234567890123', 'PL', 'long']],
   ]) assert.deepEqual(c(n), want, n);
   assert.deepEqual(c('416 555 0123', { country: 'CA' }), ['4165550123', 'CA', null]);
   assert.deepEqual(c('+1 416 555 0123', { country: 'CA' }), ['4165550123', 'CA', null], 'the home country keeps a shared code');
@@ -259,11 +260,11 @@ test('texts: built-in pl / en, {length}, attribute read whole, messages option',
     enter(p, x, n);
     return x.validity;
   };
-  assert.equal(say({}, '600'), 'Numer telefonu jest za krótki. Liczba cyfr: 9.');
-  assert.equal(say({}, '+49 1'), 'Numer telefonu jest za krótki. Liczba cyfr bez kierunkowego: 5–13.');
+  assert.equal(say({}, '600'), 'Numer telefonu jest za krótki. Wymagana liczba cyfr: 9.');
+  assert.equal(say({}, '+49 1'), 'Numer telefonu jest za krótki. Wymagana liczba cyfr bez kierunkowego: 5–13.');
   assert.equal(say({ path: '/en/contact' }, '6001002003'), 'The phone number is too long. Digits needed: 9.');
   assert.equal(say({ lang: 'de' }, '600'), 'The phone number is too short. Digits needed: 9.');
-  assert.equal(say({ lang: '' }, '600'), 'Numer telefonu jest za krótki. Liczba cyfr: 9.');
+  assert.equal(say({ lang: '' }, '600'), 'Numer telefonu jest za krótki. Wymagana liczba cyfr: 9.');
   assert.equal(say({}, '600', { 'd2-phone-message-short': 'Za krótki; {length} cyfr @ PL' }), 'Za krótki; 9 cyfr @ PL');
   assert.equal(say({}, '600', {}, { messages: { short: 'Jeszcze trochę' } }), 'Jeszcze trochę');
   assert.equal(say({}, '600100200'), '');

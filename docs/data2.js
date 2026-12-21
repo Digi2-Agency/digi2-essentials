@@ -795,7 +795,7 @@
     cat: 'Formularze',
     flag: 'd2-phone',
     icon: 'form',
-    size: '16,7 KB min',
+    size: '17,1 KB min',
     auto: true,
     tagline: 'Układ 600-100-200, liczba cyfr i wartość w wysyłce — ustawiane osobno dla każdej strony.',
     desc: 'Jedna flaga na tagu loadera i każde pole <code>type="tel"</code> strony (także w popupie i dodane później) dostaje układ numeru, sprawdzenie liczby cyfr, rozpoznanie kierunkowego bez plusa (<code>0048…</code>, <code>48…</code>) i wybór, co idzie w wysyłce. <b>Strona bez <code>d2-phone</code> działa jak dotąd</b> i nie pobiera tego pliku. Za długi numer zostaje w polu w całości i jest odrzucany, nic nie jest ucinane. Kursor zostaje przy swojej cyfrze, gdy ktoś poprawia środek numeru.',
@@ -817,7 +817,7 @@
     ],
 
     attrs: [
-      { a: 'd2-phone', v: 'puste | false', el: 'tag loadera, &lt;digi2-module&gt;, wrapper, formularz albo input', req: true, d: 'Na tagu loadera obejmuje wszystkie pola <code>type="tel"</code>. Na polu albo wrapperze działa tylko tam. <code>false</code> wyłącza dany fragment.', n: 'nie dodawaj na stronie z @latest, dopóki nie wyjdzie stabilna wersja z tym modułem' },
+      { a: 'd2-phone', v: 'puste | false', el: 'tag loadera, &lt;digi2-module&gt;, wrapper, formularz albo input', req: true, d: 'Na tagu loadera obejmuje wszystkie pola <code>type="tel"</code>. Na polu albo wrapperze działa tylko tam. <code>false</code> wyłącza dany fragment. Pole ukryte, tylko do odczytu albo w zamkniętym kroku nigdy nie zatrzymuje formularza.', n: 'NIP albo kod pocztowy zrobiony jako type="tel" też byłby sprawdzany jak telefon — daj mu d2-phone="false"; nie dodawaj na stronie z @latest, dopóki nie wyjdzie stabilna wersja z tym modułem' },
       { a: 'd2-phone-format', v: 'PL:600-100-200|UA:00 000 00 00', el: 'jak wyżej', d: 'Układ na kraj, zapisany jako przykładowy numer: cyfra albo <code>#</code> to cyfra, a spacja <code>-</code> <code>.</code> <code>(</code> <code>)</code> to separatory. <code>*</code> = kraje spoza listy, <code>none</code> = same cyfry. Domyślnie same cyfry.' },
       { a: 'd2-phone-length', v: 'PL:9|DE:7-11', el: 'jak wyżej', d: 'Liczba cyfr bez kierunkowego. Domyślnie Polska 9, inne kraje mają własny zakres (dane libphonenumber).', n: 'przy szerokim zakresie (Niemcy: 5–13) własny kierunkowy bez plusa jest niejednoznaczny, ustaw DE:7-11' },
       { a: 'd2-phone-country', v: 'kod ISO, np. PL', el: 'jak wyżej', d: 'Kraj numeru bez kierunkowego, gdy pole nie ma <code>d2-country-picker</code>. Domyślnie Polska.' },
@@ -835,7 +835,7 @@
 
     examples: [
       { title: 'Przełącznik kraju i same cyfry w CRM', desc: 'Pole pokazuje 600-100-200, formularz wysyła PHONE = 600100200, PHONE_DIAL = +48, PHONE_COUNTRY = PL.', code: '<script src="…/digi2-loader.min.js" d2-forms d2-country-picker\n  d2-phone d2-phone-format="PL:600-100-200"\n  d2-phone-length="PL:9|UA:9|DE:7-11"\n  d2-phone-output="digits"></script>\n\n<input type="tel" name="PHONE"\n  d2-country-picker="PL" d2-country-picker-mode="separate">' },
-      { title: 'Zamiana własnej maski', desc: 'Najpierw usuń stary skrypt maski — dwie na jednym polu się gryzą. <code>pattern</code> i krótki <code>maxlength</code> moduł zdejmuje sam.', code: '<input type="tel" name="PHONE" required>' }
+      { title: 'Zamiana własnej maski', desc: 'Najpierw usuń stary skrypt maski — dwie na jednym polu się gryzą. <code>pattern</code> i krótki <code>maxlength</code> moduł zdejmuje sam, ale <code>pattern</code> wymagający myślników usuń też w Designerze: gdy plik modułu się nie pobierze, odrzuci poprawne 600100200.', code: '<input type="tel" name="PHONE" required>' }
     ]
   };
 

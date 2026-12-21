@@ -45,6 +45,8 @@
  * (also keys of errorMessages). With d2-country-picker the country is the
  * picker's, in both modes.
  *
+ * A field nobody can correct (hidden, read-only, disabled) never stops the form.
+ *
  * Too many digits are never cut: the number stays in the field, without
  * separators, and is refused. Because the module checks the number itself, it
  * takes `pattern` and a short `maxlength` off the fields it handles.
@@ -115,10 +117,10 @@
   // ---------------------------------------------------------------------------
   var TEXT = {
     pl: {
-      short: 'Numer telefonu jest za krótki. Liczba cyfr: {length}.',
-      long: 'Numer telefonu jest za długi. Liczba cyfr: {length}.',
-      shortIntl: 'Numer telefonu jest za krótki. Liczba cyfr bez kierunkowego: {length}.',
-      longIntl: 'Numer telefonu jest za długi. Liczba cyfr bez kierunkowego: {length}.',
+      short: 'Numer telefonu jest za krótki. Wymagana liczba cyfr: {length}.',
+      long: 'Numer telefonu jest za długi. Wymagana liczba cyfr: {length}.',
+      shortIntl: 'Numer telefonu jest za krótki. Wymagana liczba cyfr bez kierunkowego: {length}.',
+      longIntl: 'Numer telefonu jest za długi. Wymagana liczba cyfr bez kierunkowego: {length}.',
       code: 'Nie ma takiego numeru kierunkowego. Sprawdź cyfry po znaku +.',
     },
     en: {
@@ -367,11 +369,12 @@
     if (!sp) {
       // "+", "+3": a code still being typed. Without a picker an unknown code
       // may pass (the number is sent whole), with one there is no country for it.
+      // From 10 digits: +883123456 is a Polish number with a stray plus.
       var bare = result(null, digits, '+' + digits);
-      bare.length = { min: 8, max: MAX_E164 };
+      bare.length = { min: 10, max: MAX_E164 };
       if (digits.length < 4) bare.error = 'short';
       else if (ctx.mode !== 'plain') bare.error = 'code';
-      else bare.error = digits.length < 8 ? 'short' : digits.length > MAX_E164 ? 'long' : null;
+      else bare.error = digits.length < 10 ? 'short' : digits.length > MAX_E164 ? 'long' : null;
       return bare;
     }
 
@@ -400,7 +403,15 @@
   // ---------------------------------------------------------------------------
   // Fields
   // ---------------------------------------------------------------------------
-  var registry = [];        // controllers
+  // A step that closes or opens changes whether its field may refuse the form,
+  // and form.requestSubmit() asks the browser without a click we could use.
+  var sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(function (entries) {
+    entries.forEach(function (en) { if (en.target._d2Phone) en.target._d2Phone._validity(); });
+  }) : null;
+
+  function handled() {
+    return Array.prototype.filter.call(document.querySelectorAll('input'), function (el) { return !!el._d2Phone; });
+  }
 
   function isInput(el) { return !!el && el.tagName === 'INPUT' && String(el.type || '').toLowerCase() !== 'hidden'; }
 
@@ -448,7 +459,7 @@
       input.removeAttribute(name);
     });
     input._d2Phone = this;
-    registry.push(this);
+    if (sizes) sizes.observe(input);
     _log('field', { field: input.name || input.id || '(no name)', removed: this._off });
   }
 
@@ -518,10 +529,19 @@
     if (this.invalidShown) this.show(e);
   };
 
+  // Nobody can correct a field that is not on the screen (a closed step, a tab,
+  // a slide: Webflow hides slides with visibility) or that is read-only.
+  // Refusing the form there would stop it without a word.
+  function correctable(input) {
+    if (input.disabled || input.readOnly) return false;
+    if (input.getClientRects && !input.getClientRects().length) return false;
+    return typeof getComputedStyle !== 'function' || getComputedStyle(input).visibility !== 'hidden';
+  }
+
   /** null, or { rule: 'phoneShort', reason: 'short', message } — an empty field is `required`'s business. */
   Field.prototype.error = function () {
     var r = this.result;
-    if (!r || !r.error || this.input.disabled) return null;
+    if (!r || !r.error || !correctable(this.input)) return null;
     return { rule: RULE[r.error], reason: r.error, message: message(this.input, this.opts, r) };
   };
 
@@ -600,7 +620,7 @@
     for (var name in this._off) if (Object.prototype.hasOwnProperty.call(this._off, name)) input.setAttribute(name, this._off[name]);
     delete input._d2Phone;
     input._d2PhoneOff = true;    // the page flag must not take it back
-    registry = registry.filter(function (f) { return f.input !== input; });
+    if (sizes) sizes.unobserve(input);
   };
 
   // The controller of a field that is ours, made on first use; else null.
@@ -694,8 +714,10 @@
     if (!fields.length) return;
     fields.forEach(function (f) { f.run({ free: true, commit: true }); });
 
-    // A novalidate form without d2-forms: nobody else looks at the number.
-    var bad = fields.filter(function (f) { return f.error() && !formsChecks(f.input, true); });
+    // A novalidate form without d2-forms: nobody else looks at the number. A
+    // button with formnovalidate (Back, Save draft) asks for no check at all.
+    var skip = e.submitter && e.submitter.formNoValidate;
+    var bad = skip ? [] : fields.filter(function (f) { return f.error() && !formsChecks(f.input, true); });
     if (bad.length) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -764,7 +786,7 @@
       });
       _mo.observe(document.body, { childList: true, subtree: true });
     }
-    _log('init', registry.length + ' fields');
+    _log('init', handled().length + ' fields');
   }
 
   window.digi2.phone = {
@@ -795,7 +817,7 @@
       var f = this.get(input);
       if (f) f.destroy();
     },
-    list: function () { return registry.map(function (f) { return f.input; }); },
+    list: handled,
     /** The same reading for any text, without a field. */
     check: function (number, options) {
       var cfg = settings(null, options || null);
