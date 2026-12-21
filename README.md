@@ -107,7 +107,7 @@ Only the modules you declare get loaded. Loader: **5.9 KB** min / **2.4 KB** gzi
 | `d2-popups` | popups | 43.4 KB | 22 animations, triggers, exit intent |
 | `d2-cookies` | cookies | 1.2 KB | get/set/remove/getAll |
 | `d2-forms` | forms | 18.9 KB | UTM tracking + validation + password toggle + consent master |
-| `d2-country-picker` | country-picker | 24.2 KB | Phone country picker — flag + dialing code written into the number |
+| `d2-country-picker` | country-picker | 27.5 KB | Phone country picker — flag + dialing code written into the number |
 | `d2-tabs` | tabs | 5.8 KB | Tabs & accordions with animations |
 | `d2-sliders` | sliders | 7.8 KB | Carousel with touch/drag, autoplay, CMS feed (start/end/index) |
 | `d2-animate` | animate | 5.2 KB | 22 scroll animation presets + stagger |
@@ -3311,7 +3311,9 @@ What the module does — and does not do:
 - When your element stands in a `<label>` without `for`, the module sets `for` to
   the phone field (and gives the field an `id` if it has none). Otherwise the
   label would belong to the first country on the list; now a click on "Telefon"
-  puts the cursor in the phone field.
+  puts the cursor in the phone field. When the field's `id` repeats on the page
+  (the same form in a section and in a popup), `for` would find the other field:
+  the module leaves the `id` alone and passes the click on itself.
 - A `<div>` or a Link Block gets `role="button"` and `tabindex="0"`, and answers
   to Enter / Space. A real `<button>` gets `type="button"` so it can't submit.
 - Only the button itself opens and closes the list. Clicks and keys inside the
