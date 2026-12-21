@@ -79,7 +79,9 @@
   var ZERO_COUNTS = ' BF BJ CG CI GA IT RW SM TJ VA ';
   // Here nobody dials a zero in front any more, so 0671234567 is a foreign
   // number (Ukrainian) without its code. Taking the zero off would make it
-  // somebody else's correct number: it stays and the number is refused.
+  // somebody else's correct number: it stays and the number is refused. It stays
+  // in an unfinished number too: 067123, out of the field, back and 4567 would
+  // otherwise end as 671-234-567.
   var ZERO_REFUSED = ' PL ';
   function inList(list, country) { return list.indexOf(' ' + country.iso + ' ') !== -1; }
 
@@ -342,7 +344,9 @@
       var len = country ? cfg.length(country) : null;
       var error = null;
       if (country && national) error = national.length < len.min ? 'short' : national.length > len.max ? 'long' : null;
-      if (!error && national && country && national.charAt(0) === '0' && inList(ZERO_REFUSED, country)) error = 'long';
+      if (country && national.charAt(0) === '0' && inList(ZERO_REFUSED, country)) {
+        error = national.replace(/^0+/, '').length < len.min ? 'short' : 'long';
+      }
       return { text: text, country: country || here, national: national, error: error, intl: !!intl, length: len };
     };
     var layout = function (country, national) {
@@ -353,15 +357,14 @@
     var tidy = function (country, n) {
       var len = cfg.length(country);
       var fits = function (x) { return x.length >= len.min && x.length <= len.max; };
-      var noZero = function (x) {
-        var rest = x.replace(/^0+/, '');
-        return inList(ZERO_COUNTS, country) || (inList(ZERO_REFUSED, country) && fits(rest)) ? x : rest;
-      };
+      var refused = inList(ZERO_REFUSED, country);
+      var noZero = function (x) { return refused || inList(ZERO_COUNTS, country) ? x : x.replace(/^0+/, ''); };
       if (ctx.commit) n = noZero(n);
       if (n.length <= len.max) return n;
       if ((ctx.free || ctx.commit) && fits(noZero(n))) return noZero(n);
-      if (cfg.detect && n.indexOf(country.dial) === 0) {
-        var rest = noZero(n.slice(country.dial.length));
+      var bare = refused ? n.replace(/^0+/, '') : n;        // 048600100200: that zero belongs to the code
+      if (cfg.detect && bare.indexOf(country.dial) === 0) {
+        var rest = noZero(bare.slice(country.dial.length));
         if (fits(rest)) return rest;
       }
       return n;
@@ -539,10 +542,14 @@
   };
 
   // Nobody can correct a field that is not on the screen (a closed step, a tab,
-  // a slide: Webflow hides slides with visibility) or that is read-only.
-  // Refusing the form there would stop it without a word.
+  // a slide: Webflow hides slides with visibility), that is read-only or stands
+  // in a disabled part of the form. Refusing the form there would stop it
+  // without a word.
   function correctable(input) {
     if (input.disabled || input.readOnly) return false;
+    if (input.closest && input.closest('fieldset[disabled], [inert]')) return false;
+    // Knows a closed <details> too: the field has a size there, but no way in.
+    if (input.checkVisibility) return input.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true });
     if (input.getClientRects && !input.getClientRects().length) return false;
     return typeof getComputedStyle !== 'function' || getComputedStyle(input).visibility !== 'hidden';
   }

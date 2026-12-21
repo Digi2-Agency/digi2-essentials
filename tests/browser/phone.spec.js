@@ -254,6 +254,30 @@ test('another country in the picker: its layout, its length, the error follows',
   expect((await outcome(page, 'osobno')).sent).toEqual({ PHONE: '671234567', PHONE_DIAL: '+380', PHONE_COUNTRY: 'UA' });
 });
 
+// Out of the field in the middle of the number and back. With the zero taken off
+// on the way out the rest would make +48 671234567: a correct number, not theirs.
+test('0671234567 typed in two goes is refused like the whole one', async ({ page }) => {
+  await open(page);
+  const x = (form) => page.locator(field(form));
+  for (const form of ['osobno', 'prefiks', 'zwykly', 'wlasny']) {
+    for (const [first, reason, second] of [['067123', null, '4567'], ['067123456', /^(phoneS|s)hort$/, '7']]) {
+      await enter(page, form, first, 'type');
+      if (reason) expect(await outcome(page, form), form + ' ' + first).toMatchObject({ sent: null, error: expect.stringMatching(reason) });
+      else await x(form).blur();
+      await x(form).focus();
+      await page.keyboard.press('End');
+      await page.keyboard.type(second);
+      expect(await outcome(page, form), form + ' ' + first + ' + ' + second).toMatchObject({ sent: null, error: expect.stringMatching(/^(phoneL|l)ong$/) });
+    }
+  }
+  await page.evaluate((s) => {
+    const p = window.digi2.countryPicker.get(document.querySelector(s));
+    p.open();
+    p.menu.querySelector('[d2-cp-iso="UA"]').click();
+  }, field('osobno'));
+  expect((await outcome(page, 'osobno')).sent).toEqual({ PHONE: '671234567', PHONE_DIAL: '+380', PHONE_COUNTRY: 'UA' });
+});
+
 test('d2-forms errorMessages win over the module texts', async ({ page }) => {
   await open(page, tag({ 'd2-phone-message-short': 'Z tagu' }));
   await enter(page, 'osobno', '600', 'type');
@@ -358,6 +382,20 @@ const OUT_OF_REACH = {
   'display: none': (x) => { x.closest('.pole').style.display = 'none'; },
   'visibility: hidden (a Webflow slide)': (x) => { x.closest('.pole').style.visibility = 'hidden'; },
   readonly: (x) => { x.readOnly = true; },
+  'a closed <details>': (x) => {
+    const pole = x.closest('.pole');
+    const d = document.createElement('details');
+    pole.before(d);
+    d.append(pole);
+  },
+  'a disabled fieldset': (x) => {
+    const pole = x.closest('.pole');
+    const set = document.createElement('fieldset');
+    pole.before(set);
+    set.append(pole);
+    set.disabled = true;
+  },
+  inert: (x) => { x.closest('.pole').inert = true; },
 };
 
 for (const [name, change] of Object.entries(OUT_OF_REACH)) {

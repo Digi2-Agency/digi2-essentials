@@ -2309,7 +2309,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <table>
       <tr><th>Entered (Poland, <code>PL:600-100-200</code>)</th><th>In the field</th><th>Result</th></tr>
       <tr><td><code>600100200</code>, <code>+48 600 100 200</code>, <code>0048600100200</code>, <code>48600100200</code></td><td><code>600-100-200</code></td><td>Accepted</td></tr>
-      <tr><td><code>0671234567</code> with Poland</td><td><code>0671234567</code></td><td>Refused: nobody dials a zero first in Poland, so this is a Ukrainian number without its code, not <code>+48 671234567</code>. In Germany or Ukraine the zero goes and the number is accepted</td></tr>
+      <tr><td><code>0671234567</code> with Poland</td><td><code>0671234567</code></td><td>Refused: nobody dials a zero first in Poland, so this is a Ukrainian number without its code, not <code>+48 671234567</code>. The zero stays in an unfinished number too, and <code>+48 (0) 600 100 200</code> is refused for the same reason. In Germany or Ukraine the zero goes and the number is accepted</td></tr>
       <tr><td><code>600-10</code></td><td><code>600-10</code></td><td>Refused: too short</td></tr>
       <tr><td><code>6001002003</code></td><td><code>6001002003</code></td><td>Refused: too long. Nothing is cut</td></tr>
       <tr><td><code>380671234567</code></td><td><code>380671234567</code></td><td>Refused: a foreign code needs <code>+</code> or <code>00</code></td></tr>
@@ -2323,7 +2323,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
       <tr><td>Without <code>d2-forms</code></td><td>The browser blocks the submit and shows the text. With <code>novalidate</code> or a <code>d2-phone-error-text</code> element the module does it itself</td></tr>
       <tr><td>Country changed in the picker</td><td>The number is laid out and checked again for the new country</td></tr>
       <tr><td><code>d2-phone-output="digits"</code></td><td>The digits are in the field during the <code>submit</code> event, then the layout comes back. Code that reads the field later: <code>digi2.phone.get(input).value()</code></td></tr>
-      <tr><td>Hidden, <code>readonly</code> or <code>disabled</code> field, a closed step or tab</td><td>Never stops the form — nobody could correct the number there. A <code>formnovalidate</code> button is not stopped either</td></tr>
+      <tr><td>Hidden, <code>inert</code>, <code>readonly</code> or <code>disabled</code> field, a closed step, tab or <code>&lt;details&gt;</code></td><td>Never stops the form — nobody could correct the number there. A part folded with <code>height: 0</code> counts as visible: hide it with <code>display: none</code> or <code>visibility: hidden</code>. A <code>formnovalidate</code> button is not stopped either</td></tr>
       <tr><td><code>type="tel"</code> used for something else (tax number, postcode)</td><td>The loader flag covers it too: it would be checked as a phone and lose its <code>pattern</code>. Put <code>d2-phone="false"</code> on that field</td></tr>
       <tr><td><code>pattern</code> or a short <code>maxlength</code> on the field</td><td>Taken off: they would refuse the separators or cut a pasted number. Remove a <code>pattern</code> that requires dashes in the Designer as well — if the module ever fails to load, it refuses a correct number</td></tr>
       <tr><td>Wide length range, e.g. Germany’s 5–13</td><td>The own code without a plus (<code>49…</code>) is ambiguous. Set the length: <code>DE:7-11</code></td></tr>

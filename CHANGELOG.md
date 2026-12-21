@@ -27,10 +27,11 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   (`d2-phone-country`), treść błędów (`d2-phone-message-short` / `-long` /
   `-code`). Numer z kierunkowym bez plusa (`0048600100200`, `48600100200`,
   `00380671234567`) moduł rozpoznaje sam. Przy Polsce odrzuca z komunikatem
-  `380671234567` i `0671234567`, bo to zagraniczne numery bez kierunkowego. Za
-  krótki i za długi numer zatrzymuje wysyłkę; za długi zostaje w polu w całości,
-  nic nie jest ucinane. Pole ukryte albo tylko do odczytu nigdy nie zatrzymuje
-  formularza. Działa z `d2-country-picker` w obu trybach, z `d2-forms` i bez.
+  `380671234567` i `0671234567`, bo to zagraniczne numery bez kierunkowego.
+  Zero zostaje w polu, także w niedokończonym numerze. Za krótki i za długi
+  numer zatrzymuje wysyłkę; za długi zostaje w polu w całości, nic nie jest
+  ucinane. Pole ukryte albo tylko do odczytu nigdy nie zatrzymuje formularza.
+  Działa z `d2-country-picker` w obu trybach, z `d2-forms` i bez.
   **Przy podbijaniu wersji:** strona bez `d2-phone` działa jak dotąd i nie
   pobiera nowego pliku. Porównuje to test w przeglądarce z v1.14.0. Przed
   włączeniem zdejmij ze strony własną maskę telefonu, bo dwie na jednym polu się

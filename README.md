@@ -3520,7 +3520,8 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 | `600-10` | `600-10` | refused: too short |
 | `6001002003` | `6001002003` | refused: too long, **nothing is cut** |
 | `380671234567` | `380671234567` | refused: a foreign code needs `+` or `00` |
-| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567` |
+| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567`. The zero stays in an unfinished number too |
+| `+48 (0) 600 100 200` | `0600100200` | refused, for the same reason |
 | `+380 67 123 45 67`, `00380671234567` | picker: Ukraine + `671234567`; no picker: `+380671234567` | accepted |
 | `+999 123 456` with a picker | `+999123456` | refused: no such code |
 
@@ -3530,8 +3531,11 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 - A number of a country without a layout is shown as digits.
 - An empty field is not this module's business — `required` decides.
 - A field nobody can correct never stops the form: hidden (`display: none`, a
-  closed step or tab, a Webflow slide), `readonly` or `disabled`. A button with
-  `formnovalidate` (Back, Save draft) is not stopped either.
+  closed step or tab, a Webflow slide, a closed `<details>`), `inert`, `readonly`
+  or `disabled`, also through its `<fieldset>`. A button with `formnovalidate`
+  (Back, Save draft) is not stopped either. A part folded with `height: 0` and
+  `overflow: hidden` counts as visible: hide it with `display: none` or
+  `visibility: hidden`.
 
 ### With other modules
 
