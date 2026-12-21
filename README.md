@@ -3218,7 +3218,8 @@ itself — no hidden inputs, no second field to map in your CRM.
 | On submit | Normalised again in the capture phase, so `d2-forms` validates the final number |
 | Switching country | Rewrites an existing prefix: PL → DE turns `+48 601…` into `+49 601…` |
 | Enter in the search box | Picks the highlighted or first country. With no match nothing happens, and the form is never sent |
-| Escape with the list open | Closes the list and nothing else: a popup or `<dialog>` around the form stays, and the page does not get this key press |
+| Escape with the list open | Closes the list and nothing else: a popup or `<dialog>` around the form stays, and the page does not get this `keydown` |
+| The list closes or the form is sent | The search box leaves the page. It has no `name`, and Webflow sends every such field in the form as "Field N", also an empty one |
 | Screen reader | The search box is a combobox named "Szukaj kraju" / "Search country"; the country highlighted with the arrows is announced (`aria-activedescendant`) |
 
 ### Options
@@ -3309,6 +3310,10 @@ What the module does — and does not do:
   the rest of your markup (arrow, icon, divider) where it is.
 - The list is appended **inside** your element and positioned from it (the module
   sets `position: relative` only if yours is `static`).
+- When your element stands in a `<label>` without `for`, the module sets `for` to
+  the phone field (and gives the field an `id` if it has none). Otherwise the
+  label would belong to the first country on the list; now a click on "Telefon"
+  puts the cursor in the phone field.
 - A `<div>` or a Link Block gets `role="button"` and `tabindex="0"`, and answers
   to Enter / Space. A real `<button>` gets `type="button"` so it can't submit.
 - Only the button itself opens and closes the list. Clicks and keys inside the

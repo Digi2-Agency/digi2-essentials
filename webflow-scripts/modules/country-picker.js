@@ -504,8 +504,7 @@
       search.setAttribute('aria-expanded', 'true');         // on screen only with the list
       search.setAttribute('aria-controls', this.id);
       search.setAttribute('autocomplete', 'off');
-      menu.appendChild(search);
-      this.search = search;
+      this.search = search;                                 // on the page only while the list is open: see open()
       search.addEventListener('input', function () { self._renderOptions(search.value); });
       search.addEventListener('keydown', function (e) { self._onMenuKey(e); });
       // Inside a real <button> the browser presses the button when Space is
@@ -543,7 +542,8 @@
     // and keys come up here too. They belong to the list, not to the button.
     // preventDefault stays for them: a label around the toggle would pass the
     // click on to the phone field, a Link Block would jump to its address.
-    var fromList = function (e) { return menu.contains(e.target); };
+    // (Enter in the search box takes the box off the page before the event gets here.)
+    var fromList = function (e) { return e.target === self.search || menu.contains(e.target); };
     toggle.addEventListener('click', function (e) {
       e.preventDefault();
       if (fromList(e)) return;
@@ -570,6 +570,8 @@
     // form stands in. Capture phase, to be there before their own listeners.
     this._onKey = function (e) {
       if (!self.isOpen() || (e.key !== 'Escape' && e.key !== 'Esc')) return;
+      // Gone from the screen together with its popup: this Escape is not ours.
+      if (menu.getClientRects && !menu.getClientRects().length) { self.close(); return; }
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
       self.close();
@@ -591,8 +593,23 @@
     // the field on submit.
     this.form = input.form || (input.closest ? input.closest('form') : null);
     if (this.form) {
-      this._onSubmit = function () { self.normalize(); };
+      this._onSubmit = function () {
+        if (self.isOpen()) self.close();                    // takes the search box out of the form
+        self.normalize();
+      };
       this.form.addEventListener('submit', this._onSubmit, true);
+    }
+
+    // A <label> without "for" belongs to its first field or button. With the list
+    // inside the label that is the first country: a click on the word "Phone"
+    // would pick it. The label goes back to the phone field.
+    var label = external && external.closest ? external.closest('label') : null;
+    if (label && label.control && menu.contains(label.control)) {
+      this._label = label;
+      this._ownId = !input.id;
+      if (this._ownId) input.id = this.id + '-field';
+      label.setAttribute('for', input.id);
+      if (label.control !== input) label.setAttribute('for', '');   // the id repeats on the page: nobody's label
     }
 
     this._padInput();
@@ -725,7 +742,14 @@
   Picker.prototype.open = function () {
     this.wrap.setAttribute('d2-cp-open', '');
     this.toggle.setAttribute('aria-expanded', 'true');
-    if (this.search) { this.search.value = ''; this._renderOptions(''); this.search.focus(); }
+    if (this.search) {
+      // The box has no name, and Webflow sends every such field in the form as
+      // "Field N", also an empty one. So it is there only while the list is open.
+      if (!this.search.parentNode) this.menu.insertBefore(this.search, this.optionsBox);
+      this.search.value = '';
+      this._renderOptions('');
+      this.search.focus();                                  // in the same click: iOS shows the keyboard only then
+    }
     _emit('country-picker:open', { input: this.input, iso: this.country && this.country.iso });
   };
 
@@ -733,6 +757,7 @@
     this.wrap.removeAttribute('d2-cp-open');
     this.toggle.setAttribute('aria-expanded', 'false');
     this._setCursor(null);
+    if (this.search && this.search.parentNode) this.search.parentNode.removeChild(this.search);
   };
 
   /**
@@ -870,6 +895,10 @@
       }
     });
 
+    if (this._label) {
+      this._label.removeAttribute('for');
+      if (this._ownId) input.removeAttribute('id');
+    }
     input.style.paddingLeft = '';
     if (this.layout === 'custom') {
       if (this.menu.parentNode) this.menu.parentNode.removeChild(this.menu);
