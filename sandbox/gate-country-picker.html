@@ -6,7 +6,8 @@
 <!--
   Bramka wydania: d2-country-picker z przyciskiem zbudowanym w Designerze
   (d2-country-picker-toggle) — div w label, button, Link Block — i dla
-  porównania dwa układy modułu (inside, split).
+  porównania dwa układy modułu (inside, split). Do tego formularz
+  w <dialog>: Esc zamyka samą listę.
   Test: tests/browser/country-picker.spec.js. Nic nie jest wysyłane.
 
   Ręcznie: npm run sandbox  ->  http://localhost:5179/sandbox/gate-country-picker.html
@@ -61,7 +62,17 @@
   <button type="submit">Wyślij</button>
 </form>
 
+<button type="button" id="otworz" onclick="document.getElementById('okno').showModal()">Otwórz okno</button>
+<dialog id="okno">
+  <form id="w-oknie" action="#wyslane"><h2>Formularz w oknie</h2>
+    <input type="tel" name="PHONE" d2-country-picker="PL">
+    <button type="submit">Wyślij</button>
+  </form>
+</dialog>
+
 <script>
+  window.__escapes = 0;       // ktoś na stronie słucha Escape (popup, menu)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.__escapes++; });
   window.__submits = 0;
   document.addEventListener('submit', function (e) { e.preventDefault(); window.__submits++; });
   digi2.onReady(function () { window.__ready = true; });
