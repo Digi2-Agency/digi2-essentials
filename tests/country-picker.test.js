@@ -141,9 +141,10 @@ function createEnvironment(opts) {
     head,
     readyState: 'complete',
     documentElement: createElement('html', (opts && opts.htmlLang) ? { lang: opts.htmlLang } : {}),
-    addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); },
-    removeEventListener(type, fn) {
-      if (docListeners[type]) docListeners[type] = docListeners[type].filter((h) => h !== fn);
+    // Like a browser: a capture listener goes away only with the same flag.
+    addEventListener(type, fn, capture) { (docListeners[type] = docListeners[type] || []).push({ fn, capture: !!capture }); },
+    removeEventListener(type, fn, capture) {
+      if (docListeners[type]) docListeners[type] = docListeners[type].filter((h) => h.fn !== fn || h.capture !== !!capture);
     },
     createElement(tagName, attrs) {
       if (tagName === 'canvas' && opts && opts.canvas) return fakeCanvas(opts.canvas);
@@ -161,7 +162,8 @@ function createEnvironment(opts) {
 
   const env = {
     body, head, events, window, document,
-    fireDoc(type, event) { (docListeners[type] || []).slice().forEach((fn) => fn(event)); },
+    fireDoc(type, event) { (docListeners[type] || []).slice().forEach((h) => h.fn(event)); },
+    docListenerCount() { return Object.values(docListeners).reduce((n, list) => n + list.length, 0); },
     context: vm.createContext({
       window, document, console,
       setTimeout(fn) { if (typeof fn === 'function') fn(); return 0; },
@@ -789,4 +791,32 @@ test('the search box has a name and announces the highlighted country', () => {
   assert.equal(active(), optionsBox.id + '-UA');
   picker.close();
   assert.equal(active(), null);
+});
+
+test('the search box is on the page only while the list is open', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const picker = cp(env).get(input);
+  const there = () => env.body.querySelectorAll('.d2-cp-search').length;
+  assert.equal(there(), 0, 'before the first opening');
+  for (let i = 0; i < 2; i++) {
+    picker.open();
+    assert.equal(there(), 1);
+    assert.equal(picker.menu.children.indexOf(picker.search), 0, 'above the countries');
+    assert.equal(picker.search.value, '');
+    picker.search.value = 'niem';
+    picker.close();
+    assert.equal(there(), 0);
+  }
+});
+
+test('destroy() leaves no listener on the document', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const before = env.docListenerCount();
+  const picker = cp(env).get(input);
+  picker.destroy();
+  assert.equal(before - env.docListenerCount(), 2);        // click outside, Escape
 });

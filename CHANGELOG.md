@@ -23,6 +23,18 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   spacja zamykały listę, więc nie dało się wpisać „Wielka Brytania”, a w Div
   i Link Blocku nie dało się wybrać kraju klawiaturą. Teraz listę otwiera
   i zamyka tylko sam przycisk, a po wyborze kursor wraca do pola telefonu.
+- **Napis w `<label>` prowadzi do pola telefonu**, gdy własny przycisk kraju stoi
+  w tej samej etykiecie. Do tej pory klik w „Telefon” otwierał listę krajów,
+  a przy krótkiej liście bez szukania zmieniał też kraj na pierwszy z niej.
+  Moduł wpisuje etykiecie `for`, a polu bez `id` nadaje własne.
+- **Ze zgłoszeń znika „Field N” z pola „Szukaj kraju”.** Webflow wysyła każde
+  pole bez nazwy, także puste, więc formularz z wyborem kraju dokładał do
+  zgłoszenia pustą pozycję, np. „Field 3”, a czasem wpisany tekst („niem”).
+  Teraz pole jest na stronie tylko przy otwartej liście. Dotyczy wszystkich
+  układów.
+  **Przy podbijaniu wersji:** sprawdź, czy integracja (Make, CRM, arkusz) nie
+  czyta tej pozycji. Inne pola bez nazwy, które stoją w formularzu za telefonem,
+  dostaną numer o 1 mniejszy.
 - **Enter w polu „Szukaj kraju” nie wysyła formularza**, gdy nic nie pasuje do
   wpisanego tekstu. Dotyczy wszystkich układów `d2-country-picker`.
 - **Esc przy otwartej liście krajów zamyka samą listę.** Do tej pory zamykał
@@ -30,7 +42,7 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   układów.
 - **Lista krajów dla czytników ekranu:** pole szukania ma nazwę, a kraj
   podświetlony strzałkami jest odczytywany.
-  **Przy podbijaniu wersji:** nic nie trzeba zmieniać na stronach. Poza tymi
+  **Przy podbijaniu wersji:** na stronach nic nie trzeba zmieniać. Poza tymi
   przypadkami przełącznik kraju działa jak dotąd. Własny skrypt albo styl, który
   szukał `.d2-cp-list[role="listbox"]`, ma go teraz na elemencie w środku listy.
 

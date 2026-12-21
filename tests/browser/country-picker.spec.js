@@ -88,6 +88,33 @@ for (const form of ['div', 'button', 'link', 'inside', 'split']) {
     }
   });
 
+  // webflow.js collects every field of the form, empty ones too, and calls one
+  // without a name "Field N". The library must not add any.
+  test(form + ': no field of ours goes with the form', async ({ page }) => {
+    await page.evaluate((f) => {
+      const el = document.getElementById(f);
+      window.__nameless = () => [...el.querySelectorAll('input, select, textarea, button')]
+        .filter((x) => !['submit', 'file', 'button'].includes(x.getAttribute('type')) && !x.name).length;
+      el.addEventListener('submit', () => { window.__sent = window.__nameless(); });
+    }, form);
+    const nameless = () => page.evaluate(() => window.__nameless());
+    expect(await nameless(), 'before the first opening').toBe(0);
+    await clickToggle(page, form);
+    expect(await nameless(), 'open: the search box').toBe(1);
+    await page.keyboard.press('Escape');
+    expect(await nameless(), 'after Escape').toBe(0);
+
+    for (const how of ['closed', 'Enter in the phone field', 'submit button', 'requestSubmit() of a script']) {
+      if (how !== 'closed') { await clickToggle(page, form); await page.keyboard.type('niem'); }
+      if (how === 'submit button') await page.evaluate((f) => document.querySelector('#' + f + ' > button').click(), form);
+      else if (how.startsWith('requestSubmit')) await page.evaluate((f) => document.getElementById(f).requestSubmit(), form);
+      else { await page.click(at('input[name=PHONE]')); await page.keyboard.press('Enter'); }
+      expect(await page.evaluate(() => [window.__submits, window.__sent]), how).toEqual([1, 0]);
+      expect((await state(page, form)).open, how).toBe(false);
+      await page.evaluate(() => { window.__submits = 0; delete window.__sent; });
+    }
+  });
+
   test(form + ': the button itself still opens and closes', async ({ page }) => {
     await clickToggle(page, form);
     expect((await state(page, form)).open, 'click').toBe(true);
@@ -127,4 +154,60 @@ test('a screen reader gets the name of the search box and the highlighted countr
   const id = await box.getAttribute('aria-activedescendant');
   await expect(page.locator('#inside').getByRole('listbox', { name: 'Wybierz kraj' }).locator('#' + id)).toHaveText(/Niemcy/);
   expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length - new Set(ids).size; }), 'every id once').toBe(0);
+});
+
+test('Escape with a list that went away with its window is left for the page', async ({ page }) => {
+  await page.click('#otworz');
+  await clickToggle(page, 'w-oknie');
+  await page.evaluate(() => document.getElementById('okno').close());      // closed by a script, no click
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => [window.__escapes, window.digi2.countryPicker.get(document.querySelector('#w-oknie input[name=PHONE]')).isOpen()])).toEqual([1, false]);
+});
+
+// A <label> without "for" belongs to its first field or button: with the list
+// inside the label that is the first country.
+for (const form of ['div', 'krotka']) {
+  test(form + ': a click on the word in the label goes to the phone field', async ({ page }) => {
+    await page.click('#' + form + ' label', { position: { x: 5, y: 8 } });
+    const seen = () => page.evaluate((f) => {
+      const field = document.querySelector('#' + f + ' input[name=PHONE]');
+      const p = window.digi2.countryPicker.get(field);
+      return [document.activeElement === field, p.getCountry().iso, p.isOpen()];
+    }, form);
+    expect(await seen()).toEqual([true, 'PL', false]);
+    await expect(page.locator('#' + form).getByRole('textbox', { name: /Telefon/ })).toHaveAttribute('name', 'PHONE');
+    await clickToggle(page, form);
+    expect((await seen())[2], 'the button still opens the list').toBe(true);
+  });
+}
+
+test('the label: an id used twice on the page, and destroy()', async ({ page }) => {
+  const out = await page.evaluate(() => {
+    const field = document.querySelector('#krotka input[name=PHONE]');
+    const label = field.closest('label');
+    const cp = window.digi2.countryPicker;
+    cp.get(field).destroy();
+    const clean = [label.hasAttribute('for'), field.hasAttribute('id')];
+    field.id = 'telefon';
+    document.body.insertAdjacentHTML('afterbegin', '<input id="telefon">');
+    cp.create(field, { country: 'PL', only: ['DE', 'PL', 'UA'] });
+    label.click();
+    return { clean, iso: cp.get(field).getCountry().iso, stranger: document.activeElement.id === 'telefon', id: field.id };
+  });
+  expect(out).toEqual({ clean: [false, false], iso: 'PL', stranger: false, id: 'telefon' });
+});
+
+test('two lists: opening one closes the other; destroy() with the list open leaves nothing', async ({ page }) => {
+  await clickToggle(page, 'split');                          // from the bottom up: a list covers what is below
+  await clickToggle(page, 'inside');
+  const boxes = () => page.evaluate(() => [...document.querySelectorAll('.d2-cp-search')].map((x) => x.closest('form').id));
+  expect(await boxes()).toEqual(['inside']);
+  await clickToggle(page, 'div');
+  expect(await boxes()).toEqual(['div']);
+  // Read at once: the page observer starts the module again on a field that
+  // still has the attribute.
+  expect(await page.evaluate(() => {
+    window.digi2.countryPicker.get(document.querySelector('#div input[name=PHONE]')).destroy();
+    return document.querySelectorAll('.d2-cp-search, #div .d2-cp-list, #div [d2-cp-open]').length;
+  })).toBe(0);
 });
