@@ -135,7 +135,7 @@ const SEPARATE = [
   ['+48 600 100 200', '600-100-200', 'PL', null, '600100200'], ['0048600100200', '600-100-200', 'PL', null, '600100200'],
   ['48600100200', '600-100-200', 'PL', null, '600100200'],
   // No zero in front in Poland: this is a Ukrainian number without its code.
-  ['0671234567', '0671234567', 'PL', 'phoneLong'], ['067 123 45 67', '0671234567', 'PL', 'phoneLong'], ['+48 0671234567', '0671234567', 'PL', 'phoneLong'],
+  ['0671234567', '0671234567', 'PL', 'phoneZero'], ['067 123 45 67', '0671234567', 'PL', 'phoneZero'], ['+48 0671234567', '0671234567', 'PL', 'phoneZero'],
   ['22 123 45 67', '221-234-567', 'PL', null, '221234567'],
   ['481234567', '481-234-567', 'PL', null, '481234567'],          // Radom, not +48
   ['600-10', '600-10', 'PL', 'phoneShort'], ['+48 600 10', '600-10', 'PL', 'phoneShort'],
@@ -248,7 +248,10 @@ test('another country in the picker: its layout, its length, the error follows',
 
   // The way out of the error for a Ukrainian number typed without its code.
   await enter(page, 'osobno', '0671234567', 'type');
-  expect(await outcome(page, 'osobno')).toMatchObject({ error: 'phoneLong', sent: null, shown: '0671234567' });
+  expect(await outcome(page, 'osobno')).toMatchObject({
+    error: 'phoneZero', sent: null, shown: '0671234567',
+    text: 'Polski numer nie zaczyna się od zera. Przy numerze z zagranicy wybierz kraj albo wpisz kierunkowy po znaku +.',
+  });
   expect(await pick('UA')).toBe('67 123 45 67');
   await expect(page.locator(field('osobno'))).not.toHaveAttribute('d2-error');
   expect((await outcome(page, 'osobno')).sent).toEqual({ PHONE: '671234567', PHONE_DIAL: '+380', PHONE_COUNTRY: 'UA' });
@@ -260,14 +263,14 @@ test('0671234567 typed in two goes is refused like the whole one', async ({ page
   await open(page);
   const x = (form) => page.locator(field(form));
   for (const form of ['osobno', 'prefiks', 'zwykly', 'wlasny']) {
-    for (const [first, reason, second] of [['067123', null, '4567'], ['067123456', /^(phoneS|s)hort$/, '7']]) {
+    for (const [first, reason, second] of [['067123', null, '4567'], ['067123456', /^(phoneZ|z)ero$/, '7']]) {
       await enter(page, form, first, 'type');
       if (reason) expect(await outcome(page, form), form + ' ' + first).toMatchObject({ sent: null, error: expect.stringMatching(reason) });
       else await x(form).blur();
       await x(form).focus();
       await page.keyboard.press('End');
       await page.keyboard.type(second);
-      expect(await outcome(page, form), form + ' ' + first + ' + ' + second).toMatchObject({ sent: null, error: expect.stringMatching(/^(phoneL|l)ong$/) });
+      expect(await outcome(page, form), form + ' ' + first + ' + ' + second).toMatchObject({ sent: null, error: expect.stringMatching(/^(phoneZ|z)ero$/) });
     }
   }
   await page.evaluate((s) => {
@@ -354,6 +357,8 @@ test('the browser checks, the text goes to your element: no bubble, focus on the
   await expect(page.locator('#natywny [d2-phone-error-text]')).toBeVisible();
   await expect(page.locator(field('natywny'))).toBeFocused();
   expect(await page.evaluate(() => [window.__bubble, window.__sent.length])).toEqual([false, 0]);
+  await enter(page, 'zwykly', '0671234567', 'type');
+  expect((await outcome(page, 'zwykly')).error).toBe('phoneZero');
 });
 
 test('a number written by a script counts at the submit, not the verdict on the previous one', async ({ page }) => {
