@@ -47,6 +47,9 @@
  *   d2-attribution-days="395"          How long the visit history lasts (default 13 months)
  *   d2-attribution-page-url-params="lokal|id"   v1.13.1: query keys kept in PAGE_URL besides
  *                                      utm_* (analytics_storage) and click ids (ad_storage)
+ *   d2-attribution-consent-required    v1.15: no analytics_storage → no source in the lead: UTM_*,
+ *                                      click ids, ATTRIBUTION_PATH and (d2-forms) PAGE_REFERRER
+ *                                      empty, ATTRIBUTION_STATUS=no-consent; "false" = off
  *   d2-ab-tests="configName"           A/B test map on window[configName]
  *   d2-ma="URL"                        Scenario envelope JSON (digi2.app /api/ma/scenario/<site>.json;
  *                                      ma.23: only https://digi2.app or https://api.2destate.com)
@@ -603,6 +606,16 @@
     }
     var days = parseFloat(cfg('d2-attribution-days'));
     if (!(days > 0)) days = 395;   // 13 months (AT-D5)
+    // v1.15: d2-attribution-consent-required — without analytics_storage the
+    // lead gets no source at all: UTM_*, click ids and ATTRIBUTION_PATH empty,
+    // ATTRIBUTION_STATUS still "no-consent" (Piotr 2026-12-17: no consent, no
+    // source; with consent every UTM and the visit history). Off by default:
+    // other sites keep this pageview's source in the lead. "false" = off.
+    var consentRequired = cfg('d2-attribution-consent-required');
+    consentRequired = consentRequired != null && String(consentRequired).toLowerCase() !== 'false';
+    // May this pageview's source go into a lead (form fields, d2-forms' lead
+    // context)? Only an explicit grant opens it when the site asked for consent.
+    function leadSourceAllowed() { return !consentRequired || consent(CAT_UTM) === 'granted'; }
 
     function log(action, data) { window.digi2.log('attribution', action, data); }
 
@@ -916,6 +929,10 @@
     // Hidden form fields — the names Make already maps (UTM_*, GCLID…) plus
     // ATTRIBUTION_PATH / ATTRIBUTION_STATUS.
     function fields() {
+      if (!leadSourceAllowed()) {
+        return { UTM_SOURCE: '', UTM_MEDIUM: '', UTM_CAMPAIGN: '', UTM_CONTENT: '', UTM_TERM: '',
+          GCLID: '', FBCLID: '', MSCLKID: '', ATTRIBUTION_PATH: '', ATTRIBUTION_STATUS: 'no-consent' };
+      }
       var h = history();
       var L = h.last || {};
       var snap = snapshot();
@@ -1047,11 +1064,16 @@
       enabled: true,
       get: snapshot,
       fields: fields,
-      path: function () { return path(history().touches); },
+      path: function () { return leadSourceAllowed() ? path(history().touches) : ''; },
       status: function () { return status(history()); },
       value: value,
       fill: fill,
       consent: function (category) { return consent(category || CAT_UTM); },
+      // v1.15: false while d2-attribution-consent-required waits for
+      // analytics_storage. get() and value() still see this pageview (popup
+      // rules run in the browser); nothing meant for the lead does.
+      consentRequired: consentRequired,
+      leadSourceAllowed: leadSourceAllowed,
       onChange: function (fn) {
         if (typeof fn !== 'function') return function () {};
         subscribers.push(fn);

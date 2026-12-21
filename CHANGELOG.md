@@ -18,6 +18,24 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Następna wersja — w przygotowaniu, niewydana
 
+- **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra
+  2026-12-17, zadanie CRM 561d7d8e). Nowy atrybut na tagu loadera, obok
+  `d2-attribution`. Dopóki odwiedzający nie da zgody `analytics_storage`
+  (brak odpowiedzi i odmowa tak samo), lead idzie bez źródła wejścia:
+  `UTM_*`, `GCLID` / `FBCLID` / `MSCLKID`, `ATTRIBUTION_PATH`,
+  `PAGE_REFERRER` i ID GA są puste, a d2-forms nie podaje `lead_source` do
+  datalayer. `ATTRIBUTION_STATUS` zostaje `no-consent`, więc w CRM dalej
+  widać, ile leadów przyszło bez zgody. Po zgodzie, także danej na tej samej
+  stronie, pola od razu się wypełniają: UTM i ścieżka z bieżącej odsłony oraz
+  z wcześniejszych odsłon i wizyt, na których zgoda już była. Wejście sprzed
+  zgody nie wraca: kto wszedł z reklamy na stronę A, a zgodził się dopiero na
+  B, wyśle lead bez UTM z A, bo bez zgody warstwa niczego nie zapisuje. Reguły
+  popupów (`d2-popup-utm`) dalej widzą bieżącą odsłonę, bo nic nie wysyłają.
+  Wartość `false` wyłącza. Nowa metoda `digi2.attribution.leadSourceAllowed()`.
+  **Przy podbijaniu wersji:** strony bez nowego atrybutu działają jak dotąd.
+  Strona z poprawką `d2-atrybucja-pola` 1.3.0 (repo webflow, Mapeciaki) może
+  ją zastąpić tym atrybutem — to osobna zmiana na stronie.
+
 - **Skan sekretów (gitleaks) w bramce wydania i w CI** (audyt 2026-12-09,
   zadanie CRM a3f50113). Bramka `release:check` przed tagiem przeszukuje całą
   historię git i staje na czerwono przy znalezionym kluczu albo braku

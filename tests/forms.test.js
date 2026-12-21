@@ -917,7 +917,7 @@ test('d2-form-autofill="false" leaves the browser styling alone', () => {
 // Submission outcome on the bus — the signal generate_lead should ride on
 // ---------------------------------------------------------------------------
 
-function outcomeEnv({ cookie = '', search = '', consents = [] } = {}) {
+function outcomeEnv({ cookie = '', search = '', consents = [], attribution = null } = {}) {
   const base = createResetEnvironment();          // .w-form + form + done + fail
   const emitted = [];
   base.context.window.digi2.on = (name, fn) => {
@@ -928,6 +928,7 @@ function outcomeEnv({ cookie = '', search = '', consents = [] } = {}) {
   base.context.document.cookie = cookie;
   base.context.window.location = { search, href: 'https://example.com/mieszkania' + search, pathname: '/mieszkania' };
   base.context.URLSearchParams = URLSearchParams;
+  if (attribution) base.context.window.digi2.attribution = attribution;
 
   consents.forEach((checked, i) => {
     const box = createElement('input', { type: 'checkbox', name: 'CONSENT_' + i });
@@ -1132,7 +1133,7 @@ test('submitting with Enter still reports the attempt', () => {
 // d2-attribution (v1.11): fields from the loader's digi2.attribution, no cookies
 // ---------------------------------------------------------------------------
 
-function attributionEnv(fields) {
+function attributionEnv(fields, cookie = '') {
   const body = createElement('body');
   const wrapper = createElement('div', { 'd2-form': 'lead' });
   const form = createElement('form');
@@ -1145,7 +1146,7 @@ function attributionEnv(fields) {
     querySelector(selector) { return body.querySelector(selector); },
     querySelectorAll(selector) { return body.querySelectorAll(selector); },
   };
-  Object.defineProperty(document, 'cookie', { get: () => '', set: (v) => writes.push(v) });
+  Object.defineProperty(document, 'cookie', { get: () => cookie, set: (v) => writes.push(v) });
   const current = Object.assign({}, fields);
   const listeners = {};
   const window = {
@@ -1911,4 +1912,97 @@ test('v1.14 funnel: the trap is no form:field and the re-send is no second press
   x.pass(3000);
   assert.equal(x.sent.length, 1);
   assert.equal(x.events.filter((e) => e[0] === 'form:submitclick').length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// v1.15: d2-attribution-consent-required — d2-forms adds no source of its own
+// ---------------------------------------------------------------------------
+
+const BLANK_FIELDS = {
+  UTM_SOURCE: '', UTM_MEDIUM: '', UTM_CAMPAIGN: '', UTM_CONTENT: '', UTM_TERM: '',
+  GCLID: '', FBCLID: '', MSCLKID: '', ATTRIBUTION_PATH: '', ATTRIBUTION_STATUS: 'no-consent',
+};
+
+function blockedEnv(cookie = '') {
+  const env = attributionEnv(BLANK_FIELDS, cookie);
+  env.allowed = false;
+  env.document.referrer = 'https://www.google.com/search?q=mieszkania';
+  env.window.digi2.attribution.leadSourceAllowed = () => env.allowed;
+  env.window.digi2.attribution.pageUrl = () => 'https://example.com/contact';
+  env.val = (n) => { const i = env.form.querySelector('input[name="' + n + '"]'); return i ? i.value : undefined; };
+  return env;
+}
+
+test('v1.15 consent-required, no consent: PAGE_REFERRER empty, UTM_* as the layer gives them (empty)', () => {
+  const env = blockedEnv();
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(env.val('PAGE_REFERRER'), '');
+  assert.equal(env.val('UTM_SOURCE'), '', 'not the URL value either');
+  assert.equal(env.val('ATTRIBUTION_STATUS'), 'no-consent');
+  assert.equal(env.val('PAGE_URL'), 'https://example.com/contact');
+});
+
+test('v1.15 consent-required: consent later fills PAGE_REFERRER on attribution:change and on submit', () => {
+  const env = blockedEnv();
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  env.allowed = true;
+  Object.assign(env.current, { UTM_SOURCE: 'google', ATTRIBUTION_STATUS: 'url' });
+  env.listeners['attribution:change'].forEach((fn) => fn({}));
+  assert.equal(env.val('PAGE_REFERRER'), 'https://www.google.com/search');
+  assert.equal(env.val('UTM_SOURCE'), 'google');
+  env.allowed = false;   // withdrawn before sending
+  env.form.dispatchEvent({ type: 'submit', preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {} });
+  assert.equal(env.val('PAGE_REFERRER'), '');
+});
+
+test('v1.15 a loader without leadSourceAllowed (older than 1.15): PAGE_REFERRER as before', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  env.document.referrer = 'https://www.google.com/search?q=x';
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  const i = env.form.querySelector('input[name="PAGE_REFERRER"]');
+  assert.equal(i.value, 'https://www.google.com/search');
+});
+
+test('v1.15 consent-required, no consent: the lead context for datalayer carries no source', () => {
+  const env = outcomeEnv({
+    search: '?utm_source=facebook&utm_medium=cpc&fbclid=abc123',
+    attribution: {
+      enabled: true, fields: () => BLANK_FIELDS, leadSourceAllowed: () => false,
+      get: () => ({ last: { utm_source: 'facebook', utm_medium: 'cpc', click_type: 'fbclid' }, clicks: {} }),
+    },
+  });
+  env.succeed();
+  const d = env.of('form:success')[0].data;
+  assert.equal(d.leadSource, null);
+  assert.equal(d.leadMedium, null);
+  assert.equal(d.hasFbclid, false);
+});
+
+test('v1.15 consent-required, no consent: no GA id even with a _ga cookie; back after consent (review #115)', () => {
+  const env = blockedEnv('_ga=GA1.1.111.222');
+  env.window.digi2.forms.create('lead', { autoValidation: false, pageMeta: false });
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '');
+  env.allowed = true;
+  env.listeners['attribution:change'].forEach((fn) => fn({}));
+  assert.equal(env.val('GOOGLE_ANALYTICS_ID'), '111.222');
+});
+
+test('v1.15 consent-required, no consent: the site\'s own PAGE_REFERRER / REFERRER field is emptied too (review #115)', () => {
+  ['PAGE_REFERRER', 'REFERRER'].forEach((name) => {
+    const env = blockedEnv();
+    const own = createElement('input', { name });
+    own.value = 'https://www.google.com/';
+    env.form.appendChild(own);
+    env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+    assert.equal(own.value, '', name);
+  });
+});
+
+test('v1.15 without consent-required the site\'s own PAGE_REFERRER field stays the site\'s', () => {
+  const env = attributionEnv(ATTR_FIELDS);
+  const own = createElement('input', { name: 'PAGE_REFERRER' });
+  own.value = 'site-value';
+  env.form.appendChild(own);
+  env.window.digi2.forms.create('lead', { autoValidation: false, gaClientId: false });
+  assert.equal(own.value, 'site-value');
 });
