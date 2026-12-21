@@ -47,7 +47,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 - **Napis w `<label>` prowadzi do pola telefonu**, gdy własny przycisk kraju stoi
   w tej samej etykiecie. Do tej pory klik w „Telefon” otwierał listę krajów,
   a przy krótkiej liście bez szukania zmieniał też kraj na pierwszy z niej.
-  Moduł wpisuje etykiecie `for`, a polu bez `id` nadaje własne.
+  Moduł wpisuje etykiecie `for`, a polu bez `id` nadaje własne. Działa także
+  wtedy, gdy ten sam formularz stoi w sekcji i w oknie, z tym samym `id`.
 - **Ze zgłoszeń znika „Field N” z pola „Szukaj kraju”.** Webflow wysyła każde
   pole bez nazwy, także puste, więc formularz z wyborem kraju dokładał do
   zgłoszenia pustą pozycję, np. „Field 3”, a czasem wpisany tekst („niem”).
@@ -55,7 +56,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   układów.
   **Przy podbijaniu wersji:** sprawdź, czy integracja (Make, CRM, arkusz) nie
   czyta tej pozycji. Inne pola bez nazwy, które stoją w formularzu za telefonem,
-  dostaną numer o 1 mniejszy.
+  dostaną numer o 1 mniejszy. Własny skrypt, który szuka `.d2-cp-search` przy
+  starcie strony, już go nie znajdzie.
 - **Enter w polu „Szukaj kraju” nie wysyła formularza**, gdy nic nie pasuje do
   wpisanego tekstu. Dotyczy wszystkich układów `d2-country-picker`.
 - **Esc przy otwartej liście krajów zamyka samą listę.** Do tej pory zamykał
