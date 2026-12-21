@@ -21,8 +21,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 - **Dokumentacja `d2-attribution-consent-required`: własne pole referrera**
   (recenzja #115 r2, tylko opis, kod bez zmian). Czyszczenie własnego pola
   formularza `PAGE_REFERRER` / `REFERRER` bez zgody robi tylko d2-forms.
-  Po zgodzie to pole zostaje puste, bo d2-forms nie wypełnia pola strony.
-  Żeby po zgodzie wrócił referrer, usuń je, a d2-forms doda własne.
+  Po zgodzie danej na tej odsłonie pole zostaje puste do jej końca, bo d2-forms nie wypełnia pola strony.
+  Żeby po zgodzie wrócił referrer, usuń je, a d2-forms doda własne (opcja `pageMeta`, domyślnie włączona).
   `fill()` i `<form d2-attribution-fill>` (WordPress, Shopify) takiego
   pola nie ruszają, więc bez zgody dalej wyśle referrer.
   **Przy podbijaniu wersji:** na stronach nic się nie zmienia.
