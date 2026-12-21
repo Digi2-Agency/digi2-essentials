@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Następna wersja — w przygotowaniu, niewydana
+## v1.15.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.15.0” Piotra 2026-12-21; `d2-attribution-consent-required` (bez zgody bez źródła w leadzie), skan sekretów gitleaks w bramce wydania, baner zgód d2-cookies jako osobny plik biblioteki; strony bez nowego atrybutu działają jak dotąd
 
 - **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra
   2026-12-17, zadanie CRM 561d7d8e). Nowy atrybut na tagu loadera, obok
