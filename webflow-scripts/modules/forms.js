@@ -371,6 +371,15 @@
     return a && a.enabled && typeof a.fields === 'function' ? a : null;
   }
 
+  // v1.15: d2-attribution-consent-required on the loader and no
+  // analytics_storage yet → no source in the lead: the layer empties UTM_*,
+  // click ids and ATTRIBUTION_PATH, this module PAGE_REFERRER, the GA id and
+  // the lead context for datalayer. A loader older than 1.15 never blocks.
+  function _sourceBlocked(a) {
+    if (!a || typeof a.leadSourceAllowed !== 'function') return false;
+    try { return !a.leadSourceAllowed(); } catch (e) { return false; }
+  }
+
   // ---------------------------------------------------------------------------
   // UTM & click ID param names
   // ---------------------------------------------------------------------------
@@ -1598,7 +1607,8 @@
         this._attributionNames = names;
       }
       var f = attribution.fields();
-      f.GOOGLE_ANALYTICS_ID = _consent(CAT_UTM) === 'denied' ? '' : (this._getGAClientId() || '');
+      var blocked = _sourceBlocked(attribution);
+      f.GOOGLE_ANALYTICS_ID = blocked || _consent(CAT_UTM) === 'denied' ? '' : (this._getGAClientId() || '');
       // v1.13.1: the layer drops every query key consent does not allow and
       // keeps the ones pageUrlParams / d2-form-page-url-params list.
       f.PAGE_URL = typeof attribution.pageUrl === 'function' ? attribution.pageUrl(this._pageUrlParams()) : this._pageUrl();
@@ -1610,6 +1620,16 @@
         if (optional && !v) return;
         self._injectField(n, v);
       });
+      // v1.15: the referrer is a source too — empty until consent, then back.
+      if (this.options.pageMeta && this._findField('PAGE_REFERRER', false)) {
+        this._setTrackingField('PAGE_REFERRER', this._pageReferrer(), false);
+      }
+    }
+
+    // Origin and path only: the query of the previous page is not ours to keep.
+    // Empty while d2-attribution-consent-required waits for consent (v1.15).
+    _pageReferrer() {
+      return _sourceBlocked(_attr()) ? '' : _stripUrl(document.referrer);
     }
 
     // Without d2-attribution. This pageview's URL wins over a stored cookie;
@@ -1694,8 +1714,7 @@
         else if (!this._hasField('PAGE_TITLE')) {
           this._injectField('PAGE_TITLE', document.title);
         }
-        // Origin and path only: the query of the previous page is not ours to keep.
-        this._setTrackingField('PAGE_REFERRER', _stripUrl(document.referrer), false);
+        this._setTrackingField('PAGE_REFERRER', this._pageReferrer(), false);
       }
 
       var custom = this.options.customFields;
@@ -2136,7 +2155,14 @@
     var ctx = {};
     try { ctx.formLocation = window.location.pathname || '/'; } catch (e) {}
     var attribution = _attr();
-    if (attribution) {
+    if (_sourceBlocked(attribution)) {
+      // v1.15: no consent, no source — not in the lead, not in the dataLayer.
+      ctx.leadSource = null;
+      ctx.leadMedium = null;
+      ctx.leadCampaign = null;
+      ctx.hasGclid = false;
+      ctx.hasFbclid = false;
+    } else if (attribution) {
       try {
         var snap = attribution.get();
         var last = snap.last || {};

@@ -271,6 +271,19 @@ dopisuje pole do standardu maila Vox).
 | AT-D7 | Klucze spoza UTM w `d2-popup-utm` (np. `refID`) i znacznik `?d2open` | (a) tylko adres bieżącej odsłony, bez zapisu; (b) zapis jak UTM, za zgodą | **(a)**; znacznik „popup już otwarty” jak dziś `cookieName` popupu | nie mieszamy funkcjonalnego znacznika z atrybucją |
 | AT-D8 | Wyłączenie zapisu bez zgody (M3) | (a) po M2 i 2–4 tyg. danych `ATTRIBUTION_STATUS`; (b) od razu w M2; (c) nigdy (zapis bez zgody zostaje) | **(a)** | decyzja na liczbach, nie w ciemno; (c) jest sprzeczne z MP-D13 i z banerem `d2-cookies` (domyślnie `denied`). Ocena prawna — **N** (bez opinii prawnej) |
 
+### 5.2 Opcja „bez zgody bez źródła” — v1.15 (CRM 561d7d8e)
+
+Cel Piotra z 2026-12-17 (czat webflow, zapis w zadaniu CRM 561d7d8e): *działanie ukrytych pól, bez zgód brak, po
+zgodach wszystkie UTM i historia UTM z poprzedniej strony*. Do v1.14 warstwa bez zgody wpisywała do leada UTM bieżącej
+odsłony i jednowpisową ścieżkę (§3.5 „Bez zgody analitycznej”), a d2-forms dokładało `PAGE_REFERRER`.
+
+Atrybut `d2-attribution-consent-required` na tagu loadera (alias `data-…`, `false` = wyłączony) zmienia to na tej
+jednej stronie: dopóki `analytics_storage` nie jest `granted`, `fields()` / `fill()` zwracają puste `UTM_*`, click id
+i `ATTRIBUTION_PATH`, `ATTRIBUTION_STATUS=no-consent`; d2-forms czyści `PAGE_REFERRER`, ID GA i kontekst leada dla
+datalayer. `get()` i `value()` bez zmian (reguły popupów w przeglądarce). Zgoda na stronie → `attribution:change`
+→ pola od razu pełne (zapis historii jak dotąd, §3.3). Strony bez atrybutu: bez zmian. Zastępuje obejście
+`formularze-standard/d2-atrybucja-pola-1-3.html` 1.3.0 w repo webflow (PR webflow 271, Mapeciaki).
+
 ## 6. Ryzyka i otwarte
 
 - **Kontrakt Make** — nazwy pól bez zmian; nowe pole `ATTRIBUTION_STATUS` sprawdzić na jednym scenariuszu (**N**).

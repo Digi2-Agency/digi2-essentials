@@ -469,6 +469,28 @@ of the old inline tracking script some sites carry in their footer
 since v1.13.1 in `name` itself (any case; szkola-mapeciaki, mapeciaki,
 toscom EN). No duplicate field is added next to it.
 
+**No consent, no source (v1.15, `d2-attribution-consent-required`).** By
+default a lead sent without analytics consent still carries this pageview's
+source: `UTM_*` from the URL, the one-entry `ATTRIBUTION_PATH` and, from
+d2-forms, `PAGE_REFERRER`. A site that must send nothing without consent puts
+`d2-attribution-consent-required` on the loader tag (next to `d2-attribution`;
+alias `data-…`, value `false` = off). Until `analytics_storage` is granted
+(no answer and a refusal alike), `fields()`, `fill()` and d2-forms send
+`UTM_*`, `GCLID` / `FBCLID` / `MSCLKID`, `ATTRIBUTION_PATH`,
+`PAGE_REFERRER` and the GA id empty, `path()` returns `''`, and the
+lead context d2-forms gives datalayer has no `lead_source` and
+`has_gclid` / `has_fbclid` false. `ATTRIBUTION_STATUS` stays `no-consent`,
+so the CRM still counts leads without consent. `PAGE_URL` already drops
+`utm_*` and click ids without consent. Consent given on the page brings
+everything back at once (`attribution:change`, and again on submit): every
+UTM and the visit history. `get()` and `value()` still see this pageview —
+popup rules (`d2-popup-utm`) run in the browser and send nothing.
+`digi2.attribution.leadSourceAllowed()` says whether the lead may carry a
+source now; `consentRequired` whether the option is on. Sites without the
+attribute behave as before. Goal: Piotr 2026-12-17 (CRM 561d7d8e); it
+replaces the 1.3.0 wrapper of `formularze-standard/d2-atrybucja-pola-1-3.html`
+in the webflow repo.
+
 Page fields (v1.13.1): `fill()` and d2-forms with the flag also write
 `PAGE_URL` / the old `page_url`, `page_title` (the document title) and
 `gaclientid_hidden` (the GA client id from `_ga`, also into `GACLIENTID` /
@@ -510,6 +532,8 @@ digi2.attribution.clear()               // delete the stored history
 digi2.attribution.parseTouchpoint(href, referrer)  // one entry, no storage
 digi2.attribution.pageUrl(keep)         // PAGE_URL: origin + path + allowed keys; keep = 'a|b' or ['a'] (v1.13.1)
 digi2.attribution.onChange(fn)          // → unsubscribe(); each subscriber isolated (v1.11.2)
+digi2.attribution.leadSourceAllowed()   // false while d2-attribution-consent-required waits for consent (v1.15)
+digi2.attribution.consentRequired       // true with d2-attribution-consent-required on the loader (v1.15)
 digi2.on('attribution:change', fn)      // consent changed / pageview stored
 ```
 

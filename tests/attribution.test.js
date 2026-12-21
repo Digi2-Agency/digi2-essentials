@@ -527,6 +527,86 @@ test('v1.13.1 fill(): no GA id without analytics_storage, and no page fields add
 });
 
 // ---------------------------------------------------------------------------
+// v1.15: d2-attribution-consent-required — no consent, no source in the lead
+// (Piotr 2026-12-17, CRM 561d7d8e)
+// ---------------------------------------------------------------------------
+
+const AD_URL = 'https://site.pl/?utm_source=google&utm_medium=cpc&utm_campaign=search&gclid=Cj0';
+const REQ = { 'd2-attribution-consent-required': '' };
+
+test('v1.15 consent-required, no consent: every source field empty, status no-consent', () => {
+  const p = pageview({ url: AD_URL, referrer: 'https://www.google.com/', scriptAttrs: REQ });
+  const f = p.attribution.fields();
+  ['UTM_SOURCE', 'UTM_MEDIUM', 'UTM_CAMPAIGN', 'UTM_CONTENT', 'UTM_TERM', 'GCLID', 'FBCLID', 'MSCLKID', 'ATTRIBUTION_PATH']
+    .forEach((n) => assert.equal(f[n], '', n));
+  assert.equal(f.ATTRIBUTION_STATUS, 'no-consent', 'the CRM still counts leads without consent');
+  assert.equal(p.attribution.path(), '');
+  assert.equal(p.attribution.consentRequired, true);
+  assert.equal(p.attribution.leadSourceAllowed(), false);
+});
+
+test('v1.15 consent-required: a refusal is the same as no answer yet', () => {
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ, storage: makeStorage({ consentModeV2: DENIED }) });
+  assert.equal(p.attribution.fields().UTM_SOURCE, '');
+  assert.equal(p.attribution.fields().ATTRIBUTION_STATUS, 'no-consent');
+});
+
+test('v1.15 consent-required: popup rules still see this pageview (get, value) — nothing leaves the browser', () => {
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ });
+  assert.equal(p.attribution.value('utm_source'), 'google');
+  assert.equal(p.attribution.get().page.utm_source, 'google');
+});
+
+test('v1.15 consent-required: consent given on the page brings every UTM and the path back', () => {
+  const dl = [];
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ, dataLayer: dl });
+  assert.equal(p.attribution.fields().UTM_SOURCE, '');
+  dl.push(gtagArgs('consent', 'update', { analytics_storage: 'granted' }));
+  const f = p.attribution.fields();
+  assert.equal(f.UTM_SOURCE, 'google');
+  assert.equal(f.UTM_CAMPAIGN, 'search');
+  assert.equal(f.ATTRIBUTION_PATH, '2026-10-02 google/cpc/search [gclid]');
+  assert.equal(f.ATTRIBUTION_STATUS, 'url');
+  assert.equal(f.GCLID, '', 'click id value still only with ad_storage');
+  assert.equal(p.attribution.leadSourceAllowed(), true);
+});
+
+test('v1.15 consent-required, with consent: the stored history as without the option', () => {
+  const storage = makeStorage({ consentModeV2: ALL });
+  pageview({ url: AD_URL, scriptAttrs: REQ, storage });
+  const later = pageview({ url: 'https://site.pl/?utm_source=newsletter&utm_medium=email&utm_campaign=nov', now: T0 + 7 * DAY, scriptAttrs: REQ, storage });
+  const f = later.attribution.fields();
+  assert.equal(f.UTM_SOURCE, 'newsletter');
+  assert.equal(f.GCLID, 'Cj0', 'click id kept from the first visit');
+  assert.equal(f.ATTRIBUTION_STATUS, 'stored');
+  assert.equal(f.ATTRIBUTION_PATH, '2026-10-02 google/cpc/search [gclid] > 2026-10-09 newsletter/email/nov');
+});
+
+test('v1.15 consent-required: fill() empties the fields of the old inline script too', () => {
+  const form = legacyForm([['utm_source_hidden', null, 'stale'], ['GOOGLE_ADS_ID', null, 'old'], ['ATTRIBUTION_PATH', null, 'x']]);
+  const p = pageview({ url: AD_URL, scriptAttrs: REQ });
+  p.attribution.fill(form);
+  assert.equal(form.inputs[0].value, '');
+  assert.equal(form.inputs[1].value, '');
+  assert.equal(form.inputs[2].value, '');
+  assert.equal(form.inputs.find((i) => i.name === 'ATTRIBUTION_STATUS').value, 'no-consent');
+});
+
+test('v1.15 consent-required="false" and no attribute: this pageview goes into the lead as before', () => {
+  ['false', null].forEach((v) => {
+    const p = pageview({ url: AD_URL, scriptAttrs: v == null ? {} : { 'd2-attribution-consent-required': v } });
+    assert.equal(p.attribution.fields().UTM_SOURCE, 'google', String(v));
+    assert.equal(p.attribution.consentRequired, false);
+    assert.equal(p.attribution.leadSourceAllowed(), true);
+  });
+});
+
+test('v1.15 data-d2-attribution-consent-required works as an alias', () => {
+  const p = pageview({ url: AD_URL, scriptAttrs: { 'data-d2-attribution-consent-required': 'true' } });
+  assert.equal(p.attribution.fields().UTM_SOURCE, '');
+});
+
+// ---------------------------------------------------------------------------
 // digi2.consent(category) — v1.13, for forms.js / popups.js (also without the flag)
 // ---------------------------------------------------------------------------
 
