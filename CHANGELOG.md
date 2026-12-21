@@ -16,6 +16,17 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Następna wersja — w przygotowaniu, niewydana
+
+- **Dokumentacja `d2-attribution-consent-required`: własne pole referrera**
+  (recenzja #115 r2, tylko opis, kod bez zmian). Czyszczenie własnego pola
+  formularza `PAGE_REFERRER` / `REFERRER` bez zgody robi tylko d2-forms.
+  Po zgodzie danej na tej odsłonie pole zostaje puste do jej końca, bo d2-forms nie wypełnia pola strony.
+  Żeby po zgodzie wrócił referrer, usuń je, a d2-forms doda własne (opcja `pageMeta`, domyślnie włączona).
+  `fill()` i `<form d2-attribution-fill>` (WordPress, Shopify) takiego
+  pola nie ruszają, więc bez zgody dalej wyśle referrer.
+  **Przy podbijaniu wersji:** na stronach nic się nie zmienia.
+
 ## v1.15.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.15.0” Piotra 2026-12-21; `d2-attribution-consent-required` (bez zgody bez źródła w leadzie), skan sekretów gitleaks w bramce wydania, baner zgód d2-cookies jako osobny plik biblioteki; strony bez nowego atrybutu działają jak dotąd
 
 - **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra

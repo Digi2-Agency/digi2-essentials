@@ -481,8 +481,14 @@ alias `data-…`, value `false` = off). Until `analytics_storage` is granted
 lead context d2-forms gives datalayer has no `lead_source` and
 `has_gclid` / `has_fbclid` false. `ATTRIBUTION_STATUS` stays `no-consent`,
 so the CRM still counts leads without consent. `PAGE_URL` already drops
-`utm_*` and click ids without consent. A referrer field the site put in the
-form itself (`PAGE_REFERRER`, `REFERRER`) is emptied too. Consent given on
+`utm_*` and click ids without consent. In d2-forms a referrer field the site
+put in the form itself (`PAGE_REFERRER`, `REFERRER`) is emptied too, and after
+consent given on that pageview it stays empty until the next one: d2-forms leaves the site's field to the site
+(`_setTrackingField`) and adds no second one next to it. To get the
+referrer back after consent, remove that field and let d2-forms add its own
+`PAGE_REFERRER` (`pageMeta`, on by default). `fill()` and `<form d2-attribution-fill>` (WordPress,
+Shopify) do not touch such a field, so it still sends the referrer without
+consent — remove it there. Consent given on
 the page fills the fields at once (`attribution:change`, and again on
 submit): UTM and the path of this pageview and of earlier pageviews and
 visits made with consent. A pageview before consent does not come back —
