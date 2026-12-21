@@ -735,6 +735,7 @@
       <a href="#country-picker">Phone Country Picker</a>
       <a href="#country-picker-modes">Country Picker: Modes &amp; Layouts</a>
       <a href="#country-picker-windows">Country Picker: Flags on Windows</a>
+      <a href="#phone">Phone Number Format</a>
     </div>
   </div>
 
@@ -2221,6 +2222,106 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><td>Your class sets <code>font-family</code> on the <code>[d2-country-picker-flag]</code> element</td><td>Same weight as ours and later, so yours wins and Windows shows letters again. Put <code>"Twemoji Country Flags"</code> first in that rule</td></tr>
       <tr><td>Site CSP blocks fonts from <code>cdn.jsdelivr.net</code></td><td>The font does not load, letters stay — same as before v1.11.4</td></tr>
       <tr><td>The site already runs <code>country-flag-emoji-polyfill</code></td><td>Same family name, same file: nothing breaks</td></tr>
+    </table>
+  </section>
+
+  <section id="phone">
+    <h2>Phone Number Format</h2>
+    <p>One flag on the loader tag and every <code>input[type=tel]</code> of the site gets a number layout, a length check, dialing codes typed without a plus and a choice of what is sent. Everything is set <strong>per site</strong>. A page without <code>d2-phone</code> works exactly as before and never loads the file. Loader flag: <code>d2-phone</code>. No init call: popups and fields added later are picked up automatically.</p>
+
+    <div class="platform" data-platform>
+      <div class="platform-tabs">
+        <button class="platform-tab is-active" data-platform-tab="webflow"><span class="dot"></span>Webflow</button>
+        <button class="platform-tab" data-platform-tab="js"><span class="dot"></span>JavaScript</button>
+      </div>
+
+      <div class="platform-panel is-active" data-platform-panel="webflow">
+        <p>Project settings → Custom code → Head: the flag and the settings go on the loader tag. Fields need no attributes of their own.</p>
+        <pre><code>&lt;script src=<span class="string">"…/digi2-loader.min.js"</span> <span class="prop">d2-forms</span> <span class="prop">d2-country-picker</span>
+  <span class="prop">d2-phone</span>
+  <span class="prop">d2-phone-format</span>=<span class="string">"PL:600-100-200"</span>
+  <span class="prop">d2-phone-length</span>=<span class="string">"PL:9|UA:9|DE:7-11"</span>
+  <span class="prop">d2-phone-output</span>=<span class="string">"digits"</span>&gt;&lt;/script&gt;</code></pre>
+        <p>To change something in one form only, put the same attribute on the form, a wrapper or the field:</p>
+        <div class="wf-map">
+          <div class="wf-el">
+            <span class="wf-elname">Form Block</span>
+            <span class="chip chip--attr"><span class="k">attr</span> d2-phone-format = PL:600 100 200</span>
+          </div>
+          <div class="wf-children">
+            <div class="wf-el">
+              <span class="wf-elname">Input <span class="muted">(type tel, Name: PHONE)</span></span>
+              <span class="chip chip--note">← handled because of the loader flag</span>
+            </div>
+            <div class="wf-el">
+              <span class="wf-elname">Input <span class="muted">(type tel, Name: FAX)</span></span>
+              <span class="chip chip--attr"><span class="k">attr</span> d2-phone = false</span>
+              <span class="chip chip--note">← left alone</span>
+            </div>
+            <div class="wf-el">
+              <span class="wf-elname">Text Block</span>
+              <span class="chip chip--attr"><span class="k">attr</span> d2-phone-error-text</span>
+              <span class="chip chip--note">← only in a form without d2-forms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platform-panel" data-platform-panel="js">
+        <pre><code>digi2.phone.<span class="fn">init</span>({
+  <span class="prop">country</span>:    <span class="string">'PL'</span>,
+  <span class="prop">format</span>:     { <span class="prop">PL</span>: <span class="string">'600-100-200'</span> },
+  <span class="prop">length</span>:     { <span class="prop">PL</span>: <span class="num">9</span>, <span class="prop">DE</span>: [<span class="num">7</span>, <span class="num">11</span>] },
+  <span class="prop">detectCode</span>: <span class="keyword">true</span>,
+  <span class="prop">output</span>:     <span class="string">'digits'</span>,
+  <span class="prop">messages</span>:   { <span class="prop">short</span>: <span class="string">'Not enough digits'</span> }
+})
+digi2.phone.<span class="fn">create</span>(<span class="string">'#PHONE'</span>, { <span class="prop">format</span>: <span class="string">'PL:600 100 200'</span> })  <span class="comment">// one field, wins over attributes</span>
+digi2.phone.<span class="fn">get</span>(<span class="string">'#PHONE'</span>)      <span class="comment">// the field's handler, or null</span>
+digi2.phone.<span class="fn">list</span>()             <span class="comment">// handled inputs</span>
+digi2.phone.<span class="fn">destroy</span>(<span class="string">'#PHONE'</span>)  <span class="comment">// leave this field alone</span>
+digi2.phone.<span class="fn">check</span>(<span class="string">'+48 600 100 200'</span>)
+<span class="comment">// { valid, error, country, national, formatted, value }</span>
+
+digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <span class="keyword">function</span> (e) { <span class="comment">/* e.input, e.reason: short | long | code */</span> })</code></pre>
+      </div>
+    </div>
+
+    <h3>Settings</h3>
+    <table>
+      <tr><th>Attribute</th><th>JS option</th><th>Default</th><th>Description</th></tr>
+      <tr><td><code>d2-phone</code></td><td>—</td><td>—</td><td>On the loader tag or <code>&lt;digi2-module&gt;</code>: every phone field of the page. On a field or wrapper: only there. <code>"false"</code> takes that part out</td></tr>
+      <tr><td><code>d2-phone-format</code></td><td><code>format</code></td><td>digits only</td><td>Layout per country, written as a sample number: <code>PL:600-100-200|UA:00 000 00 00</code>. A digit or <code>#</code> is a digit; space <code>-</code> <code>.</code> <code>(</code> <code>)</code> are separators. <code>*</code> = countries not listed, <code>none</code> = digits only</td></tr>
+      <tr><td><code>d2-phone-length</code></td><td><code>length</code></td><td>PL 9, others their own range</td><td>Digits without the dialing code: <code>PL:9|DE:7-11</code></td></tr>
+      <tr><td><code>d2-phone-country</code></td><td><code>country</code></td><td><code>PL</code></td><td>Country of a number without a code when the field has no country picker</td></tr>
+      <tr><td><code>d2-phone-detect-code</code></td><td><code>detectCode</code></td><td><code>true</code></td><td><code>false</code> = do not read <code>0048…</code> and <code>48…</code> as <code>+48…</code></td></tr>
+      <tr><td><code>d2-phone-output</code></td><td><code>output</code></td><td><code>formatted</code></td><td>What is sent: <code>digits</code>, or the number as shown</td></tr>
+      <tr><td><code>d2-phone-message-short</code><br><code>d2-phone-message-long</code><br><code>d2-phone-message-code</code></td><td><code>messages</code></td><td>built-in (pl / en)</td><td>Error texts; <code>{length}</code> = digits needed</td></tr>
+      <tr><td><code>d2-phone-error-text</code></td><td>—</td><td>—</td><td>Your element for the text in a form without <code>d2-forms</code></td></tr>
+    </table>
+    <p class="muted">The closest setting wins, per country for format and length: <code>create()</code> → field / form / wrapper → <code>init()</code> → loader tag.</p>
+
+    <h3>What happens to a number</h3>
+    <table>
+      <tr><th>Entered (Poland, <code>PL:600-100-200</code>)</th><th>In the field</th><th>Result</th></tr>
+      <tr><td><code>600100200</code>, <code>+48 600 100 200</code>, <code>0048600100200</code>, <code>48600100200</code></td><td><code>600-100-200</code></td><td>Accepted</td></tr>
+      <tr><td><code>600-10</code></td><td><code>600-10</code></td><td>Refused: too short</td></tr>
+      <tr><td><code>6001002003</code></td><td><code>6001002003</code></td><td>Refused: too long. Nothing is cut</td></tr>
+      <tr><td><code>380671234567</code></td><td><code>380671234567</code></td><td>Refused: a foreign code needs <code>+</code> or <code>00</code></td></tr>
+      <tr><td><code>+380 67 123 45 67</code>, <code>00380671234567</code></td><td>Picker: Ukraine and <code>671234567</code>. No picker: <code>+380671234567</code></td><td>Accepted</td></tr>
+    </table>
+
+    <h3>Good to know</h3>
+    <table>
+      <tr><th>Situation</th><th>Behaviour</th></tr>
+      <tr><td>With <code>d2-forms</code></td><td>The result is its <code>phone</code> rule. Error names: <code>phoneShort</code>, <code>phoneLong</code>, <code>phoneCode</code> — also keys of <code>errorMessages</code></td></tr>
+      <tr><td>Without <code>d2-forms</code></td><td>The browser blocks the submit and shows the text. With <code>novalidate</code> or a <code>d2-phone-error-text</code> element the module does it itself</td></tr>
+      <tr><td>Country changed in the picker</td><td>The number is laid out and checked again for the new country</td></tr>
+      <tr><td><code>d2-phone-output="digits"</code></td><td>The digits are in the field during the <code>submit</code> event, then the layout comes back. Code that reads the field later: <code>digi2.phone.get(input).value()</code></td></tr>
+      <tr><td><code>pattern</code> or a short <code>maxlength</code> on the field</td><td>Taken off: they would refuse the separators or cut a pasted number</td></tr>
+      <tr><td>Wide length range, e.g. Germany’s 5–13</td><td>The own code without a plus (<code>49…</code>) is ambiguous. Set the length: <code>DE:7-11</code></td></tr>
+      <tr><td>Another phone mask on the page</td><td>Remove it — two masks fight over one field</td></tr>
+      <tr><td>Loader from <code>@latest</code></td><td>Add <code>d2-phone</code> only after a stable release contains the module, or pin the version</td></tr>
     </table>
   </section>
 

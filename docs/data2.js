@@ -788,6 +788,57 @@
     ]
   };
 
+  /* ════════════════════════ PHONE ════════════════════════ */
+  M.phone = {
+    name: 'Phone — format numeru telefonu',
+    short: 'Format telefonu',
+    cat: 'Formularze',
+    flag: 'd2-phone',
+    icon: 'form',
+    size: '16,7 KB min',
+    auto: true,
+    tagline: 'Układ 600-100-200, liczba cyfr i wartość w wysyłce — ustawiane osobno dla każdej strony.',
+    desc: 'Jedna flaga na tagu loadera i każde pole <code>type="tel"</code> strony (także w popupie i dodane później) dostaje układ numeru, sprawdzenie liczby cyfr, rozpoznanie kierunkowego bez plusa (<code>0048…</code>, <code>48…</code>) i wybór, co idzie w wysyłce. <b>Strona bez <code>d2-phone</code> działa jak dotąd</b> i nie pobiera tego pliku. Za długi numer zostaje w polu w całości i jest odrzucany, nic nie jest ucinane. Kursor zostaje przy swojej cyfrze, gdy ktoś poprawia środek numeru.',
+
+    structures: [
+      { title: 'Cała strona — ustawienia na tagu loadera', tree: [
+        { l: 'Site Settings → Head: loader', t: 'embed', a: [['d2-phone'], ['d2-phone-format', 'PL:600-100-200'], ['d2-phone-output', 'digits']], n: 'pola nie potrzebują własnych atrybutów' },
+        { l: 'Form Block', t: 'form', c: [
+          { l: 'Input — telefon', t: 'input', a: [['name', 'PHONE']], n: 'widać 600-100-200, wysyła 600100200' }
+        ]}
+      ]},
+      { title: 'Inaczej w jednym formularzu', tree: [
+        { l: 'Form Block', t: 'form', a: [['d2-phone-format', 'PL:600 100 200']], c: [
+          { l: 'Input — telefon', t: 'input', a: [['name', 'PHONE']] },
+          { l: 'Input — faks', t: 'input', a: [['name', 'FAX'], ['d2-phone', 'false']], n: 'moduł go nie rusza' },
+          { l: 'Text — błąd', t: 'text', a: [['d2-phone-error-text']], n: 'tylko w formularzu bez d2-forms' }
+        ]}
+      ]}
+    ],
+
+    attrs: [
+      { a: 'd2-phone', v: 'puste | false', el: 'tag loadera, &lt;digi2-module&gt;, wrapper, formularz albo input', req: true, d: 'Na tagu loadera obejmuje wszystkie pola <code>type="tel"</code>. Na polu albo wrapperze działa tylko tam. <code>false</code> wyłącza dany fragment.', n: 'nie dodawaj na stronie z @latest, dopóki nie wyjdzie stabilna wersja z tym modułem' },
+      { a: 'd2-phone-format', v: 'PL:600-100-200|UA:00 000 00 00', el: 'jak wyżej', d: 'Układ na kraj, zapisany jako przykładowy numer: cyfra albo <code>#</code> to cyfra, a spacja <code>-</code> <code>.</code> <code>(</code> <code>)</code> to separatory. <code>*</code> = kraje spoza listy, <code>none</code> = same cyfry. Domyślnie same cyfry.' },
+      { a: 'd2-phone-length', v: 'PL:9|DE:7-11', el: 'jak wyżej', d: 'Liczba cyfr bez kierunkowego. Domyślnie Polska 9, inne kraje mają własny zakres (dane libphonenumber).', n: 'przy szerokim zakresie (Niemcy: 5–13) własny kierunkowy bez plusa jest niejednoznaczny, ustaw DE:7-11' },
+      { a: 'd2-phone-country', v: 'kod ISO, np. PL', el: 'jak wyżej', d: 'Kraj numeru bez kierunkowego, gdy pole nie ma <code>d2-country-picker</code>. Domyślnie Polska.' },
+      { a: 'd2-phone-detect-code', v: 'false', el: 'jak wyżej', d: 'Wyłącza czytanie <code>0048…</code> i <code>48…</code> jako <code>+48…</code>.' },
+      { a: 'd2-phone-output', v: 'formatted | digits', el: 'jak wyżej', d: '<code>formatted</code> (domyślnie): wysyła to, co widać. <code>digits</code>: same cyfry, a numer z kierunkowym w polu zachowuje plus.', n: 'cyfry są w polu w trakcie zdarzenia submit, potem wraca układ; kod czytający pole później bierze digi2.phone.get(input).value()' },
+      { a: 'd2-phone-message-short', v: 'tekst, {length} = liczba cyfr', el: 'jak wyżej', d: 'Treść błędu za krótkiego numeru. Tak samo <code>d2-phone-message-long</code> (za długi) i <code>d2-phone-message-code</code> (nieznany kierunkowy). Domyślnie teksty po polsku albo angielsku, wg strony.' },
+      { a: 'd2-phone-error-text', v: '', el: 'Text Block w formularzu', d: 'Twój element na treść błędu w formularzu bez <code>d2-forms</code>. Bez niego przeglądarka pokazuje własny dymek.' },
+      { a: 'd2-phone-invalid', v: 'short | long | code', el: 'input', set: true, d: 'Moduł zatrzymał wysyłkę — do stylowania pola z błędem.' }
+    ],
+
+    api: {
+      desc: 'Pola startują same. Kolejność ustawień: <code>create()</code> → najbliższy element → <code>init()</code> → tag loadera; układ i liczba cyfr łączą się na kraj. Z <code>d2-forms</code> wynik jest jego regułą <code>phone</code>, a błędy nazywają się <code>phoneShort</code>, <code>phoneLong</code>, <code>phoneCode</code> (także klucze <code>errorMessages</code>).',
+      code: "digi2.phone.init({\n  country: 'PL',\n  format: { PL: '600-100-200' },\n  length: { PL: 9, DE: [7, 11] },\n  detectCode: true,       // 0048… i 48… jak +48…\n  output: 'digits',       // formatted | digits\n  messages: { short: 'Brakuje cyfr' }\n});\ndigi2.phone.create('#PHONE', { format: 'PL:600 100 200' });  // jedno pole, wygrywa z atrybutami\ndigi2.phone.get('#PHONE');      // obsługa pola albo null\ndigi2.phone.list();             // obsłużone pola\ndigi2.phone.destroy('#PHONE');  // zostaw to pole w spokoju\ndigi2.phone.check('+48 600 100 200');\n// { valid, error, country, national, formatted, value }\n\ndigi2.on('phone:invalid', function (e) { /* e.input, e.reason: short | long | code */ });"
+    },
+
+    examples: [
+      { title: 'Przełącznik kraju i same cyfry w CRM', desc: 'Pole pokazuje 600-100-200, formularz wysyła PHONE = 600100200, PHONE_DIAL = +48, PHONE_COUNTRY = PL.', code: '<script src="…/digi2-loader.min.js" d2-forms d2-country-picker\n  d2-phone d2-phone-format="PL:600-100-200"\n  d2-phone-length="PL:9|UA:9|DE:7-11"\n  d2-phone-output="digits"></script>\n\n<input type="tel" name="PHONE"\n  d2-country-picker="PL" d2-country-picker-mode="separate">' },
+      { title: 'Zamiana własnej maski', desc: 'Najpierw usuń stary skrypt maski — dwie na jednym polu się gryzą. <code>pattern</code> i krótki <code>maxlength</code> moduł zdejmuje sam.', code: '<input type="tel" name="PHONE" required>' }
+    ]
+  };
+
   /* ════════════════════════ COOKIES ════════════════════════ */
   M.cookies = {
     name: 'Cookies — helpery',

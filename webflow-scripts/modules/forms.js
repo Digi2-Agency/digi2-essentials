@@ -82,6 +82,10 @@
  *   [d2-form-spam-text]            your own element for it (optional)
  * create(): honeypot, minTime, spamMessage, waitMessage. Event: form:spam
  * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
+ *
+ * With d2-phone (v1.16) the `phone` rule of its fields is the module's: errors
+ * phoneShort / phoneLong / phoneCode, texts from d2-phone-message-* or
+ * errorMessages. Without d2-phone nothing changes.
  */
 (function () {
   'use strict';
@@ -769,6 +773,7 @@
         else if (window.digi2.off) window.digi2.off('attribution:change', this._boundAttributionRefresh);
         this._boundAttributionRefresh = null;
       }
+      if (this.formElement && this.formElement._d2Forms === this) this.formElement._d2Forms = null;
       this._attributionNames = null;
       if (this._boundTrackingRefresh) {
         if (this.formElement) this.formElement.removeEventListener('submit', this._boundTrackingRefresh, true);
@@ -934,7 +939,9 @@
     _getErrorMessage(ruleName, ruleParam) {
       var userMessages = this.options.errorMessages;
       var isCustom = !!(userMessages && userMessages[ruleName]);
-      var msg = (isCustom ? userMessages[ruleName] : null) || DEFAULT_ERROR_MESSAGES[ruleName] || ruleName;
+      var msg = (isCustom ? userMessages[ruleName] : null)
+        || (this._phoneMessages && this._phoneMessages[ruleName])   // phoneShort / phoneLong / phoneCode
+        || DEFAULT_ERROR_MESSAGES[ruleName] || ruleName;
       _log('error message → ' + ruleName, { custom: isCustom, message: msg });
       if (ruleParam !== undefined && ruleParam !== true) {
         msg = msg.replace(/\{param\}/g, String(ruleParam));
@@ -1029,6 +1036,8 @@
     _setupValidation() {
       var self = this;
       var validateOn = this.options.validateOn;
+      // d2-phone (v1.16) asks whether this form shows the error of its field.
+      this.formElement._d2Forms = this;
 
       // Blur validation (delegated via focusout)
       if (validateOn === 'blur' || validateOn === 'both') {
@@ -1265,7 +1274,14 @@
       // For checkboxes, use checked state as the value
       var val = inputEl.type === 'checkbox' ? (inputEl.checked ? 'on' : '') : inputEl.value;
 
+      // A field of the phone module (v1.16, only on pages with d2-phone):
+      // checked as the visitor sees it, and the module's verdict on the length
+      // and the dialing code replaces the general `phone` rule.
+      var phone = inputEl._d2Phone || null;
+      if (phone) val = phone.shown();
+
       var result = validateValue(val, rules, this.formElement);
+      if (phone) result = this._withPhone(phone, result);
 
       _log('validate field → ' + fieldName, { value: val, valid: result.valid, errors: result.errors });
 
@@ -1317,6 +1333,17 @@
       this._updateStateElements(inputEl, result.valid, String(val).trim() !== '');
 
       return result;
+    }
+
+    _withPhone(phone, result) {
+      var errors = result.errors.filter(function (name) { return name !== 'phone'; });
+      var err = errors.indexOf('required') === -1 ? phone.error() : null;
+      if (err) {
+        errors.unshift(err.rule);
+        this._phoneMessages = this._phoneMessages || {};
+        this._phoneMessages[err.rule] = err.message;
+      }
+      return { valid: errors.length === 0, errors: errors };
     }
 
     /**

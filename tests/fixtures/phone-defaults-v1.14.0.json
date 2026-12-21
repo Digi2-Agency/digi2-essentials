@@ -1,0 +1,2127 @@
+{
+ "osobno": {
+  "type 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "671234567",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "15123456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "15123456789",
+    "PHONE_DIAL": "+49",
+    "PHONE_COUNTRY": "DE"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "671234567491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type +380 67": {
+   "live": "+380 67",
+   "shown": "67",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type abc": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "type ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "671234567",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "15123456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "15123456789",
+    "PHONE_DIAL": "+49",
+    "PHONE_COUNTRY": "DE"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "671234567491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste +380 67": {
+   "live": "+380 67",
+   "shown": "67",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste abc": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "attributes": {
+   "pattern": null,
+   "maxlength": null,
+   "title": null
+  }
+ },
+ "prefiks": {
+  "type 600100200": {
+   "live": "600100200",
+   "shown": "+48 600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600 100 200": {
+   "live": "600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0048600100200": {
+   "live": "0048600100200",
+   "shown": "+48 48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 48600100200": {
+   "live": "48600100200",
+   "shown": "+48 48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "+48 22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 22 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0601234567": {
+   "live": "0601234567",
+   "shown": "+48 601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 601234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600-10": {
+   "live": "600-10",
+   "shown": "+48 600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600-10"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 6001002003": {
+   "live": "6001002003",
+   "shown": "+48 6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 6001002003"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 00380671234567": {
+   "live": "00380671234567",
+   "shown": "+48 380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 380671234567": {
+   "live": "380671234567",
+   "shown": "+48 380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "+380 (+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "+49 1512 3456789"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "+380671234567 +491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type abc": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "type ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste 600100200": {
+   "live": "600100200",
+   "shown": "+48 600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600 100 200": {
+   "live": "600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0048600100200": {
+   "live": "0048600100200",
+   "shown": "+48 48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 48600100200": {
+   "live": "48600100200",
+   "shown": "+48 48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "+48 22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 22 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0601234567": {
+   "live": "0601234567",
+   "shown": "+48 601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 601234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600-10": {
+   "live": "600-10",
+   "shown": "+48 600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600-10"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 6001002003": {
+   "live": "6001002003",
+   "shown": "+48 6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 6001002003"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 00380671234567": {
+   "live": "00380671234567",
+   "shown": "+48 380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 380671234567": {
+   "live": "380671234567",
+   "shown": "+48 380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "+380 (+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "+49 1512 3456789"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "+380671234567 +491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste abc": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "attributes": {
+   "pattern": null,
+   "maxlength": null,
+   "title": null
+  }
+ },
+ "zwykly": {
+  "type 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "type (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+49 1512 3456789"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "+380671234567 +491512345678",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +": {
+   "live": "+",
+   "shown": "+",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "type abc": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "type ": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+48 600 100 200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67 123 45 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+49 1512 3456789"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380671234567, +491512345678": {
+   "live": "+380671234567 +491512345678",
+   "shown": "+380671234567 +491512345678",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": null,
+   "valid": true,
+   "sent": {
+    "PHONE": "+380 67"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +": {
+   "live": "+",
+   "shown": "+",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "phone",
+   "text": "Please enter a valid phone number."
+  },
+  "paste abc": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "paste ": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": true,
+   "sent": null,
+   "error": "required",
+   "text": "This field is required."
+  },
+  "attributes": {
+   "pattern": null,
+   "maxlength": null,
+   "title": null
+  }
+ },
+ "natywny": {
+  "type 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +380671234567, +491512345678": {
+   "live": "+380671234567, +4915",
+   "shown": "+380671234567, +4915",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type +": {
+   "live": "+",
+   "shown": "+",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type abc": {
+   "live": "abc",
+   "shown": "abc",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "type ": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "+48 600 100 200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "+380 67 123 45 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "+49 1512 3456789",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +380671234567, +491512345678": {
+   "live": "+380671234567, +491512345678",
+   "shown": "+380671234567, +491512345678",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +380 67": {
+   "live": "+380 67",
+   "shown": "+380 67",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste +": {
+   "live": "+",
+   "shown": "+",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste abc": {
+   "live": "abc",
+   "shown": "abc",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "paste ": {
+   "live": "",
+   "shown": "",
+   "iso": null,
+   "valid": false,
+   "sent": null,
+   "error": null,
+   "text": null
+  },
+  "attributes": {
+   "pattern": "\\d{3}-\\d{3}-\\d{3}",
+   "maxlength": "20",
+   "title": null
+  }
+ },
+ "wlasny": {
+  "type 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "671234567",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "15123456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "15123456789",
+    "PHONE_DIAL": "+49",
+    "PHONE_COUNTRY": "DE"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380671234567, +491512345678": {
+   "live": "+380671234567, +491512345678",
+   "shown": "671234567491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567491512345678",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +380 67": {
+   "live": "+380 67",
+   "shown": "67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "type +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type abc": {
+   "live": "abc",
+   "shown": "abc",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "abc",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "type ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600100200": {
+   "live": "600100200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600 100 200": {
+   "live": "600 100 200",
+   "shown": "600 100 200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600 100 200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +48 600 100 200": {
+   "live": "+48 600 100 200",
+   "shown": "600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0048600100200": {
+   "live": "0048600100200",
+   "shown": "0048600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0048600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 48600100200": {
+   "live": "48600100200",
+   "shown": "48600100200",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "48600100200",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 22 123 45 67": {
+   "live": "22 123 45 67",
+   "shown": "22 123 45 67",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "22 123 45 67",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 0601234567": {
+   "live": "0601234567",
+   "shown": "0601234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "0601234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 600-10": {
+   "live": "600-10",
+   "shown": "600-10",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "600-10",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 6001002003": {
+   "live": "6001002003",
+   "shown": "6001002003",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "6001002003",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380 67 123 45 67": {
+   "live": "+380 67 123 45 67",
+   "shown": "671234567",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 00380671234567": {
+   "live": "00380671234567",
+   "shown": "00380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "00380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste 380671234567": {
+   "live": "380671234567",
+   "shown": "380671234567",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "380671234567",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste (+380) 67 123-45-67": {
+   "live": "(+380) 67 123-45-67",
+   "shown": "(+380) 67 123-45-67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "(+380) 67 123-45-67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +49 1512 3456789": {
+   "live": "+49 1512 3456789",
+   "shown": "15123456789",
+   "iso": "DE",
+   "valid": true,
+   "sent": {
+    "PHONE": "15123456789",
+    "PHONE_DIAL": "+49",
+    "PHONE_COUNTRY": "DE"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380671234567, +491512345678": {
+   "live": "+380671234567, +491512345678",
+   "shown": "671234567491512345678",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "671234567491512345678",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +380 67": {
+   "live": "+380 67",
+   "shown": "67",
+   "iso": "UA",
+   "valid": true,
+   "sent": {
+    "PHONE": "67",
+    "PHONE_DIAL": "+380",
+    "PHONE_COUNTRY": "UA"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste +": {
+   "live": "+",
+   "shown": "+",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "+",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste abc": {
+   "live": "abc",
+   "shown": "abc",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "abc",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "paste ": {
+   "live": "",
+   "shown": "",
+   "iso": "PL",
+   "valid": true,
+   "sent": {
+    "PHONE": "",
+    "PHONE_DIAL": "+48",
+    "PHONE_COUNTRY": "PL"
+   },
+   "error": null,
+   "text": null
+  },
+  "attributes": {
+   "pattern": null,
+   "maxlength": null,
+   "title": null
+  }
+ }
+}
