@@ -655,6 +655,9 @@
 
   // ArrowDown / ArrowUp / Enter inside the search box.
   Picker.prototype._onMenuKey = function (e) {
+    // The search box stands inside the site's form: Enter picks a country and
+    // never sends the form, also when nothing matches the text.
+    if (e.key === 'Enter' && e.preventDefault) e.preventDefault();
     var options = this.optionsBox.querySelectorAll('.d2-cp-option');
     if (!options.length) return;
     var current = this.optionsBox.querySelector('[d2-cp-cursor]');
@@ -670,7 +673,6 @@
       options[index].setAttribute('d2-cp-cursor', '');
       if (options[index].scrollIntoView) options[index].scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
-      if (e.preventDefault) e.preventDefault();
       (current || options[0]).click();
     }
   };
