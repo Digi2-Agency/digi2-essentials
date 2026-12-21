@@ -105,3 +105,26 @@ for (const form of ['div', 'button', 'link', 'inside', 'split']) {
     expect((await state(page, form)).open, 'click outside').toBe(false);
   });
 }
+
+test('Escape closes the list, not the window the form stands in', async ({ page }) => {
+  await page.click('#otworz');
+  await clickToggle(page, 'w-oknie');
+  await page.keyboard.type('nie');
+  const seen = () => page.evaluate(() => [window.digi2.countryPicker.get(document.querySelector('#w-oknie input[name=PHONE]')).isOpen(), document.getElementById('okno').open, window.__escapes]);
+  expect(await seen()).toEqual([true, true, 0]);
+  await page.keyboard.press('Escape');
+  expect(await seen(), 'the list alone, the page does not hear it').toEqual([false, true, 0]);
+  await page.keyboard.press('Escape');
+  expect(await seen(), 'the next one is for the window').toEqual([false, false, 1]);
+});
+
+test('a screen reader gets the name of the search box and the highlighted country', async ({ page }) => {
+  await clickToggle(page, 'inside');
+  const box = page.locator('#inside').getByRole('combobox', { name: 'Szukaj kraju' });
+  await expect(box).toBeFocused();
+  await page.keyboard.type('nie');
+  await page.keyboard.press('ArrowDown');
+  const id = await box.getAttribute('aria-activedescendant');
+  await expect(page.locator('#inside').getByRole('listbox', { name: 'Wybierz kraj' }).locator('#' + id)).toHaveText(/Niemcy/);
+  expect(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length - new Set(ids).size; }), 'every id once').toBe(0);
+});

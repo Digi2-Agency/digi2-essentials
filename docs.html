@@ -2094,6 +2094,8 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><td>On blur</td><td>The number gets its prefix: <code>0601234567</code> → <code>+48 601234567</code> (the national trunk zero goes)</td></tr>
       <tr><td>On submit</td><td>Normalised again in the capture phase, so <code>d2-forms</code> validates the final number</td></tr>
       <tr><td>Enter in the search box</td><td>Picks the highlighted or first country. With no match nothing happens, and the form is never sent</td></tr>
+      <tr><td>Escape with the list open</td><td>Closes the list and nothing else: a popup or <code>&lt;dialog&gt;</code> around the form stays, and the page does not get this key press</td></tr>
+      <tr><td>Screen reader</td><td>The search box has a name (“Search country”) and the country highlighted with the arrows is announced</td></tr>
       <tr><td>Switching country</td><td>Rewrites an existing prefix: PL → DE turns <code>+48 601…</code> into <code>+49 601…</code></td></tr>
     </table>
 
@@ -2111,7 +2113,7 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><td><code>d2-country-picker-dial-field="PHONE_DIAL"</code></td><td>Name of the hidden dialing-code field <span class="muted">(separate mode; default <code>&lt;field&gt;_DIAL</code>)</span></td></tr>
       <tr><td><code>d2-country-picker-country-field="PHONE_COUNTRY"</code></td><td>Name of the hidden country field <span class="muted">(default <code>&lt;field&gt;_COUNTRY</code>)</span></td></tr>
       <tr><td><code>d2-country-picker-toggle="PHONE"</code></td><td><strong>On your own element</strong>, not the field: that element becomes the picker (see <a href="#country-picker-modes">Modes &amp; Layouts</a>)</td></tr>
-      <tr><td><code>d2-country-picker-flag</code> / <code>-dial</code></td><td>Slots inside your toggle the module writes the flag and the code into</td></tr>
+      <tr><td><code>d2-country-picker-flag</code> / <code>-dial</code></td><td>Slots inside your toggle the module writes the flag and the code into. Flag only: keep the <code>-dial</code> slot and set it to <code>display: none</code> — without the slot the module adds its own</td></tr>
     </table>
     <p class="muted">Any one of these switches the picker on — a field with only <code>d2-country-picker-mode="separate"</code> works. The search matches both languages whatever is displayed (“Germany” finds Niemcy in a Polish list) and codes too (<code>DE</code>, <code>+49</code>, <code>49</code>).</p>
 

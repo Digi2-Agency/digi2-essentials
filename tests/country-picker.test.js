@@ -738,3 +738,55 @@ test('d2-country-picker-flags="false": no flags, so no font even on Windows', ()
   load(env);
   assert.equal(flagFontStyles(env).length, 0);
 });
+
+// ---- keyboard and screen reader ----------------------------------------------
+
+test('Escape in the open list stops there: a popup around the form stays', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const picker = cp(env).get(input);
+  const press = (key) => {
+    const did = [];
+    env.fireDoc('keydown', { key, preventDefault() { did.push('prevented'); }, stopPropagation() { did.push('stopped'); } });
+    return did;
+  };
+  assert.deepEqual(press('Escape'), [], 'closed list: Escape belongs to the page');
+  picker.open();
+  assert.deepEqual(press('a'), [], 'another key');
+  assert.equal(picker.isOpen(), true);
+  assert.deepEqual(press('Escape'), ['prevented', 'stopped']);
+  assert.equal(picker.isOpen(), false);
+});
+
+test('the search box has a name and announces the highlighted country', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  const { input: second } = addField(env, { 'd2-country-picker': 'PL', 'd2-country-picker-lang': 'en' });
+  load(env);
+  const picker = cp(env).get(input);
+  const { search, optionsBox } = picker;
+  const active = () => search.getAttribute('aria-activedescendant');
+  assert.equal(search.getAttribute('aria-label'), 'Szukaj kraju');
+  assert.equal(cp(env).get(second).search.getAttribute('aria-label'), 'Search country');
+  assert.equal(search.getAttribute('role'), 'combobox');
+  assert.equal(optionsBox.getAttribute('role'), 'listbox');
+  assert.equal(search.getAttribute('aria-controls'), optionsBox.id);
+  assert.notEqual(optionsBox.id, cp(env).get(second).optionsBox.id, 'two pickers, two ids');
+  assert.equal(picker.menu.getAttribute('role'), null, 'no search field inside a listbox');
+
+  picker.open();
+  assert.equal(active(), null);
+  search.fire('keydown', { key: 'ArrowDown' });
+  search.fire('keydown', { key: 'ArrowDown' });
+  const cursor = optionsBox.querySelector('[d2-cp-cursor]');
+  assert.equal(cursor.id, optionsBox.children[1].id);   // ids: comparing elements hangs the report when it fails
+  assert.equal(active(), cursor.id);
+  search.value = 'ukr';
+  search.fire('input');
+  assert.equal(active(), null, 'a new list, nothing highlighted');
+  search.fire('keydown', { key: 'ArrowDown' });
+  assert.equal(active(), optionsBox.id + '-UA');
+  picker.close();
+  assert.equal(active(), null);
+});

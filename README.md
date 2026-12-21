@@ -3215,6 +3215,9 @@ itself — no hidden inputs, no second field to map in your CRM.
 | On blur | The typed number gets its prefix: `0601234567` → `+48 601234567` (the national trunk zero goes) |
 | On submit | Normalised again in the capture phase, so `d2-forms` validates the final number |
 | Switching country | Rewrites an existing prefix: PL → DE turns `+48 601…` into `+49 601…` |
+| Enter in the search box | Picks the highlighted or first country. With no match nothing happens, and the form is never sent |
+| Escape with the list open | Closes the list and nothing else: a popup or `<dialog>` around the form stays, and the page does not get this key press |
+| Screen reader | The search box is a combobox named "Szukaj kraju" / "Search country"; the country highlighted with the arrows is announced (`aria-activedescendant`) |
 
 ### Options
 
@@ -3310,6 +3313,11 @@ What the module does — and does not do:
   list stay there: you can click into the search box, type a name with a space
   and pick a country with the mouse, Enter or Space. Focus then goes back to the
   phone field. (Versions up to v1.14.0 closed the list on a click or a space.)
+- **Flag only, no code on the button** (e.g. in the default `prefix` mode, where the
+  code already stands in the field): keep a Text Block with
+  `d2-country-picker-dial` inside the toggle and set it to `display: none`. The
+  module writes the code there instead of adding its own element, and a screen
+  reader still hears the country with its code.
 - Prefer a Div Block or a Link Block over a Button: HTML does not allow a search
   box inside a `<button>`. The module handles it, a screen reader may not.
 - Leave the value empty (`d2-country-picker-toggle`) and it takes the phone field

@@ -25,8 +25,14 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   i zamyka tylko sam przycisk, a po wyborze kursor wraca do pola telefonu.
 - **Enter w polu „Szukaj kraju” nie wysyła formularza**, gdy nic nie pasuje do
   wpisanego tekstu. Dotyczy wszystkich układów `d2-country-picker`.
+- **Esc przy otwartej liście krajów zamyka samą listę.** Do tej pory zamykał
+  razem z nią popup albo okno, w którym stoi formularz. Dotyczy wszystkich
+  układów.
+- **Lista krajów dla czytników ekranu:** pole szukania ma nazwę, a kraj
+  podświetlony strzałkami jest odczytywany.
   **Przy podbijaniu wersji:** nic nie trzeba zmieniać na stronach. Poza tymi
-  dwoma przypadkami przełącznik kraju działa jak dotąd.
+  przypadkami przełącznik kraju działa jak dotąd. Własny skrypt albo styl, który
+  szukał `.d2-cp-list[role="listbox"]`, ma go teraz na elemencie w środku listy.
 
 - **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra
   2026-12-17, zadanie CRM 561d7d8e). Nowy atrybut na tagu loadera, obok
