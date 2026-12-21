@@ -133,7 +133,9 @@ test('without d2-phone: phone fields work exactly as on v1.14.0', async ({ page 
 const SEPARATE = [
   ['600100200', '600-100-200', 'PL', null, '600100200'], ['600 100 200', '600-100-200', 'PL', null, '600100200'],
   ['+48 600 100 200', '600-100-200', 'PL', null, '600100200'], ['0048600100200', '600-100-200', 'PL', null, '600100200'],
-  ['48600100200', '600-100-200', 'PL', null, '600100200'], ['0600100200', '600-100-200', 'PL', null, '600100200'],
+  ['48600100200', '600-100-200', 'PL', null, '600100200'],
+  // No zero in front in Poland: this is a Ukrainian number without its code.
+  ['0671234567', '0671234567', 'PL', 'phoneLong'], ['067 123 45 67', '0671234567', 'PL', 'phoneLong'], ['+48 0671234567', '0671234567', 'PL', 'phoneLong'],
   ['22 123 45 67', '221-234-567', 'PL', null, '221234567'],
   ['481234567', '481-234-567', 'PL', null, '481234567'],          // Radom, not +48
   ['600-10', '600-10', 'PL', 'phoneShort'], ['+48 600 10', '600-10', 'PL', 'phoneShort'],
@@ -194,7 +196,7 @@ test('prefix picker: the code stays in the field, in the layout', async ({ page 
   await open(page);
   for (const [text, shown, iso, ok] of [
     ['600100200', '+48 600-100-200', 'PL', true], ['0048600100200', '+48 600-100-200', 'PL', true], ['48600100200', '+48 600-100-200', 'PL', true],
-    ['0600100200', '+48 600-100-200', 'PL', true], ['+380 67 123 45 67', '+380 671234567', 'UA', true],
+    ['0671234567', '+48 0671234567', 'PL', false], ['+380 67 123 45 67', '+380 671234567', 'UA', true],
     ['00380671234567', '+380 671234567', 'UA', true], ['600-10', '+48 600-10', 'PL', false], ['6001002003', '+48 6001002003', 'PL', false],
   ]) {
     await enter(page, 'prefiks', text, 'type');
@@ -243,6 +245,13 @@ test('another country in the picker: its layout, its length, the error follows',
   expect(await pick('DK')).toBe('12345678');
   await expect(page.locator(field('osobno'))).not.toHaveAttribute('d2-error');
   await expect(page.locator('#osobno .blad')).toBeHidden();
+
+  // The way out of the error for a Ukrainian number typed without its code.
+  await enter(page, 'osobno', '0671234567', 'type');
+  expect(await outcome(page, 'osobno')).toMatchObject({ error: 'phoneLong', sent: null, shown: '0671234567' });
+  expect(await pick('UA')).toBe('67 123 45 67');
+  await expect(page.locator(field('osobno'))).not.toHaveAttribute('d2-error');
+  expect((await outcome(page, 'osobno')).sent).toEqual({ PHONE: '671234567', PHONE_DIAL: '+380', PHONE_COUNTRY: 'UA' });
 });
 
 test('d2-forms errorMessages win over the module texts', async ({ page }) => {

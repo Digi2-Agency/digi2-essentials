@@ -2305,6 +2305,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <table>
       <tr><th>Entered (Poland, <code>PL:600-100-200</code>)</th><th>In the field</th><th>Result</th></tr>
       <tr><td><code>600100200</code>, <code>+48 600 100 200</code>, <code>0048600100200</code>, <code>48600100200</code></td><td><code>600-100-200</code></td><td>Accepted</td></tr>
+      <tr><td><code>0671234567</code> with Poland</td><td><code>0671234567</code></td><td>Refused: nobody dials a zero first in Poland, so this is a Ukrainian number without its code, not <code>+48 671234567</code>. In Germany or Ukraine the zero goes and the number is accepted</td></tr>
       <tr><td><code>600-10</code></td><td><code>600-10</code></td><td>Refused: too short</td></tr>
       <tr><td><code>6001002003</code></td><td><code>6001002003</code></td><td>Refused: too long. Nothing is cut</td></tr>
       <tr><td><code>380671234567</code></td><td><code>380671234567</code></td><td>Refused: a foreign code needs <code>+</code> or <code>00</code></td></tr>
