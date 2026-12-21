@@ -130,11 +130,10 @@ Wersje 0.1.11 i 0.1.12 nie mają własnego wydania.
   (`d2-phone-length="PL:9|DE:7-11"`), wartość w wysyłce
   (`d2-phone-output="digits"` albo `formatted`), kraj pola bez przełącznika
   (`d2-phone-country`), treść błędów (`d2-phone-message-short` / `-long` /
-  `-code` / `-zero`). Numer z kierunkowym bez plusa (`0048600100200`, `48600100200`,
+  `-code`). Numer z kierunkowym bez plusa (`0048600100200`, `48600100200`,
   `00380671234567`) moduł rozpoznaje sam. Przy Polsce odrzuca z komunikatem
   `380671234567` i `0671234567`, bo to zagraniczne numery bez kierunkowego.
-  Zero zostaje w polu, także w niedokończonym numerze, a komunikat mówi, żeby
-  wybrać kraj albo wpisać kierunkowy po znaku +. Za krótki i za długi
+  Zero zostaje w polu, także w niedokończonym numerze. Za krótki i za długi
   numer zatrzymuje wysyłkę; za długi zostaje w polu w całości, nic nie jest
   ucinane. Pole ukryte albo tylko do odczytu nigdy nie zatrzymuje formularza.
   Działa z `d2-country-picker` w obu trybach, z `d2-forms` i bez.

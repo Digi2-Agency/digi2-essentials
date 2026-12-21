@@ -3440,10 +3440,9 @@ What the module does — and does not do:
 - When your element stands in a `<label>` without `for`, the module sets `for` to
   the phone field (and gives the field an `id` if it has none). Otherwise the
   label would belong to the first country on the list; now a click on "Telefon"
-  puts the cursor in the phone field. This covers a Div or a Link Block: a real
-  `<button>` owns the label itself, so a click on the word still opens the list.
-  If the field's `id` repeats on the page, the module sets an empty `for`, and
-  a click on the word does nothing.
+  puts the cursor in the phone field. When the field's `id` repeats on the page
+  (the same form in a section and in a popup), `for` would find the other field:
+  the module leaves the `id` alone and passes the click on itself.
 - A `<div>` or a Link Block gets `role="button"` and `tabindex="0"`, and answers
   to Enter / Space. A real `<button>` gets `type="button"` so it can't submit.
 - Only the button itself opens and closes the list. Clicks and keys inside the
