@@ -130,7 +130,10 @@ test('check(): what counts as a number, without a picker', () => {
   const c = (n, o) => { const r = phone.check(n, o); return [r.formatted, r.country, r.error]; };
   for (const [n, want] of [
     ['600100200', ['600-100-200', 'PL', null]], ['+48600100200', ['600-100-200', 'PL', null]], ['0048 600 100 200', ['600-100-200', 'PL', null]],
-    ['48600100200', ['600-100-200', 'PL', null]], ['48 0600100200', ['600-100-200', 'PL', null]], ['0600100200', ['600-100-200', 'PL', null]],
+    ['48600100200', ['600-100-200', 'PL', null]], 
+    // Poland dials no zero: a Ukrainian number without its code, not +48 671234567.
+    ['0671234567', ['0671234567', 'PL', 'long']], ['067 123 45 67', ['0671234567', 'PL', 'long']], ['0600100200', ['0600100200', 'PL', 'long']],
+    ['+48 0671234567', ['0671234567', 'PL', 'long']], ['48 0671234567', ['480671234567', 'PL', 'long']], ['067123456', ['671-234-56', 'PL', 'short']],
     ['481234567', ['481-234-567', 'PL', null]], ['4812345678', ['4812345678', 'PL', 'long']], ['600', ['600', 'PL', 'short']],
     ['+380 067 123 45 67', ['+380671234567', 'UA', null]], ['+38', ['+38', 'PL', 'short']], ['+48', ['+48', 'PL', 'short']],
     ['+225 0701020304', ['+2250701020304', 'CI', null]], ['+39 06 1234 5678', ['+390612345678', 'IT', null]],
@@ -141,6 +144,10 @@ test('check(): what counts as a number, without a picker', () => {
   ]) assert.deepEqual(c(n), want, n);
   assert.deepEqual(c('416 555 0123', { country: 'CA' }), ['4165550123', 'CA', null]);
   assert.deepEqual(c('+1 416 555 0123', { country: 'CA' }), ['4165550123', 'CA', null], 'the home country keeps a shared code');
+  // Elsewhere the zero is a trunk prefix and still goes.
+  assert.deepEqual(c('0671234567', { country: 'UA' }), ['671234567', 'UA', null]);
+  assert.deepEqual(c('01512 3456789', { country: 'DE' }), ['15123456789', 'DE', null]);
+  assert.deepEqual(c('0671234567', { length: 'PL:9-10' }), ['067-123-4567', 'PL', 'long'], 'also with a wider length of your own');
   assert.equal(phone.check('').valid, false);
   assert.equal(phone.check('600100200').valid, true);
 });
@@ -303,6 +310,29 @@ test('a field waiting for its picker is not touched: the picker reads the countr
   p.digi2._allLoaded = true;
   p.digi2.emit('loaded');
   assert.deepEqual([x.value, iso], ['671234567', 'UA']);
+});
+
+test('0671234567 with Poland is refused; Ukraine picked from the list makes it right at once', () => {
+  for (const [mode, typed, refused, rewritten, right] of [
+    ['separate', '0671234567', '0671234567', '0671234567', '671234567'],
+    ['prefix', '0671234567', '+48 0671234567', '+380 0671234567', '+380 671234567'],
+  ]) {
+    const x = tel({ value: '', 'd2-country-picker': 'PL', 'd2-country-picker-mode': mode });
+    const p = page({ tag: SITE, body: [x], loaded: false });
+    let iso = 'PL';
+    p.digi2.countryPicker = { get: () => ({ mode, getCountry: () => ({ iso }), setCountry: (i) => { iso = i; } }) };
+    p.digi2._allLoaded = true;
+    p.digi2.emit('loaded');
+    x.value = typed;
+    p.digi2.phone.get(x).refresh();
+    assert.deepEqual([x.value, iso, p.digi2.phone.get(x).error().reason], [refused, 'PL', 'long'], mode);
+    p.digi2.phone.get(x).refresh();
+    assert.equal(p.digi2.phone.get(x).error().reason, 'long', mode + ': still refused when read again');
+    iso = 'UA';
+    x.value = rewritten;                    // what the picker writes in this mode
+    p.digi2.emit('country-picker:change', { input: x, iso });
+    assert.deepEqual([x.value, p.digi2.phone.get(x).error()], [right, null], mode);
+  }
 });
 
 test('a page without the picker module: its attribute on a field changes nothing', () => {

@@ -77,6 +77,11 @@
   // Here a national number may really start with 0. Everywhere else a leading
   // zero is the trunk prefix (067… in Ukraine, 0151… in Germany) and goes.
   var ZERO_COUNTS = ' BF BJ CG CI GA IT RW SM TJ VA ';
+  // Here nobody dials a zero in front any more, so 0671234567 is a foreign
+  // number (Ukrainian) without its code. Taking the zero off would make it
+  // somebody else's correct number: it stays and the number is refused.
+  var ZERO_REFUSED = ' PL ';
+  function inList(list, country) { return list.indexOf(' ' + country.iso + ' ') !== -1; }
 
   var MAX_E164 = 15;
   // Below this a maxlength would cut a pasted number before we see it.
@@ -337,6 +342,7 @@
       var len = country ? cfg.length(country) : null;
       var error = null;
       if (country && national) error = national.length < len.min ? 'short' : national.length > len.max ? 'long' : null;
+      if (!error && national && country && national.charAt(0) === '0' && inList(ZERO_REFUSED, country)) error = 'long';
       return { text: text, country: country || here, national: national, error: error, intl: !!intl, length: len };
     };
     var layout = function (country, national) {
@@ -347,7 +353,10 @@
     var tidy = function (country, n) {
       var len = cfg.length(country);
       var fits = function (x) { return x.length >= len.min && x.length <= len.max; };
-      var noZero = function (x) { return ZERO_COUNTS.indexOf(' ' + country.iso + ' ') === -1 ? x.replace(/^0+/, '') : x; };
+      var noZero = function (x) {
+        var rest = x.replace(/^0+/, '');
+        return inList(ZERO_COUNTS, country) || (inList(ZERO_REFUSED, country) && fits(rest)) ? x : rest;
+      };
       if (ctx.commit) n = noZero(n);
       if (n.length <= len.max) return n;
       if ((ctx.free || ctx.commit) && fits(noZero(n))) return noZero(n);
@@ -743,11 +752,13 @@
     }, 0);
   }
 
-  // Another country in the picker: its layout and its length.
+  // Another country in the picker: its layout and its length. Picked from the
+  // list the number is finished, so the zero refused for Poland (0671234567)
+  // goes for Ukraine at once and takes the error with it.
   function onCountry(d) {
     var f = d && d.input ? fieldOf(d.input) : null;
     if (!f || f.busy) return;
-    f.run({ caret: true });
+    f.refresh();
     var inst = formsChecks(f.input);
     if (inst && inst._invalidFields[f.input.name]) inst._validateField(f.input.name, f.input);
   }

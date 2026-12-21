@@ -109,7 +109,7 @@ Only the modules you declare get loaded. Loader: **5.9 KB** min / **2.4 KB** gzi
 | `d2-cookies` | cookies | 1.2 KB | get/set/remove/getAll |
 | `d2-forms` | forms | 18.9 KB | UTM tracking + validation + password toggle + consent master |
 | `d2-country-picker` | country-picker | 24.2 KB | Phone country picker — flag + dialing code written into the number |
-| `d2-phone` | phone | 17.1 KB | Phone number layout, length check, code without a plus, value sent — set per site |
+| `d2-phone` | phone | 17.2 KB | Phone number layout, length check, code without a plus, value sent — set per site |
 | `d2-tabs` | tabs | 5.8 KB | Tabs & accordions with animations |
 | `d2-sliders` | sliders | 7.8 KB | Carousel with touch/drag, autoplay, CMS feed (start/end/index) |
 | `d2-animate` | animate | 5.2 KB | 22 scroll animation presets + stagger |
@@ -3501,12 +3501,13 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 
 | Entered (Poland, `PL:600-100-200`) | In the field | Result |
 |---|---|---|
-| `600100200`, `600 100 200`, `0600100200` | `600-100-200` | accepted |
+| `600100200`, `600 100 200` | `600-100-200` | accepted |
 | `+48 600 100 200`, `0048600100200`, `48600100200` | `600-100-200` | accepted |
 | `481234567` (nine digits, area code 48) | `481-234-567` | accepted, not taken for `+48` |
 | `600-10` | `600-10` | refused: too short |
 | `6001002003` | `6001002003` | refused: too long, **nothing is cut** |
 | `380671234567` | `380671234567` | refused: a foreign code needs `+` or `00` |
+| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567` |
 | `+380 67 123 45 67`, `00380671234567` | picker: Ukraine + `671234567`; no picker: `+380671234567` | accepted |
 | `+999 123 456` with a picker | `+999123456` | refused: no such code |
 
@@ -3547,8 +3548,10 @@ country**, so a form can change only Germany. Order: `create()` → closest elem
 - **The flag on the loader tag means every `type="tel"`.** A tax number or a
   postcode built with that type would be checked as a phone and lose its own
   `pattern`: put `d2-phone="false"` on that field.
-- Only a leading `0` counts as a trunk prefix, and it stays in countries where it is
-  part of the number (Italy, Ivory Coast…).
+- Only a leading `0` counts as a trunk prefix (`0151…` in Germany, `067…` in
+  Ukraine) and goes. It stays in countries where it is part of the number (Italy,
+  Ivory Coast…). **In Poland nobody dials it any more, so there it is an error:**
+  taking it off would turn a foreign number into somebody else's correct one.
 - `48…` without a plus is read as a code only when the rest fits the country's
   length and the whole does not. With a wide range (Germany's default is 5–13) the
   own code is ambiguous, so set the length: `DE:7-11`.
