@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Bramka wydania: d2-country-picker z przyciskiem zbudowanym w Designerze
+  (d2-country-picker-toggle) — div w label, button, Link Block — i dla
+  porównania dwa układy modułu (inside, split). Do tego formularz
+  w <dialog>: Esc zamyka samą listę.
+  Test: tests/browser/country-picker.spec.js. Nic nie jest wysyłane.
+
+  Ręcznie: npm run sandbox  ->  http://localhost:5179/sandbox/gate-country-picker.html
+-->
+<title>Sandbox: bramka wydania — d2-country-picker, własny przycisk</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #1a1d1c; }
+  form { max-width: 420px; margin: 0 0 32px; }
+  h2 { margin: 0 0 8px; font-size: 18px; }
+  .wiersz { display: flex; gap: 8px; }
+  .kraj { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  input { font: inherit; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; min-width: 0; }
+  form > button { margin-top: 8px; }
+</style>
+<script src="../dist/digi2-loader.min.js" d2-country-picker></script>
+</head>
+<body>
+
+<form id="div" action="#wyslane"><h2>Div Block w label</h2>
+  <label>Telefon
+    <div class="wiersz">
+      <div class="kraj" d2-country-picker-toggle="PHONE"><span d2-country-picker-flag></span><span d2-country-picker-dial></span></div>
+      <input type="tel" name="PHONE" d2-country-picker="PL">
+    </div>
+  </label>
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="krotka" action="#wyslane"><h2>Div Block w label, krótka lista bez szukania</h2>
+  <label>Telefon
+    <div class="wiersz">
+      <div class="kraj" d2-country-picker-toggle="PHONE"><span d2-country-picker-flag></span><span d2-country-picker-dial></span></div>
+      <input type="tel" name="PHONE" d2-country-picker="PL" d2-country-picker-only="DE|PL|UA">
+    </div>
+  </label>
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="button" action="#wyslane"><h2>Button</h2>
+  <div class="wiersz">
+    <button class="kraj" d2-country-picker-toggle="PHONE"><span d2-country-picker-flag></span><span d2-country-picker-dial></span></button>
+    <input type="tel" name="PHONE" d2-country-picker="PL">
+  </div>
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="link" action="#wyslane"><h2>Link Block</h2>
+  <div class="wiersz">
+    <a href="#gdzies" class="kraj" d2-country-picker-toggle="PHONE"><span d2-country-picker-flag></span><span d2-country-picker-dial></span></a>
+    <input type="tel" name="PHONE" d2-country-picker="PL">
+  </div>
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="inside" action="#wyslane"><h2>Układ modułu: inside</h2>
+  <input type="tel" name="PHONE" d2-country-picker="PL">
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="split" action="#wyslane"><h2>Układ modułu: split</h2>
+  <input type="tel" name="PHONE" d2-country-picker="PL" d2-country-picker-layout="split">
+  <button type="submit">Wyślij</button>
+</form>
+
+<button type="button" id="otworz" onclick="document.getElementById('okno').showModal()">Otwórz okno</button>
+<dialog id="okno">
+  <form id="w-oknie" action="#wyslane"><h2>Formularz w oknie</h2>
+    <input type="tel" name="PHONE" d2-country-picker="PL">
+    <button type="submit">Wyślij</button>
+  </form>
+</dialog>
+
+<script>
+  window.__escapes = 0;       // ktoś na stronie słucha Escape (popup, menu)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.__escapes++; });
+  window.__submits = 0;
+  document.addEventListener('submit', function (e) { e.preventDefault(); window.__submits++; });
+  digi2.onReady(function () { window.__ready = true; });
+</script>
+</body>
+</html>
