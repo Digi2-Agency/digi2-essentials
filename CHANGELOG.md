@@ -26,7 +26,9 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 - **Napis w `<label>` prowadzi do pola telefonu**, gdy własny przycisk kraju stoi
   w tej samej etykiecie. Do tej pory klik w „Telefon” otwierał listę krajów,
   a przy krótkiej liście bez szukania zmieniał też kraj na pierwszy z niej.
-  Moduł wpisuje etykiecie `for`, a polu bez `id` nadaje własne.
+  Moduł wpisuje etykiecie `for`, a polu bez `id` nadaje własne. Dotyczy Div
+  i Link Blocku. Gdy przycisk jest prawdziwym `<button>`, klik w napis dalej
+  otwiera listę.
 - **Ze zgłoszeń znika „Field N” z pola „Szukaj kraju”.** Webflow wysyła każde
   pole bez nazwy, także puste, więc formularz z wyborem kraju dokładał do
   zgłoszenia pustą pozycję, np. „Field 3”, a czasem wpisany tekst („niem”).
@@ -45,6 +47,18 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   **Przy podbijaniu wersji:** na stronach nic nie trzeba zmieniać. Poza tymi
   przypadkami przełącznik kraju działa jak dotąd. Własny skrypt albo styl, który
   szukał `.d2-cp-list[role="listbox"]`, ma go teraz na elemencie w środku listy.
+  Skrypt, który szuka `.d2-cp-search`, znajdzie to pole tylko przy otwartej liście.
+
+- **Dokumentacja `d2-attribution-consent-required`: własne pole referrera**
+  (recenzja #115 r2, tylko opis, kod bez zmian). Czyszczenie własnego pola
+  formularza `PAGE_REFERRER` / `REFERRER` bez zgody robi tylko d2-forms.
+  Po zgodzie danej na tej odsłonie pole zostaje puste do jej końca, bo d2-forms nie wypełnia pola strony.
+  Żeby po zgodzie wrócił referrer, usuń je, a d2-forms doda własne (opcja `pageMeta`, domyślnie włączona).
+  `fill()` i `<form d2-attribution-fill>` (WordPress, Shopify) takiego
+  pola nie ruszają, więc bez zgody dalej wyśle referrer.
+  **Przy podbijaniu wersji:** na stronach nic się nie zmienia.
+
+## v1.15.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.15.0” Piotra 2026-12-21; `d2-attribution-consent-required` (bez zgody bez źródła w leadzie), skan sekretów gitleaks w bramce wydania, baner zgód d2-cookies jako osobny plik biblioteki; strony bez nowego atrybutu działają jak dotąd
 
 - **Bez zgody bez źródła: `d2-attribution-consent-required`** (cel Piotra
   2026-12-17, zadanie CRM 561d7d8e). Nowy atrybut na tagu loadera, obok
