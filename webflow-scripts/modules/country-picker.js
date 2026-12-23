@@ -376,6 +376,9 @@
   function Picker(input, options) {
     this.input = input;
     this.options = options || {};
+    // Counted on digi2, not here: a page may load two copies of this file.
+    window.digi2._countryPickerIds = (window.digi2._countryPickerIds || 0) + 1;
+    this.id = 'd2-cp-' + window.digi2._countryPickerIds;
     this._build();
   }
 
@@ -487,7 +490,6 @@
 
     var menu = document.createElement('div');
     menu.className = 'd2-cp-list';
-    menu.setAttribute('role', 'listbox');
     wrap.appendChild(menu);
     this.menu = menu;
 
@@ -496,14 +498,30 @@
       search.type = 'text';
       search.className = 'd2-cp-search';
       search.setAttribute('placeholder', this.t.search);
+      search.setAttribute('aria-label', this.t.search.replace('…', ''));
+      search.setAttribute('role', 'combobox');
+      search.setAttribute('aria-autocomplete', 'list');
+      search.setAttribute('aria-expanded', 'true');         // on screen only with the list
+      search.setAttribute('aria-controls', this.id);
       search.setAttribute('autocomplete', 'off');
-      menu.appendChild(search);
-      this.search = search;
+      this.search = search;                                 // on the page only while the list is open: see open()
       search.addEventListener('input', function () { self._renderOptions(search.value); });
       search.addEventListener('keydown', function (e) { self._onMenuKey(e); });
+      // Inside a real <button> the browser presses the button when Space is
+      // released, also in a field within it (Chromium, Firefox).
+      if (toggle.tagName === 'BUTTON' && this.layout === 'custom') {
+        search.addEventListener('keyup', function (e) {
+          if ((e.key === ' ' || e.key === 'Spacebar') && e.preventDefault) e.preventDefault();
+        });
+      }
     }
 
+    // The listbox is the box with the options alone: a search field may not
+    // stand inside one, and aria-controls has to point at the list itself.
     this.optionsBox = document.createElement('div');
+    this.optionsBox.id = this.id;
+    this.optionsBox.setAttribute('role', 'listbox');
+    this.optionsBox.setAttribute('aria-label', this.t.choose);
     menu.appendChild(this.optionsBox);
     this._renderOptions('');
 
@@ -520,14 +538,22 @@
     this.setCountry(start.iso, { silent: true, rewrite: false });
 
     // --- wiring -------------------------------------------------------------
+    // In the author's own toggle the list is a child of the button, so its clicks
+    // and keys come up here too. They belong to the list, not to the button.
+    // preventDefault stays for them: a label around the toggle would pass the
+    // click on to the phone field, a Link Block would jump to its address.
+    // (Enter in the search box takes the box off the page before the event gets here.)
+    var fromList = function (e) { return e.target === self.search || menu.contains(e.target); };
     toggle.addEventListener('click', function (e) {
       e.preventDefault();
+      if (fromList(e)) return;
       self.isOpen() ? self.close() : self.open();
     });
 
     if (this.layout === 'custom' && toggle.tagName !== 'BUTTON') {
       toggle.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        if (fromList(e)) return;
         if (e.preventDefault) e.preventDefault();
         self.isOpen() ? self.close() : self.open();
       });
@@ -540,11 +566,18 @@
     };
     document.addEventListener('click', this._onDocClick);
 
+    // Escape closes the list and nothing else: not the popup or <dialog> the
+    // form stands in. Capture phase, to be there before their own listeners.
     this._onKey = function (e) {
-      if (!self.isOpen()) return;
-      if (e.key === 'Escape' || e.key === 'Esc') { self.close(); self.toggle.focus(); }
+      if (!self.isOpen() || (e.key !== 'Escape' && e.key !== 'Esc')) return;
+      // Gone from the screen together with its popup: this Escape is not ours.
+      if (menu.getClientRects && !menu.getClientRects().length) { self.close(); return; }
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      self.close();
+      self.toggle.focus();
     };
-    document.addEventListener('keydown', this._onKey);
+    document.addEventListener('keydown', this._onKey, true);
 
     // Typing "+49…" moves the flag; blur writes the prefix into the value.
     this._onInput = function () {
@@ -560,8 +593,23 @@
     // the field on submit.
     this.form = input.form || (input.closest ? input.closest('form') : null);
     if (this.form) {
-      this._onSubmit = function () { self.normalize(); };
+      this._onSubmit = function () {
+        if (self.isOpen()) self.close();                    // takes the search box out of the form
+        self.normalize();
+      };
       this.form.addEventListener('submit', this._onSubmit, true);
+    }
+
+    // A <label> without "for" belongs to its first field or button. With the list
+    // inside the label that is the first country: a click on the word "Phone"
+    // would pick it. The label goes back to the phone field.
+    var label = external && external.closest ? external.closest('label') : null;
+    if (label && label.control && menu.contains(label.control)) {
+      this._label = label;
+      this._ownId = !input.id;
+      if (this._ownId) input.id = this.id + '-field';
+      label.setAttribute('for', input.id);
+      if (label.control !== input) label.setAttribute('for', '');   // the id repeats on the page: nobody's label
     }
 
     this._padInput();
@@ -596,6 +644,7 @@
   Picker.prototype._renderOptions = function (query) {
     var self = this;
     var box = this.optionsBox;
+    this._setCursor(null);
     box.innerHTML = '';
 
     var q = stripDiacritics(query).trim();
@@ -623,6 +672,7 @@
       var option = document.createElement('button');
       option.type = 'button';
       option.className = 'd2-cp-option';
+      option.id = self.id + '-' + c.iso;
       option.setAttribute('role', 'option');
       option.setAttribute('d2-cp-iso', c.iso);
       if (self.country && c.iso === self.country.iso) option.setAttribute('d2-is-active', '');
@@ -653,8 +703,22 @@
     });
   };
 
+  // The country highlighted with the arrows. Focus stays in the search box, so a
+  // screen reader learns about it only from aria-activedescendant.
+  Picker.prototype._setCursor = function (option) {
+    var old = this.optionsBox.querySelector('[d2-cp-cursor]');
+    if (old) old.removeAttribute('d2-cp-cursor');
+    if (option) option.setAttribute('d2-cp-cursor', '');
+    if (!this.search) return;
+    if (option) this.search.setAttribute('aria-activedescendant', option.id);
+    else this.search.removeAttribute('aria-activedescendant');
+  };
+
   // ArrowDown / ArrowUp / Enter inside the search box.
   Picker.prototype._onMenuKey = function (e) {
+    // The search box stands inside the site's form: Enter picks a country and
+    // never sends the form, also when nothing matches the text.
+    if (e.key === 'Enter' && e.preventDefault) e.preventDefault();
     var options = this.optionsBox.querySelectorAll('.d2-cp-option');
     if (!options.length) return;
     var current = this.optionsBox.querySelector('[d2-cp-cursor]');
@@ -666,11 +730,9 @@
       index = e.key === 'ArrowDown'
         ? (index + 1) % options.length
         : (index <= 0 ? options.length - 1 : index - 1);
-      if (current) current.removeAttribute('d2-cp-cursor');
-      options[index].setAttribute('d2-cp-cursor', '');
+      this._setCursor(options[index]);
       if (options[index].scrollIntoView) options[index].scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
-      if (e.preventDefault) e.preventDefault();
       (current || options[0]).click();
     }
   };
@@ -680,15 +742,22 @@
   Picker.prototype.open = function () {
     this.wrap.setAttribute('d2-cp-open', '');
     this.toggle.setAttribute('aria-expanded', 'true');
-    if (this.search) { this.search.value = ''; this._renderOptions(''); this.search.focus(); }
+    if (this.search) {
+      // The box has no name, and Webflow sends every such field in the form as
+      // "Field N", also an empty one. So it is there only while the list is open.
+      if (!this.search.parentNode) this.menu.insertBefore(this.search, this.optionsBox);
+      this.search.value = '';
+      this._renderOptions('');
+      this.search.focus();                                  // in the same click: iOS shows the keyboard only then
+    }
     _emit('country-picker:open', { input: this.input, iso: this.country && this.country.iso });
   };
 
   Picker.prototype.close = function () {
     this.wrap.removeAttribute('d2-cp-open');
     this.toggle.setAttribute('aria-expanded', 'false');
-    var cursor = this.optionsBox.querySelector('[d2-cp-cursor]');
-    if (cursor) cursor.removeAttribute('d2-cp-cursor');
+    this._setCursor(null);
+    if (this.search && this.search.parentNode) this.search.parentNode.removeChild(this.search);
   };
 
   /**
@@ -815,7 +884,7 @@
     var input = this.input;
     if (this._sizeWatch) { this._sizeWatch.disconnect(); this._sizeWatch = null; }
     document.removeEventListener('click', this._onDocClick);
-    document.removeEventListener('keydown', this._onKey);
+    document.removeEventListener('keydown', this._onKey, true);
     input.removeEventListener('input', this._onInput);
     input.removeEventListener('blur', this._onBlur);
     if (this.form && this._onSubmit) this.form.removeEventListener('submit', this._onSubmit, true);
@@ -826,6 +895,10 @@
       }
     });
 
+    if (this._label) {
+      this._label.removeAttribute('for');
+      if (this._ownId) input.removeAttribute('id');
+    }
     input.style.paddingLeft = '';
     if (this.layout === 'custom') {
       if (this.menu.parentNode) this.menu.parentNode.removeChild(this.menu);

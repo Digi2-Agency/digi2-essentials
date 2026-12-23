@@ -141,9 +141,10 @@ function createEnvironment(opts) {
     head,
     readyState: 'complete',
     documentElement: createElement('html', (opts && opts.htmlLang) ? { lang: opts.htmlLang } : {}),
-    addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); },
-    removeEventListener(type, fn) {
-      if (docListeners[type]) docListeners[type] = docListeners[type].filter((h) => h !== fn);
+    // Like a browser: a capture listener goes away only with the same flag.
+    addEventListener(type, fn, capture) { (docListeners[type] = docListeners[type] || []).push({ fn, capture: !!capture }); },
+    removeEventListener(type, fn, capture) {
+      if (docListeners[type]) docListeners[type] = docListeners[type].filter((h) => h.fn !== fn || h.capture !== !!capture);
     },
     createElement(tagName, attrs) {
       if (tagName === 'canvas' && opts && opts.canvas) return fakeCanvas(opts.canvas);
@@ -161,7 +162,8 @@ function createEnvironment(opts) {
 
   const env = {
     body, head, events, window, document,
-    fireDoc(type, event) { (docListeners[type] || []).slice().forEach((fn) => fn(event)); },
+    fireDoc(type, event) { (docListeners[type] || []).slice().forEach((h) => h.fn(event)); },
+    docListenerCount() { return Object.values(docListeners).reduce((n, list) => n + list.length, 0); },
     context: vm.createContext({
       window, document, console,
       setTimeout(fn) { if (typeof fn === 'function') fn(); return 0; },
@@ -737,4 +739,84 @@ test('d2-country-picker-flags="false": no flags, so no font even on Windows', ()
   addField(env, { 'd2-country-picker': '', 'd2-country-picker-flags': 'false' });
   load(env);
   assert.equal(flagFontStyles(env).length, 0);
+});
+
+// ---- keyboard and screen reader ----------------------------------------------
+
+test('Escape in the open list stops there: a popup around the form stays', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const picker = cp(env).get(input);
+  const press = (key) => {
+    const did = [];
+    env.fireDoc('keydown', { key, preventDefault() { did.push('prevented'); }, stopPropagation() { did.push('stopped'); } });
+    return did;
+  };
+  assert.deepEqual(press('Escape'), [], 'closed list: Escape belongs to the page');
+  picker.open();
+  assert.deepEqual(press('a'), [], 'another key');
+  assert.equal(picker.isOpen(), true);
+  assert.deepEqual(press('Escape'), ['prevented', 'stopped']);
+  assert.equal(picker.isOpen(), false);
+});
+
+test('the search box has a name and announces the highlighted country', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  const { input: second } = addField(env, { 'd2-country-picker': 'PL', 'd2-country-picker-lang': 'en' });
+  load(env);
+  const picker = cp(env).get(input);
+  const { search, optionsBox } = picker;
+  const active = () => search.getAttribute('aria-activedescendant');
+  assert.equal(search.getAttribute('aria-label'), 'Szukaj kraju');
+  assert.equal(cp(env).get(second).search.getAttribute('aria-label'), 'Search country');
+  assert.equal(search.getAttribute('role'), 'combobox');
+  assert.equal(optionsBox.getAttribute('role'), 'listbox');
+  assert.equal(search.getAttribute('aria-controls'), optionsBox.id);
+  assert.notEqual(optionsBox.id, cp(env).get(second).optionsBox.id, 'two pickers, two ids');
+  assert.equal(picker.menu.getAttribute('role'), null, 'no search field inside a listbox');
+
+  picker.open();
+  assert.equal(active(), null);
+  search.fire('keydown', { key: 'ArrowDown' });
+  search.fire('keydown', { key: 'ArrowDown' });
+  const cursor = optionsBox.querySelector('[d2-cp-cursor]');
+  assert.equal(cursor.id, optionsBox.children[1].id);   // ids: comparing elements hangs the report when it fails
+  assert.equal(active(), cursor.id);
+  search.value = 'ukr';
+  search.fire('input');
+  assert.equal(active(), null, 'a new list, nothing highlighted');
+  search.fire('keydown', { key: 'ArrowDown' });
+  assert.equal(active(), optionsBox.id + '-UA');
+  picker.close();
+  assert.equal(active(), null);
+});
+
+test('the search box is on the page only while the list is open', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const picker = cp(env).get(input);
+  const there = () => env.body.querySelectorAll('.d2-cp-search').length;
+  assert.equal(there(), 0, 'before the first opening');
+  for (let i = 0; i < 2; i++) {
+    picker.open();
+    assert.equal(there(), 1);
+    assert.equal(picker.menu.children.indexOf(picker.search), 0, 'above the countries');
+    assert.equal(picker.search.value, '');
+    picker.search.value = 'niem';
+    picker.close();
+    assert.equal(there(), 0);
+  }
+});
+
+test('destroy() leaves no listener on the document', () => {
+  const env = createEnvironment();
+  const { input } = addField(env, { 'd2-country-picker': 'PL' });
+  load(env);
+  const before = env.docListenerCount();
+  const picker = cp(env).get(input);
+  picker.destroy();
+  assert.equal(before - env.docListenerCount(), 2);        // click outside, Escape
 });

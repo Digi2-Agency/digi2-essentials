@@ -3221,6 +3221,10 @@ itself — no hidden inputs, no second field to map in your CRM.
 | On blur | The typed number gets its prefix: `0601234567` → `+48 601234567` (the national trunk zero goes) |
 | On submit | Normalised again in the capture phase, so `d2-forms` validates the final number |
 | Switching country | Rewrites an existing prefix: PL → DE turns `+48 601…` into `+49 601…` |
+| Enter in the search box | Picks the highlighted or first country. With no match nothing happens, and the form is never sent |
+| Escape with the list open | Closes the list and nothing else: a popup or `<dialog>` around the form stays, and the page does not get this `keydown` |
+| The list closes or the form is sent | The search box leaves the page. It has no `name`, and Webflow sends every such field in the form as "Field N", also an empty one |
+| Screen reader | The search box is a combobox named "Szukaj kraju" / "Search country"; the country highlighted with the arrows is announced (`aria-activedescendant`) |
 
 ### Options
 
@@ -3310,8 +3314,26 @@ What the module does — and does not do:
   the rest of your markup (arrow, icon, divider) where it is.
 - The list is appended **inside** your element and positioned from it (the module
   sets `position: relative` only if yours is `static`).
+- When your element stands in a `<label>` without `for`, the module sets `for` to
+  the phone field (and gives the field an `id` if it has none). Otherwise the
+  label would belong to the first country on the list; now a click on "Telefon"
+  puts the cursor in the phone field. This covers a Div or a Link Block: a real
+  `<button>` owns the label itself, so a click on the word still opens the list.
+  If the field's `id` repeats on the page, the module sets an empty `for`, and
+  a click on the word does nothing.
 - A `<div>` or a Link Block gets `role="button"` and `tabindex="0"`, and answers
   to Enter / Space. A real `<button>` gets `type="button"` so it can't submit.
+- Only the button itself opens and closes the list. Clicks and keys inside the
+  list stay there: you can click into the search box, type a name with a space
+  and pick a country with the mouse, Enter or Space. Focus then goes back to the
+  phone field. (Versions up to v1.14.0 closed the list on a click or a space.)
+- **Flag only, no code on the button** (e.g. in the default `prefix` mode, where the
+  code already stands in the field): keep a Text Block with
+  `d2-country-picker-dial` inside the toggle and set it to `display: none`. The
+  module writes the code there instead of adding its own element, and a screen
+  reader still hears the country with its code.
+- Prefer a Div Block or a Link Block over a Button: HTML does not allow a search
+  box inside a `<button>`. The module handles it, a screen reader may not.
 - Leave the value empty (`d2-country-picker-toggle`) and it takes the phone field
   in the same `<label>` or `<form>`. With several fields, name them.
 
