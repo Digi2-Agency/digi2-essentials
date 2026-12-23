@@ -23,6 +23,8 @@
  *   d2-ab-tests →  modules/ab-tests.js  A/B redirects and link rewriting
  *   d2-format   →  modules/format.js    Number and price formatting
  *   d2-promo    →  modules/promo.js     Show/hide elements from a running 2destate promotion
+ *   d2-phone    →  modules/phone.js     v1.16: phone number layout, length check, dialing code without
+ *                  a plus, value to send — for every input[type=tel] of the page
  *   d2-lightbox →  modules/lightbox.js  Image lightbox — custom Designer modal or built-in fallback
  *                                       Optional value picks the built-in bottom UI: d2-lightbox="thumbs" | "counter"
  *   d2-ma="URL" →  modules/ma.js        Marketing automation: unit views → profile in IndexedDB →
@@ -65,6 +67,12 @@
  *                                      ma.36: digi2.ma.leadToken / d2:lead-token for a real lead's ma_token
  *   d2-ma-video-consent="ad_storage …" Extra Consent Mode categories before a YouTube / Vimeo
  *                                      embed (ad_storage is always required, ma.5)
+ *   d2-phone-format="PL:600-100-200"   v1.16: layout per country, as a sample number
+ *   d2-phone-length="PL:9|DE:7-11"     Digits without the dialing code (default: PL 9, others own range)
+ *   d2-phone-country="PL"              Country of a number without a code, no country picker
+ *   d2-phone-detect-code="false"       Do not read 0048… / 48… as +48…
+ *   d2-phone-output="digits"           What is sent: digits | formatted (as shown, default)
+ *   d2-phone-message-short / -long / -code   Texts of the errors, {length} = digits needed
  *   d2-booking="pk_…"                  Site key of the booking widget (public, non-secret: the
  *                                      backend protects itself with the key's domain allowlist,
  *                                      rate limits and server-side prices). Read raw, like d2-ma.
@@ -94,6 +102,11 @@
  *   digi2.forms.get('name')                Get instance
  *   digi2.forms.destroy('name')            Remove injected fields & cleanup
  *   digi2.forms.list()                     List registered names
+ *
+ *   digi2.phone.init(options)              v1.16: phone settings for the page (country, format, length,
+ *                                          detectCode, output, messages)
+ *   digi2.phone.create(input, options)     One field with its own settings (.get / .destroy / .list)
+ *   digi2.phone.check('+48 600 100 200')   { valid, error, country, national, formatted, value }
  *
  *   digi2.consent('ad_storage')            v1.13, loader: 'granted' | 'denied' | 'unknown' (Consent Mode,
  *                                          any banner; forms / popups store campaign cookies only on 'granted')
@@ -1166,7 +1179,7 @@
   var KNOWN_MODULES = [
     'ab-tests', 'animate', 'booking', 'cms', 'cookies', 'copy', 'countdown',
     'country-picker', 'datalayer', 'dropdowns', 'filter', 'format', 'forms',
-    'google', 'interactions', 'lazy', 'lightbox', 'ma', 'popups', 'promo',
+    'google', 'interactions', 'lazy', 'lightbox', 'ma', 'phone', 'popups', 'promo',
     'scroll', 'sliders', 'tabs', 'toasts', 'webflow',
   ];
   var _warnedUnknown = Object.create(null);
@@ -1336,6 +1349,7 @@
     promo: 'promo',
     ma: 'ma',
     booking: 'booking',
+    phone: 'phone',
   };
 
   // The stub (Proxy or fallback object) each namespace holds until its module
@@ -1652,6 +1666,7 @@
         if (m.indexOf('ma-') === 0) m = 'ma'; // ma-consent/-highlight/-refresh → module
         if (m.indexOf('booking-') === 0) m = 'booking'; // booking-api/-product/-form → module
         if (m.indexOf('scroll-') === 0) m = 'scroll'; // scroll-anchors/-offset/-top → module
+        if (m.indexOf('phone-') === 0) m = 'phone'; // phone-format/-length/-output → module
         _pushModule(into, m);
       }
     }
@@ -1672,6 +1687,7 @@
         if (m.indexOf('ma-') === 0) m = 'ma';
         if (m.indexOf('booking-') === 0) m = 'booking';
         if (m.indexOf('scroll-') === 0) m = 'scroll';
+        if (m.indexOf('phone-') === 0) m = 'phone';
         _pushModule(into, m);
       });
     }

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sandbox: bramka wydania — d2-phone</title>
+
+<!--
+  Strona kontroli przed wydaniem (tests/browser/phone.spec.js). Moduły idą
+  z dist/. Formularze są fikcyjne: atrapa Webflow na dole zapisuje w
+  window.__sent to, co poszłoby na serwer, i zatrzymuje wysłanie.
+
+  ?phone=off     tag loadera bez d2-phone, czyli strona sprzed v1.16: na niej
+                 test porównuje zachowanie z v1.14.0
+  ?tag={"d2-phone-output":"formatted"}   inne ustawienia na tagu loadera
+
+  Ręcznie: npm run sandbox  ->  http://localhost:5179/sandbox/gate-phone.html
+-->
+
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fbfaf8; color: #1a1d1c; font: 16px/1.5 "DejaVu Sans", Arial, sans-serif; }
+  .strona { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .w-form { background: #fff; border: 1px solid #e5e3df; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .pole { position: relative; margin-bottom: 26px; }
+  input[type=tel] { width: 100%; padding: 10px 12px; border: 1px solid #c9c6c0; border-radius: 8px; font: inherit; background: #fff; color: inherit; }
+  button { padding: 10px 18px; border: 0; border-radius: 8px; background: #1f6f5c; color: #fff; font: inherit; cursor: pointer; }
+  .d2-cp-toggle { background: none; color: inherit; }
+  .blad { display: none; color: #b3261e; font-size: 13px; }
+  .popup { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .4); }
+  .popup > div { background: #fff; max-width: 420px; margin: 80px auto; padding: 20px; border-radius: 12px; }
+</style>
+
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var tag = { 'd2-forms': '', 'd2-country-picker': '', 'd2-popups': '', 'd2-datalayer': '' };
+    if (q.get('phone') !== 'off') {
+      Object.assign(tag, {
+        'd2-phone': '', 'd2-phone-format': 'PL:600-100-200', 'd2-phone-length': 'PL:9|UA:9|DE:7-11', 'd2-phone-output': 'digits',
+      }, JSON.parse(q.get('tag') || '{}'));
+    }
+    var html = Object.keys(tag).map(function (k) { return k + '="' + String(tag[k]).replace(/"/g, '&quot;') + '"'; }).join(' ');
+    document.write('<script src="../dist/digi2-loader.min.js" ' + html + '><\/script>');
+  })();
+</script>
+</head>
+<body>
+<div class="strona">
+  <h1>Telefon</h1>
+
+  <div class="w-form" d2-form="osobno"><h2>d2-forms, wybór kraju, tryb separate</h2>
+    <form id="osobno" action="#" method="post">
+      <div class="pole"><input type="tel" name="PHONE" d2-country-picker="PL" d2-country-picker-mode="separate" autocomplete="off">
+        <div class="blad" d2-form-error-text></div></div>
+      <button type="submit">Wyślij</button>
+    </form></div>
+
+  <div class="w-form" d2-form="prefiks"><h2>d2-forms, wybór kraju, kierunkowy w polu</h2>
+    <form id="prefiks" action="#" method="post">
+      <div class="pole"><input type="tel" name="PHONE" d2-country-picker="PL" autocomplete="off">
+        <div class="blad" d2-form-error-text></div></div>
+      <button type="submit">Wyślij</button>
+    </form></div>
+
+  <div class="w-form" d2-form="zwykly"><h2>d2-forms, bez wyboru kraju</h2>
+    <form id="zwykly" action="#" method="post">
+      <div class="pole"><input type="tel" name="PHONE" autocomplete="off">
+        <div class="blad" d2-form-error-text></div></div>
+      <button type="submit">Wyślij</button>
+    </form></div>
+
+  <div class="w-form"><h2>bez d2-forms, walidacja przeglądarki</h2>
+    <form id="natywny" action="#" method="post">
+      <div class="pole"><input type="tel" name="PHONE" pattern="\d{3}-\d{3}-\d{3}" maxlength="20" required autocomplete="off"></div>
+      <button type="submit">Wyślij</button>
+    </form></div>
+
+  <div class="w-form"><h2>bez d2-forms, novalidate, własny tekst błędu, wybór kraju</h2>
+    <form id="wlasny" action="#" method="post" novalidate>
+      <div class="pole"><input type="tel" name="PHONE" d2-country-picker="PL" d2-country-picker-mode="separate" autocomplete="off"
+          d2-phone-message-short="Za mało cyfr; wpisz {length} @ kontakt.">
+        <div class="blad" d2-phone-error-text></div></div>
+      <button type="submit">Wyślij</button>
+    </form></div>
+
+  <button type="button" id="otworz" d2-show-popup="telefon">Otwórz popup</button>
+</div>
+
+<div class="popup" id="telefon"><div role="dialog" aria-label="Telefon">
+  <form id="w-popupie" action="#" method="post">
+    <div class="pole"><input type="tel" name="PHONE" d2-country-picker="PL" d2-country-picker-mode="separate" autocomplete="off"></div>
+    <button type="submit">Wyślij</button>
+  </form>
+  <button type="button" class="popup-close">Zamknij</button>
+</div></div>
+
+<script>
+  digi2.onReady(function () {
+    ['osobno', 'prefiks', 'zwykly'].forEach(function (n) { digi2.forms.create(n, { pageMeta: false, utmTracking: false, gaClientId: false }); });
+    digi2.popups.create('telefon', { popupSelector: '#telefon', animation: 'fade', animationDuration: 0.2, closeTriggerSelector: '.popup-close' });
+    window.__ready = true;
+  });
+
+  // Atrapa webflow.js: nasłuch na document w fazie bubble, jak
+  // $(document).on('submit', '.w-form form'), i odczyt pól od razu w obsłudze.
+  window.__sent = [];
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pola = { _form: e.target.id };
+    [].forEach.call(e.target.elements, function (el) { if (el.name) pola[el.name] = el.value; });
+    window.__sent.push(pola);
+  });
+</script>
+</body>
+</html>

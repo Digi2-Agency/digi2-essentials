@@ -15,6 +15,7 @@ Component library for Webflow. One script tag, modular architecture, on-demand l
 [Cookies](#cookies) ·
 [Forms](#forms) ·
 [Country Picker](#country-picker) ·
+[Phone Number Format](#phone-number-format) ·
 [Tabs & Accordions](#tabs--accordions) ·
 [Sliders](#sliders) ·
 [Scroll Animations](#scroll-animations) ·
@@ -108,6 +109,7 @@ Only the modules you declare get loaded. Loader: **5.9 KB** min / **2.4 KB** gzi
 | `d2-cookies` | cookies | 1.2 KB | get/set/remove/getAll |
 | `d2-forms` | forms | 18.9 KB | UTM tracking + validation + password toggle + consent master |
 | `d2-country-picker` | country-picker | 24.2 KB | Phone country picker — flag + dialing code written into the number |
+| `d2-phone` | phone | 17.4 KB | Phone number layout, length check, code without a plus, value sent — set per site |
 | `d2-tabs` | tabs | 5.8 KB | Tabs & accordions with animations |
 | `d2-sliders` | sliders | 7.8 KB | Carousel with touch/drag, autoplay, CMS feed (start/end/index) |
 | `d2-animate` | animate | 5.2 KB | 22 scroll animation presets + stagger |
@@ -3476,6 +3478,127 @@ digi2.on('country-picker:open', function (e) { console.log(e.iso, e.input) })
 
 Fields added later (CMS rows, a form inside a popup) are picked up automatically
 — the module watches the DOM, same as the other modules.
+
+---
+
+## Phone Number Format
+
+One flag on the loader tag and every `input[type=tel]` of the site gets a number
+layout, a length check, dialing codes typed without a plus and a choice of what
+is sent. **Everything is set per site; a page without `d2-phone` works exactly as
+before** — the file is not even loaded (a browser test compares it with v1.14.0).
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/digi2-loader.min.js"
+  d2-forms d2-country-picker
+  d2-phone
+  d2-phone-format="PL:600-100-200"
+  d2-phone-length="PL:9|UA:9|DE:7-11"
+  d2-phone-output="digits"></script>
+```
+
+> **Pin a version that has the module.** Until a stable release contains
+> `phone.min.js`, `@latest` takes it from any newer pre-release tag. Do not put
+> `d2-phone` on a page that loads `@latest` before that release.
+
+### Settings
+
+| Attribute | Default | What it does |
+|---|---|---|
+| `d2-phone` | — | On the loader tag or `<digi2-module>`: all `input[type=tel]` of the page, also in popups and added later. On a field or wrapper: only there. `"false"` on a field, form or wrapper takes that part out |
+| `d2-phone-format="PL:600-100-200\|UA:00 000 00 00"` | digits only | Layout per country, written as a sample number: a digit (or `#`) is a digit, space `-` `.` `(` `)` are separators. `*` = every country not listed, `none` = digits only, no country = `d2-phone-country` |
+| `d2-phone-length="PL:9\|DE:7-11"` | PL 9, others their own range | Digits **without** the dialing code. The built-in ranges come from libphonenumber |
+| `d2-phone-country="PL"` | `PL` | Country of a number without a code when the field has no country picker |
+| `d2-phone-detect-code="false"` | on | Stop reading `0048…` and `48…` as `+48…` |
+| `d2-phone-output="digits"` | `formatted` | What the form sends: digits, or the number as shown |
+| `d2-phone-message-short` / `-long` / `-code` | built-in pl / en | Error texts, `{length}` = digits needed. Read whole, so `;` and `@` are safe |
+| `d2-phone-error-text` | — | Your own element for the text in a form **without** `d2-forms` |
+
+Put them on the loader tag for the whole site, or on a wrapper / form / field to
+change them there. The closest one wins; format and length are merged **per
+country**, so a form can change only Germany. Order: `create()` → closest element
+→ `init()` → loader tag. Every attribute has a `data-` alias.
+
+### What the visitor sees
+
+| Entered (Poland, `PL:600-100-200`) | In the field | Result |
+|---|---|---|
+| `600100200`, `600 100 200` | `600-100-200` | accepted |
+| `+48 600 100 200`, `0048600100200`, `48600100200` | `600-100-200` | accepted |
+| `481234567` (nine digits, area code 48) | `481-234-567` | accepted, not taken for `+48` |
+| `600-10` | `600-10` | refused: too short |
+| `6001002003` | `6001002003` | refused: too long, **nothing is cut** |
+| `380671234567` | `380671234567` | refused: a foreign code needs `+` or `00` |
+| `0671234567` | `0671234567` | refused: a Ukrainian number without its code, **not** `+48 671234567`. The zero stays in an unfinished number too |
+| `+48 (0) 600 100 200` | `0600100200` | refused, for the same reason |
+| `+380 67 123 45 67`, `00380671234567` | picker: Ukraine + `671234567`; no picker: `+380671234567` | accepted |
+| `+999 123 456` with a picker | `+999123456` | refused: no such code |
+
+- The caret stays with its digit when the middle of the number is corrected;
+  Backspace and Delete go over a separator.
+- Another country in the picker lays the number out again and checks it again.
+- A number of a country without a layout is shown as digits.
+- An empty field is not this module's business — `required` decides.
+- A field nobody can correct never stops the form: hidden (`display: none`, a
+  closed step or tab, a Webflow slide, a closed `<details>`), `inert`, `readonly`
+  or `disabled`, also through its `<fieldset>`. A button with `formnovalidate`
+  (Back, Save draft) is not stopped either. A part folded with `height: 0` and
+  `overflow: hidden` counts as visible: hide it with `display: none` or
+  `visibility: hidden`.
+
+### With other modules
+
+- **`d2-country-picker`** — the country is the picker's. `separate`: the field
+  holds the national number, `PHONE_DIAL` / `PHONE_COUNTRY` the rest. `prefix`:
+  the code stays in the field (`+48 600-100-200`). A number starting with a code
+  is moved to the picker when the visitor leaves the field or submits.
+- **`d2-forms`** — the result is its `phone` rule, with error names `phoneShort`,
+  `phoneLong`, `phoneCode` (also keys of `errorMessages`, which win over the
+  attributes). The text lands in `[d2-form-error-text]`.
+- **Without `d2-forms`** — the browser's own validation blocks the submit
+  (`setCustomValidity`). With `novalidate` or a `[d2-phone-error-text]` element the
+  module blocks it itself, fills that element and focuses the field.
+
+### Edge cases
+
+- **What is sent is written into the field for the moment of the submit** and the
+  layout comes back right after it. Webflow and any handler that reads the form
+  inside the `submit` event get the digits; code that reads the field later (after
+  a `setTimeout` or a `fetch`) sees the layout — call `digi2.phone.get(input).value()`.
+- With `digits` a number that carries its code keeps the plus: `+380671234567`.
+- `pattern` and a `maxlength` under 40 are taken off handled fields: they would
+  refuse the separators or cut a pasted number before it can be checked.
+  `destroy()` puts them back. **Remove a `pattern` that requires separators
+  (`\d{3}-\d{3}-\d{3}`) in the Designer too:** if `phone.min.js` ever fails to
+  load, that pattern refuses a correct `600100200`.
+- **The flag on the loader tag means every `type="tel"`.** A tax number or a
+  postcode built with that type would be checked as a phone and lose its own
+  `pattern`: put `d2-phone="false"` on that field.
+- Only a leading `0` counts as a trunk prefix (`0151…` in Germany, `067…` in
+  Ukraine) and goes. It stays in countries where it is part of the number (Italy,
+  Ivory Coast…). **In Poland nobody dials it any more, so there it is an error:**
+  taking it off would turn a foreign number into somebody else's correct one.
+- `48…` without a plus is read as a code only when the rest fits the country's
+  length and the whole does not. With a wide range (Germany's default is 5–13) the
+  own code is ambiguous, so set the length: `DE:7-11`.
+- Do not run it next to another phone mask on the same field. Remove the old one.
+
+### API
+
+```js
+digi2.phone.init({ country: 'PL', format: { PL: '600-100-200' }, length: { PL: 9, DE: [7, 11] },
+                   detectCode: true, output: 'digits', messages: { short: 'Brakuje cyfr' } })
+digi2.phone.create('#PHONE', { format: 'PL:600 100 200' })   // one field, wins over attributes
+digi2.phone.get('#PHONE')          // the field's handler, or null
+digi2.phone.list()                 // handled inputs
+digi2.phone.destroy('#PHONE')      // leave this field alone
+digi2.phone.check('+48 600 100 200')
+// { valid: true, error: null, country: 'PL', national: '600100200', formatted: '600-100-200', value: … }
+
+digi2.on('phone:invalid', function (e) { console.log(e.input, e.reason) })  // short | long | code
+```
+
+`phone:invalid` never carries the number itself.
 
 ---
 

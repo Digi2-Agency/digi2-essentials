@@ -18,6 +18,27 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Następna wersja — w przygotowaniu, niewydana
 
+- **Format numeru telefonu ustawiany osobno dla każdej strony: `d2-phone`**
+  (Filip 2026-12-21). Nowy moduł, włączany flagą na tagu loadera, dla wszystkich
+  pól `type="tel"` strony, także w popupach i dodanych później. Ustawienia: układ
+  na kraj (`d2-phone-format="PL:600-100-200"`), liczba cyfr na kraj
+  (`d2-phone-length="PL:9|DE:7-11"`), wartość w wysyłce
+  (`d2-phone-output="digits"` albo `formatted`), kraj pola bez przełącznika
+  (`d2-phone-country`), treść błędów (`d2-phone-message-short` / `-long` /
+  `-code`). Numer z kierunkowym bez plusa (`0048600100200`, `48600100200`,
+  `00380671234567`) moduł rozpoznaje sam. Przy Polsce odrzuca z komunikatem
+  `380671234567` i `0671234567`, bo to zagraniczne numery bez kierunkowego.
+  Zero zostaje w polu, także w niedokończonym numerze. Za krótki i za długi
+  numer zatrzymuje wysyłkę; za długi zostaje w polu w całości, nic nie jest
+  ucinane. Pole ukryte albo tylko do odczytu nigdy nie zatrzymuje formularza.
+  Działa z `d2-country-picker` w obu trybach, z `d2-forms` i bez.
+  **Przy podbijaniu wersji:** strona bez `d2-phone` działa jak dotąd i nie
+  pobiera nowego pliku. Porównuje to test w przeglądarce z v1.14.0. Przed
+  włączeniem zdejmij ze strony własną maskę telefonu, bo dwie na jednym polu się
+  gryzą, i `pattern` wymagający myślników. Pole `type="tel"` na coś innego (NIP,
+  kod pocztowy) dostaje `d2-phone="false"`. Nie dodawaj `d2-phone` na stronie
+  z `@latest`, dopóki nie wyjdzie stabilna wersja z tym modułem.
+
 - **Własny przycisk kraju z Designera: lista nie zamyka się już sama**
   (`d2-country-picker-toggle`). Do tej pory klik w pole „Szukaj kraju” albo
   spacja zamykały listę, więc nie dało się wpisać „Wielka Brytania”, a w Div
