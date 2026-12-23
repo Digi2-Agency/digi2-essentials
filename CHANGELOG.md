@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Następna wersja — w przygotowaniu, niewydana
+## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 
 - **Format numeru telefonu ustawiany osobno dla każdej strony: `d2-phone`**
   (Filip 2026-12-21). Nowy moduł, włączany flagą na tagu loadera, dla wszystkich
