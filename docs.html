@@ -2335,11 +2335,11 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
   <!-- ── GOOGLE ── -->
   <section id="consent-banner">
     <h2>Consent Banner (d2-cookies)</h2>
-    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. First copy: banner 0.1.10 from the webflow repo, byte for byte, never minified.</p>
+    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.11, never minified.</p>
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, after the <code>consent default</code> script and GTM. Always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"</span>
-  <span class="prop">integrity</span>=<span class="string">"sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
+  <span class="prop">integrity</span>=<span class="string">"sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
@@ -2352,6 +2352,12 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
       <tr><td><code>data-wait</code>, <code>data-wait-for</code>, <code>data-wait-max</code></td><td>Show after the page intro event, at most 15000 ms</td></tr>
       <tr><td><code>data-scroll-lock="0"</code></td><td>No scroll lock while open</td></tr>
       <tr><td><code>data-preview="d2cookies"</code></td><td>Only with <code>?d2cookies=1</code></td></tr>
+    </table>
+    <h3>Buttons on the first screen</h3>
+    <table>
+      <tr><th>Window</th><th>Buttons</th></tr>
+      <tr><td>Polish, English</td><td>Settings, accept all</td></tr>
+      <tr><td>German (<code>data-lang="de"</code> or <code>&lt;html lang="de"&gt;</code>)</td><td>Settings, <strong>Alle ablehnen</strong>, Alle akzeptieren. Since 0.1.11: one click closes the window and saves a refusal, only necessary cookies stay</td></tr>
     </table>
     <h3>Saved choice</h3>
     <table>

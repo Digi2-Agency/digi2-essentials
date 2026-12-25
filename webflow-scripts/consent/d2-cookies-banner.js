@@ -1,6 +1,6 @@
-/* d2-cookies 0.1.10 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
+/* d2-cookies 0.1.11 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
    Układ: okno na środku na przyciemnionym tle; na telefonie przy dole ekranu).
-   Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]. Ekran 2 (Ustawienia): kategorie z przełącznikami
+   Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]; w oknie po niemiecku także [Alle ablehnen] (0.1.11). Ekran 2 (Ustawienia): kategorie z przełącznikami
    (Niezbędne zawsze włączone; Preferencje, Statystyka, Marketing domyślnie wyłączone) + [Zapisz wybór] [Akceptuję wszystkie].
    Zapis: localStorage consentModeV2 (ten sam klucz co obecne banery digi2 i skrypt „consent default” w head),
    gtag('consent','update', …) + dataLayer {event:'d2_consent_update', …}.
@@ -58,8 +58,8 @@
     ], on: 'On', off: 'Off', always: 'Always on'
   } : DE ? {
     title: 'Diese Website verwendet Cookies',
-    body: 'Wir verwenden Cookies, damit die Website ordnungsgemäß funktioniert, und mit Ihrer Einwilligung auch, um Zugriffe zu analysieren und Werbung anzupassen. Sie können alle Cookies akzeptieren oder auswählen, womit Sie einverstanden sind. Ihre Auswahl können Sie jederzeit in der Fußzeile der Website ändern.',
-    policy: 'Datenschutzerklärung', settings: 'Einstellungen', all: 'Alle akzeptieren', save: 'Auswahl speichern', back: 'Zurück',
+    body: 'Wir verwenden Cookies, damit die Website ordnungsgemäß funktioniert, und mit Ihrer Einwilligung auch, um Zugriffe zu analysieren und Werbung anzupassen. Sie können alle Cookies akzeptieren, alle ablehnen oder auswählen, womit Sie einverstanden sind. Ihre Auswahl können Sie jederzeit in der Fußzeile der Website ändern.',
+    policy: 'Datenschutzerklärung', settings: 'Einstellungen', all: 'Alle akzeptieren', reject: 'Alle ablehnen', save: 'Auswahl speichern', back: 'Zurück',
     stitle: 'Wählen Sie aus, welche Cookies wir verwenden dürfen',
     cats: [
       ['necessary', 'Notwendig', 'Für den Betrieb der Website erforderlich: Navigation, Formulare, Sicherheit. Immer aktiv.'],
@@ -115,6 +115,8 @@
     '.d2c .d2c__back{appearance:none;border:0;background:none;padding:0;margin:0 0 10px;color:var(--d2c-muted);cursor:pointer;font:500 14px/1 inherit}' +
     '@media (max-width:640px){.d2c{align-items:flex-end;padding:10px}.d2c__card{max-height:calc(100dvh - 20px)}' +
     '.d2c__foot{flex-direction:column-reverse}.d2c .d2c__btn{width:100%;min-width:0}.d2c__body{padding:16px 18px}.d2c__head{padding:14px 18px}}' +
+    /* 0.1.11: trzy przyciski zawsze w jednym rzędzie (przy 641–660 px trzeci spadał niżej) */
+    '@media (min-width:641px){.d2c .d2c__foot--3 .d2c__btn{flex:1 1 0;min-width:0}}' +
     '@media (prefers-reduced-motion:reduce){.d2c__card{animation:none}.d2c__sw::after{transition:none}}' +
     '#consentsBanner:not(.d2c),.cookies_wrap #consentsBanner:not(.d2c){display:none!important}';
 
@@ -238,6 +240,8 @@
       body = '<h2 class="d2c__t" id="d2c-t">' + T.title + '</h2><p class="d2c__p">' + T.body +
         (policy ? ' <a href="' + esc(policy) + '">' + T.policy + '</a>.' : '') + '</p>';
       foot = '<button type="button" class="d2c__btn" data-d2c="settings">' + T.settings + ' ›</button>' +
+        /* 0.1.11: odmowa jednym kliknięciem, tylko w językach z tekstem T.reject (niemiecki); wygląd jak „akceptuję”, żeby wybór był równy */
+        (T.reject ? '<button type="button" class="d2c__btn d2c__btn--main" data-d2c="reject">' + T.reject + '</button>' : '') +
         '<button type="button" class="d2c__btn d2c__btn--main" data-d2c="all">' + T.all + '</button>';
     } else {
       body = '<button type="button" class="d2c__back" data-d2c="back">‹ ' + T.back + '</button>' +
@@ -251,7 +255,7 @@
       foot = '<button type="button" class="d2c__btn" data-d2c="save">' + T.save + '</button>' +
         '<button type="button" class="d2c__btn d2c__btn--main" data-d2c="all">' + T.all + '</button>';
     }
-    card.innerHTML = head + '<div class="d2c__body">' + body + '</div><div class="d2c__foot">' + foot + '</div>';
+    card.innerHTML = head + '<div class="d2c__body">' + body + '</div><div class="d2c__foot' + (view === 1 && T.reject ? ' d2c__foot--3' : '') + '">' + foot + '</div>';
     /* 0.1.6: bez inline onerror (CSP bez unsafe-inline) */
     var img = card.querySelector('.d2c__head img');
     if (img) img.addEventListener('error', function () { img.parentNode.style.display = 'none'; });
@@ -301,6 +305,7 @@
       if (!a) return;
       var act = a.getAttribute('data-d2c');
       if (act === 'all') save({ preferences: true, statistics: true, marketing: true });
+      else if (act === 'reject') save({ preferences: false, statistics: false, marketing: false });
       else if (act === 'save') save({ preferences: state.preferences, statistics: state.statistics, marketing: state.marketing });
       else if (act === 'settings') { view = 2; render(); var f = card.querySelector('[data-d2c="back"]'); if (f) f.focus(); }
       else if (act === 'back') { view = 1; render(); refocus(); }
@@ -342,6 +347,6 @@
   (function () { var st = document.createElement('style'); st.id = 'd2-cookies-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); })();
 
   checkAge();
-  window.d2Cookies = { open: function () { open(2); }, version: '0.1.10' };
+  window.d2Cookies = { open: function () { open(2); }, version: '0.1.11' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

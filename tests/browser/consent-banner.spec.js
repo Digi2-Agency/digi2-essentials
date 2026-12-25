@@ -17,11 +17,11 @@ gtag('consent','default',z||{ad_storage:'denied',analytics_storage:'denied'});da
 const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
 
 // what: 'banner' (default), 'google' (d2-gtm module only), 'banner+google', 'google+banner'
-function html(what) {
-  const banner = '<script src="/dist/consent/d2-cookies-banner.js"></script>';
+function html(what, lang, attrs) {
+  const banner = `<script src="/dist/consent/d2-cookies-banner.js" ${attrs || ''}></script>`;
   const google = '<script>window.digi2={}</script><script src="/dist/modules/google.min.js"></script>';
   const order = { banner: [banner], google: [google], 'banner+google': [banner, google], 'google+banner': [google, banner] }[what];
-  return `<!doctype html><html lang="pl"><head><script>${HEAD}</script>${order.join('')}<script>window.poSkrypcie=dataLayer.length</script></head><body><main>x</main></body></html>`;
+  return `<!doctype html><html lang="${lang || 'pl'}"><head><meta name="viewport" content="width=device-width"><script>${HEAD}</script>${order.join('')}<script>window.poSkrypcie=dataLayer.length</script></head><body><main>x</main></body></html>`;
 }
 
 async function start(browser, baseURL, ls, opts) {
@@ -41,7 +41,7 @@ async function start(browser, baseURL, ls, opts) {
     if (b === 'wszystko') Object.defineProperty(window, 'localStorage', { get: rzuca });
     else Storage.prototype[b === 'zapis' ? 'setItem' : 'removeItem'] = rzuca;
   }, opts.block);
-  page.__html = html(opts.what || 'banner');
+  page.__html = html(opts.what || 'banner', opts.lang, opts.attrs);
   const stan = () => page.evaluate(() => {
     let ls = null; try { ls = { ...localStorage }; } catch (e) {}
     const el = document.querySelector('.d2c');
@@ -126,6 +126,60 @@ test.describe('consent banner: 365 days', () => {
     expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); await x.koniec();
     x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK) }, { block: 'usuwanie' }); s = await x.wejdz();
     expect(s.baner).toBe(true); expect(upd(s).length).toBe(1); await x.koniec();
+  });
+});
+
+// 0.1.11: refusal on the first screen, German window only (Piotr 2026-12-25).
+test.describe('consent banner: "Alle ablehnen"', () => {
+  const buttons = (page) => page.locator('.d2c__foot button').evaluateAll((l) => l.map((b) => b.getAttribute('data-d2c')));
+  // One page for all languages and one for all widths: the gate has 120 s for everything.
+  test('only in the German window; data-lang wins; second screen unchanged', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {});
+    for (const [lang, attrs, want] of [
+      ['de', '', true], ['de-DE', '', true], ['pl', 'data-lang="de"', true],
+      ['pl', '', false], ['en', '', false], ['fr', '', false], ['de', 'data-lang="pl"', false], ['de', 'data-lang="en"', false],
+    ]) {
+      const name = `html lang=${lang} ${attrs}`;
+      x.page.__html = html('banner', lang, attrs); await x.wejdz();
+      expect(await buttons(x.page), name).toEqual(want ? ['settings', 'reject', 'all'] : ['settings', 'all']);
+      await x.page.click('[data-d2c=settings]');
+      expect(await buttons(x.page), name + ', second screen').toEqual(['save', 'all']);
+    }
+    await x.koniec();
+  });
+
+  test('one click: refusal saved with a date, events, no banner on the next page', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}, { lang: 'de' }); await x.wejdz();
+    await x.page.click('[data-d2c=reject]'); let s = await x.stan();
+    expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(NIE); expect(swieza(s)).toBe(true);
+    expect(upd(s)).toEqual([JSON.parse(NIE)]);
+    expect(ev(s).length).toBe(1);
+    expect(ev(s)[0]).toMatchObject({ consent_ad_storage: 'denied', consent_analytics_storage: 'denied', consent_personalization_storage: 'denied', consent_source: 'd2-cookies' });
+    s = await x.wejdz(); expect(s.baner).toBe(false); expect(s.dl[0][2]).toEqual(JSON.parse(NIE));
+    await x.koniec();
+  });
+
+  test('reopened after "accept all": back, then refusal, everything goes off', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(1, TAK) }, { lang: 'de' }); await x.wejdz();
+    await x.page.evaluate(() => d2Cookies.open());
+    await x.page.click('[data-d2c=back]'); await x.page.click('[data-d2c=reject]');
+    const s = await x.stan(); expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(NIE); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('layout: same look and size as accept, one row above 640 px, nothing cut', async ({ browser, baseURL }, info) => {
+    const x = await start(browser, baseURL, {}, { lang: 'de' });
+    for (const [width, height] of [[1280, 800], [641, 800], [390, 780], [320, 568]]) {
+      await x.page.setViewportSize({ width, height }); await x.wejdz();
+      await x.page.waitForFunction(() => document.querySelector('.d2c__card').getAnimations().every((a) => a.playState === 'finished'));
+      await x.page.screenshot({ path: info.outputPath(`de-${width}.png`) });
+      const b = await x.page.evaluate(() => ['settings', 'reject', 'all'].map((k) => { const e = document.querySelector(`[data-d2c=${k}]`), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: Math.round(r.width), h: Math.round(r.height), bg: c.backgroundColor, color: c.color, cut: e.scrollWidth > e.clientWidth }; }));
+      const [set, rej, all] = b, at = width + ' px';
+      expect([rej.w, rej.h, rej.bg, rej.color], at).toEqual([all.w, all.h, all.bg, all.color]);
+      for (const q of b) { expect(q.cut, at).toBe(false); expect(q.x, at).toBeGreaterThanOrEqual(0); expect(q.r, at).toBeLessThanOrEqual(width); expect(q.b, at).toBeLessThanOrEqual(height); }
+      if (width > 640) { expect(rej.y, at).toBe(all.y); expect(set.y, at).toBe(all.y); } else { expect(all.y, at).toBeLessThan(rej.y); expect(rej.y, at).toBeLessThan(set.y); }
+    }
+    await x.koniec();
   });
 });
 
