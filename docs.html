@@ -2339,7 +2339,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, after the <code>consent default</code> script and GTM. Always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"</span>
-  <span class="prop">integrity</span>=<span class="string">"sha384-oo5zKb+uXYDLFpW9vSftZjv8ajqSU+cJtG/B8uqalCSqabTsuivVZTAHtFdKd0EL"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
+  <span class="prop">integrity</span>=<span class="string">"sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
@@ -2396,7 +2396,7 @@ digi2.google.consent.<span class="fn">reset</span>()
 digi2.google.consent.<span class="fn">categories</span>()
 digi2.google.<span class="fn">dataLayerPush</span>({ <span class="prop">event</span>: <span class="string">'custom'</span> })
 digi2.google.<span class="fn">getGtmId</span>()</code></pre>
-    <p class="muted">A category missing from the saved choice counts as <code>denied</code>: <code>consent default</code> always carries all seven.</p>
+    <p class="muted">A category missing from the saved choice counts as <code>denied</code>: <code>consent default</code> always carries all seven. A custom banner must save <code>ad_user_data</code> and <code>ad_personalization</code> too, or they stay denied after "accept all".</p>
     <p class="muted">v1.13: a saved choice is valid 365 days. The date sits in <code>localStorage['consentModeV2:savedAt']</code>, so <code>consentModeV2</code> itself is unchanged for other readers. An older choice is removed and the defaults (all denied) apply until the visitor chooses again; a banner that writes <code>consentModeV2</code> itself restarts the date.</p>
   </section>
 

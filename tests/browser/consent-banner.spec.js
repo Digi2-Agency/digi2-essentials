@@ -117,7 +117,7 @@ test.describe('consent banner: 365 days', () => {
     await x.koniec();
   });
 
-  test('an empty or incomplete record is no choice: banner, no date, no events', async ({ browser, baseURL }) => {
+  test('an empty or incomplete record is no choice: banner, no events; an object gets a date', async ({ browser, baseURL }) => {
     const x = await start(browser, baseURL, {}); await x.wejdz();
     const set = (v) => x.page.evaluate(([k, raw]) => { localStorage.clear(); localStorage.setItem(k, raw); }, [V2, v]);
     for (const [raw, asks] of [
@@ -126,12 +126,25 @@ test.describe('consent banner: 365 days', () => {
       ['{"analytics_storage":"granted","ad_storage":"denied"}', false], [NIE, false], [TAK, false],
     ]) {
       await set(raw); const s = await x.wejdz();
-      expect(s.baner, raw).toBe(asks); expect(s.ls[AT] === undefined, raw).toBe(asks);
+      expect(s.baner, raw).toBe(asks);
+      if (/^[{[]/.test(raw)) expect(swieza(s), raw).toBe(true); else expect(s.ls[AT], raw).toBeUndefined();
       expect(upd(s), raw).toEqual([]); expect(ev(s), raw).toEqual([]);
     }
     await set('{"analytics_storage":"granted"}'); await x.wejdz();
     await x.page.click('[data-d2c=all]'); const s = await x.stan();
     expect(s.ls[V2]).toBe(TAK); expect(swieza(s)).toBe(true); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('366 days of an incomplete record: refusal, keys removed, banner', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}); await x.wejdz();
+    for (const [raw, granted] of [['{"analytics_storage":"granted"}', true], ['{"ad_storage":"granted"}', true], ['{"analytics_storage":"denied"}', false], ['{}', false]]) {
+      await x.page.evaluate((o) => { localStorage.clear(); for (const k in o) localStorage.setItem(k, o[k]); }, { [V2]: raw, [AT]: data(366, raw), consentMode: TAK });
+      const s = await x.wejdz();
+      expect(s.baner, raw).toBe(true); expect(s.ls, raw).toEqual({});
+      expect(upd(s).length, raw).toBe(1); expect(upd(s)[0], raw).toMatchObject({ analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      expect(ev(s).map((e) => e.consent_source), raw).toEqual(granted ? ['d2-cookies-expired'] : []);
+    }
     await x.koniec();
   });
 

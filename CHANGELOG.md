@@ -33,9 +33,12 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   `consentModeV2` jest pusty albo nie mówi nic o statystyce lub marketingu,
   baner pyta, zamiast milczeć. `d2-gtm`: brakująca kategoria w zapisie to
   `denied`, więc `consent default` ma zawsze komplet siedmiu. SRI banera
-  0.1.12 `sha384-oo5zKb+uXYDLFpW9vSftZjv8ajqSU+cJtG/B8uqalCSqabTsuivVZTAHtFdKd0EL`.
+  0.1.12 `sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K`.
   **Przy podbijaniu wersji:** gość z pełnym zapisem nie zauważy zmiany. Strona
-  na `@latest` z `d2-gtm` dostaje uzupełnianie od razu po wydaniu.
+  na `@latest` z `d2-gtm` dostaje uzupełnianie od razu po wydaniu. Własny baner,
+  który zapisuje do `consentModeV2` tylko `analytics_storage` i `ad_storage`,
+  musi dopisać też `ad_user_data` i `ad_personalization`: bez nich `d2-gtm`
+  poda je jako odmowę także gościowi, który zaakceptował wszystko.
 
 ## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 

@@ -4,7 +4,7 @@
   "current": "0.1.12",
   "versions": {
     "0.1.12": {
-      "sri": "sha384-oo5zKb+uXYDLFpW9vSftZjv8ajqSU+cJtG/B8uqalCSqabTsuivVZTAHtFdKd0EL",
+      "sri": "sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K",
       "source": "this repo; an empty or incomplete saved choice counts as no choice"
     },
     "0.1.11": {

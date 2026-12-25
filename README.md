@@ -312,7 +312,7 @@ digi2.google.getGtmId()
 
 A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its own key, `localStorage['consentModeV2:savedAt'] = { t, h }` (`h` = the `consentModeV2` text it belongs to), so the `consentModeV2` object other readers pass to gtag is unchanged. An older choice is removed and the defaults (all denied) apply until the visitor chooses again. A banner that writes `consentModeV2` itself changes `h`, so the date starts again; a choice from before v1.13 starts counting at the first visit after the update.
 
-An incomplete saved choice (a category missing, or a value other than `granted`) counts as `denied` for that category, so `consent default` always carries all seven. The [consent banner](#consent-banner-d2-cookies) (0.1.12) asks again when the record says nothing about `analytics_storage` or `ad_storage`.
+An incomplete saved choice (a category missing, or a value other than `granted`) counts as `denied` for that category, so `consent default` always carries all seven. A custom banner that saves only `analytics_storage` and `ad_storage` must save `ad_user_data` and `ad_personalization` too, or they stay `denied` after "accept all". The [consent banner](#consent-banner-d2-cookies) (0.1.12) asks again when the record says nothing about `analytics_storage` or `ad_storage`. Until the visitor answers, a `granted` in that record still counts: it was a real choice for that category.
 
 ---
 
@@ -338,7 +338,7 @@ In `<head>`, synchronous (no `async`, no `defer`), in this order:
 
 ```html
 <script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-oo5zKb+uXYDLFpW9vSftZjv8ajqSU+cJtG/B8uqalCSqabTsuivVZTAHtFdKd0EL" crossorigin="anonymous"
+  integrity="sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 

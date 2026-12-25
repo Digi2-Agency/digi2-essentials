@@ -138,7 +138,7 @@
     try { raw = localStorage.getItem(KEY); } catch (e) { return; }
     if (!raw) return;
     try { old = JSON.parse(raw); } catch (e) {}
-    if (!isChoice(old)) return;   // uszkodzony albo niepełny zapis zgody: baner i tak się pokaże
+    if (!old || typeof old !== 'object') return;   // uszkodzony zapis zgody: baner i tak się pokaże. Niepełny też się starzeje: bywa w nim granted
     try { s = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) {}
     if (!s || s.h !== raw || !Number(s.t)) { stamp(raw); return; }   // brak daty albo data innego wyboru: liczymy od teraz
     if (Date.now() - Number(s.t) <= MAX_AGE) return;
