@@ -866,8 +866,8 @@
     size: '25 KB (bez minifikacji)',
     auto: true,
     tagline: 'Okno zgód Consent Mode v2: Ustawienia i Akceptuję wszystkie, zgoda ważna 365 dni.',
-    desc: 'Osobny plik, <b>nie moduł loadera</b>: loader dokłada moduły asynchronicznie, więc baner przyszedłby po GTM, a <code>d2-cookies</code> na loaderze to pomocnik ciasteczek. Obecna wersja: 0.1.11, bez minifikacji, więc SRI źródła = SRI pliku na CDN. Zapis: <code>consentModeV2</code> i <code>consentModeV2:savedAt</code> w tym samym formacie co moduł d2-gtm; po 365 dniach odmowa i baner od nowa.',
-    install: '<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"\n  integrity="sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc" crossorigin="anonymous"\n  data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>',
+    desc: 'Osobny plik, <b>nie moduł loadera</b>: loader dokłada moduły asynchronicznie, więc baner przyszedłby po GTM, a <code>d2-cookies</code> na loaderze to pomocnik ciasteczek. Obecna wersja: 0.1.12, bez minifikacji, więc SRI źródła = SRI pliku na CDN. Zapis: <code>consentModeV2</code> i <code>consentModeV2:savedAt</code> w tym samym formacie co moduł d2-gtm; po 365 dniach odmowa i baner od nowa. Pusty albo niepełny zapis (bez <code>analytics_storage</code> lub <code>ad_storage</code>) to od 0.1.12 brak decyzji: baner pyta.',
+    install: '<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"\n  integrity="sha384-oo5zKb+uXYDLFpW9vSftZjv8ajqSU+cJtG/B8uqalCSqabTsuivVZTAHtFdKd0EL" crossorigin="anonymous"\n  data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>',
     installNote: 'W <code>&lt;head&gt;</code>, synchronicznie, po skrypcie <code>consent default</code> i GTM. Zawsze przypięta wersja z <code>integrity</code>, nigdy <code>@latest</code> ani <code>@main</code>. Wersje banera i SRI: <code>webflow-scripts/consent/versions.json</code>. Wycofanie: poprzedni tag i jego SRI w head strony.',
     attrs: [
       { g: 'Wygląd', a: 'data-accent', v: '#hex', el: 'tag script banera', d: 'Kolor przycisków i paska z logo.' },
@@ -892,7 +892,7 @@
     size: '2,5 KB min',
     auto: false,
     tagline: 'Wstrzykuje GTM i zarządza zgodami Consent Mode v2 (domyślnie wszystko denied).',
-    desc: 'Podajesz ID kontenera na tagu loadera — moduł ustawia Consent Mode v2 (wszystkie kategorie startują jako <i>denied</i>), przywraca zapisane zgody z localStorage i dopiero wtedy ładuje GTM. Zmiany zgód robisz przez API — podpinasz je pod przyciski własnego banera cookie (baner budujesz w Webflow, np. jako popup).',
+    desc: 'Podajesz ID kontenera na tagu loadera — moduł ustawia Consent Mode v2 (wszystkie kategorie startują jako <i>denied</i>), przywraca zapisane zgody z localStorage (brakująca kategoria = <i>denied</i>) i dopiero wtedy ładuje GTM. Zmiany zgód robisz przez API — podpinasz je pod przyciski własnego banera cookie (baner budujesz w Webflow, np. jako popup).',
     install: '<script\n  src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@latest/dist/digi2-loader.min.js"\n  d2-gtm="GTM-XXXXXXX"\n></script>',
     installNote: 'Kategorie zgód: <code>analytics_storage</code>, <code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code>, <code>personalization_storage</code>, <code>functionality_storage</code>, <code>security_storage</code>. Wszystkie tagi (GA4, Ads, Pixel) konfigurujesz już w GTM.',
 

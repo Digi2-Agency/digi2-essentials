@@ -117,6 +117,36 @@ test.describe('consent banner: 365 days', () => {
     await x.koniec();
   });
 
+  test('an empty or incomplete record is no choice: banner, no date, no events', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}); await x.wejdz();
+    const set = (v) => x.page.evaluate(([k, raw]) => { localStorage.clear(); localStorage.setItem(k, raw); }, [V2, v]);
+    for (const [raw, asks] of [
+      ['{}', true], ['[]', true], ['5', true], ['"granted"', true], ['null', true],
+      ['{"analytics_storage":"granted"}', true], ['{"ad_storage":"denied"}', true], ['{"analytics_storage":"granted","ad_storage":"yes"}', true],
+      ['{"analytics_storage":"granted","ad_storage":"denied"}', false], [NIE, false], [TAK, false],
+    ]) {
+      await set(raw); const s = await x.wejdz();
+      expect(s.baner, raw).toBe(asks); expect(s.ls[AT] === undefined, raw).toBe(asks);
+      expect(upd(s), raw).toEqual([]); expect(ev(s), raw).toEqual([]);
+    }
+    await set('{"analytics_storage":"granted"}'); await x.wejdz();
+    await x.page.click('[data-d2c=all]'); const s = await x.stan();
+    expect(s.ls[V2]).toBe(TAK); expect(swieza(s)).toBe(true); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('d2-gtm: a category missing from the record is denied in consent default', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}, { what: 'google' }); await x.wejdz();
+    const all = (g) => Object.fromEntries(Object.keys(JSON.parse(TAK)).map((k) => [k, g.includes(k) ? 'granted' : 'denied']));
+    for (const [raw, granted] of [['{}', []], ['[]', []], ['5', []], ['{"analytics_storage":"granted"}', ['analytics_storage']], ['{"ad_storage":"yes"}', []], [TAK, Object.keys(JSON.parse(TAK))]]) {
+      await x.page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [V2, raw]);
+      const s = await x.wejdz(), d = s.dl.filter((e) => e[0] === 'consent' && e[1] === 'default').map((e) => e[2]);
+      expect(d[d.length - 1], raw).toEqual(all(granted));
+      expect(await x.page.evaluate(() => digi2.google.consent.get()), raw).toEqual(all(granted));
+    }
+    await x.koniec();
+  });
+
   test('blocked storage: banner, the choice works on this page; blocked write keeps the choice; blocked delete still refuses', async ({ browser, baseURL }) => {
     let x = await start(browser, baseURL, { [V2]: TAK }, { block: 'wszystko' }); let s = await x.wejdz();
     expect(s.baner).toBe(true);

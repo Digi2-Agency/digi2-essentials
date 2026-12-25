@@ -1,4 +1,4 @@
-/* d2-cookies 0.1.11 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
+/* d2-cookies 0.1.12 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
    Układ: okno na środku na przyciemnionym tle; na telefonie przy dole ekranu).
    Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]; w oknie po niemiecku także [Alle ablehnen] (0.1.11). Ekran 2 (Ustawienia): kategorie z przełącznikami
    (Niezbędne zawsze włączone; Preferencje, Statystyka, Marketing domyślnie wyłączone) + [Zapisz wybór] [Akceptuję wszystkie].
@@ -138,7 +138,7 @@
     try { raw = localStorage.getItem(KEY); } catch (e) { return; }
     if (!raw) return;
     try { old = JSON.parse(raw); } catch (e) {}
-    if (!old) return;   // uszkodzony zapis zgody: baner i tak się pokaże
+    if (!isChoice(old)) return;   // uszkodzony albo niepełny zapis zgody: baner i tak się pokaże
     try { s = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) {}
     if (!s || s.h !== raw || !Number(s.t)) { stamp(raw); return; }   // brak daty albo data innego wyboru: liczymy od teraz
     if (Date.now() - Number(s.t) <= MAX_AGE) return;
@@ -156,7 +156,9 @@
   }
 
   /* 0.1.7: encje zapisane jako \x26…, bo WPCode (WordPress) przy zapisie odkodowuje encje HTML w kodzie i esc() robiło się puste */
-  function readStored() { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  /* 0.1.12: decyzja to zapis, który mówi granted albo denied o statystyce i o marketingu. Pusty albo niepełny zapis = brak decyzji, baner pyta */
+  function isChoice(s) { return !!s && ['analytics_storage', 'ad_storage'].every(function (k) { return s[k] === 'granted' || s[k] === 'denied'; }); }
+  function readStored() { try { var s = JSON.parse(localStorage.getItem(KEY)); return isChoice(s) ? s : null; } catch (e) { return null; } }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '\x26#39;' }[c]; }); }
 
   var root, card, view = 1, state = { preferences: false, statistics: false, marketing: false }, lastFocus = null;
@@ -347,6 +349,6 @@
   (function () { var st = document.createElement('style'); st.id = 'd2-cookies-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); })();
 
   checkAge();
-  window.d2Cookies = { open: function () { open(2); }, version: '0.1.11' };
+  window.d2Cookies = { open: function () { open(2); }, version: '0.1.12' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

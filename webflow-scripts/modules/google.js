@@ -77,7 +77,16 @@
       try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAMP_KEY); } catch (e) { /* storage blocked */ }
       return null;
     }
-    try { return JSON.parse(raw); } catch (e) { return null; }
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (e) { return null; }
+    if (!saved || typeof saved !== 'object') return null;
+    // Every category gets a value: gtag treats a missing one as "not set", not
+    // as a refusal, so an empty or incomplete record would let tags through.
+    var state = {};
+    CONSENT_CATEGORIES.forEach(function (cat) {
+      state[cat] = saved[cat] === 'granted' ? 'granted' : 'denied';
+    });
+    return state;
   }
 
   var CONSENT_CATEGORIES = [
