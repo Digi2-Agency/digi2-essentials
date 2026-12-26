@@ -364,6 +364,10 @@ gtag('consent','default',m);})();
   load no longer see it once. The script only reads; the banner removes the
   record, sends `d2_consent_update` and asks again. It needs **banner 0.1.13**:
   0.1.9 and older save no date and do not ask again.
+- No `//` comments in this script: an optimizer that joins lines would turn the
+  rest off, and GTM would start without a default. Code added before the rule
+  (never needed for the rule itself) goes in its own `<script>` or its own
+  `try/catch`: an error there stops the default too.
 - The old `consentMode` key is not read. The banner never read it, so a visitor
   with only that key sees the question while tags already run.
 - The rules are the banner's (`checkAge`, `isChoice`): change them together. The

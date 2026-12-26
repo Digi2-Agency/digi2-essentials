@@ -2357,7 +2357,7 @@ gtag('consent','default',m);})();
       <tr><td>Missing, broken, incomplete, storage blocked</td><td>All <code>denied</code></td></tr>
       <tr><td>Only the old <code>consentMode</code> key</td><td>All <code>denied</code>; the banner asks</td></tr>
     </table>
-    <p class="muted">The script only reads. It needs banner 0.1.13 on the same page: 0.1.9 and older save no date and do not ask again.</p>
+    <p class="muted">The script only reads. It needs banner 0.1.13 on the same page: 0.1.9 and older save no date and do not ask again. No <code>//</code> comments in it (an optimizer that joins lines would turn the rest off), and code added before the rule goes in its own <code>&lt;script&gt;</code> or <code>try/catch</code>: an error there stops the default.</p>
     <p><strong>2. GTM. 3. Banner</strong>: always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"</span>
   <span class="prop">integrity</span>=<span class="string">"sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>

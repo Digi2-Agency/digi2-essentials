@@ -17,14 +17,14 @@ const all = (v) => JSON.stringify(ALL.reduce((o, k) => Object.assign(o, { [k]: v
 const YES = all('granted'), NO = all('denied');
 const at = (days, h) => JSON.stringify({ t: Date.now() - days * DAY, h });
 
-function run(store) {
+function run(store, code) {
   const writes = [];
   const w = {};
   w.window = w;
   Object.defineProperty(w, 'localStorage', store
     ? { value: { getItem: (k) => (k in store ? store[k] : null), setItem: (k) => writes.push(k), removeItem: (k) => writes.push(k) } }
     : { get() { throw new Error('SecurityError'); } });
-  vm.runInNewContext(CODE, w);
+  vm.runInNewContext(code || CODE, w);
   assert.equal(w.dataLayer.length, 1, 'exactly one push');
   const [cmd, mode, state] = Array.from(w.dataLayer[0]);
   assert.deepEqual([cmd, mode], ['consent', 'default']);
@@ -55,6 +55,17 @@ for (const [name, store, granted] of [
 ]) {
   test('consent default: ' + name, () => assert.deepEqual(run(store).sort(), granted.slice().sort()));
 }
+
+// An optimizer (LiteSpeed, a minifier) may join the lines: a // comment would
+// then switch off everything after it (digi2-wordpress PR 221/222).
+test('works joined into one line, no // comments', () => {
+  assert.doesNotMatch(CODE, /(^|[^:])\/\//m);
+  for (const glue of ['', ' ']) {
+    const one = CODE.trim().split('\n').join(glue);
+    assert.deepEqual(run({}, one), []);
+    assert.deepEqual(run({ [V2]: YES, [AT]: at(1, YES) }, one).sort(), ALL.slice().sort());
+  }
+});
 
 test('the snippet in the docs is the source, character for character', () => {
   const lines = HTML.trim();
