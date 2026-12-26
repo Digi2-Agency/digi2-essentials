@@ -33,13 +33,18 @@ bash scripts/release-check.sh "$VERSION"
 # rollback) that would be v1.16.0: no difference in dist/, nothing purged, and
 # the bad v1.17.0 files stay on the CDN for up to 12 h. Asked before the tag, so
 # an unreachable origin stops the release instead of skipping the purge.
-PREV=""
+PREV="" PREV_SHA=""
 if [[ "$VERSION" != *-* ]]; then
   REFS=$(git ls-remote --tags --refs --sort=-v:refname origin 'refs/tags/v*')
   PREV=$(printf '%s\n' "$REFS" | awk '!found && $2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ { sub("refs/tags/", "", $2); print $2; found = 1 }')
-  if [ -n "$PREV" ] && ! git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
-    git fetch -q origin "refs/tags/$PREV:refs/tags/$PREV"
+  if [ -z "$PREV" ]; then
+    echo "no stable tag vX.Y.Z on origin — cannot tell what @latest serves, so nothing would be purged; not tagging"
+    exit 1
   fi
+  # The commit from origin, not a local tag of that name: it may be missing here
+  # or point elsewhere.
+  git fetch -q --no-tags origin "refs/tags/$PREV"
+  PREV_SHA=$(git rev-parse 'FETCH_HEAD^{commit}')
 fi
 
 git tag -a "$VERSION" -m "$MESSAGE"
@@ -51,11 +56,12 @@ if [[ "$VERSION" == *-* ]]; then
 fi
 
 # Purge every dist file that differs from what @latest served until now.
-if ! FILES=$(git diff --name-only "${PREV:-HEAD~1}" "$VERSION" -- dist); then
+# --no-renames: a renamed file is listed under both names, the old one too.
+if ! FILES=$(git diff --name-only --no-renames "$PREV_SHA" "$VERSION" -- dist); then
   echo "released $VERSION, but the list of files to purge failed — purge the changed dist/ files by hand (tag is already pushed)"
   exit 1
 fi
-[ -n "$FILES" ] || echo "dist/ is the same as in ${PREV:-HEAD~1} — nothing to purge"
+[ -n "$FILES" ] || echo "dist/ is the same as in $PREV — nothing to purge"
 FAILED=0
 for f in $FILES; do
   url="https://purge.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@latest/$f"
@@ -72,4 +78,4 @@ if [ "$FAILED" -ne 0 ]; then
   echo "released $VERSION, but purge failed for some files — repeat the purge by hand (tag is already pushed)"
   exit 1
 fi
-echo "released $VERSION${PREV:+ (changes since $PREV)}"
+echo "released $VERSION (changes since $PREV)"

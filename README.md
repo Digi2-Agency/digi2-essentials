@@ -6508,13 +6508,15 @@ their cache says. Instead:
    once for new page loads.
 2. `@latest`: release a fix forward. Branch `release/vX.Y.(Z+1)` from the last
    good tag (or revert the bad commits on `main`), add a CHANGELOG entry
-   ("wycofanie vX.Y.Z: …"), and run `scripts/release.sh vX.Y.(Z+1) "…"` — it
+   ("wycofanie vX.Y.Z: …"), push the branch (`git push -u origin
+   release/vX.Y.(Z+1)`: the gate refuses a commit that is not its tip on
+   origin), and run `scripts/release.sh vX.Y.(Z+1) "…"` — it
    runs the gate, tags, pushes and purges the `dist/` files that differ from
    the version `@latest` served until then (the highest stable tag on origin).
-   Up to v1.17.0 the script compared with the nearest tag in the branch history:
-   on a branch cut from the last good tag it saw no difference and purged
-   nothing. A release branch cut from an older tag carries the old script, so
-   take the current one first:
+   Before 2026-12-26 the script compared with the nearest tag in the branch
+   history: on a branch cut from the last good tag it saw no difference and
+   purged nothing. A release branch carries the script of the tag it was cut
+   from, so before the push take the current one:
    `git checkout origin/main -- scripts/release.sh`, and commit it.
 3. Returning visitors may keep the bad file for up to 7 days
    (`max-age=604800`): a site that cannot wait pins the good version (step 1).

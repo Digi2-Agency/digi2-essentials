@@ -59,6 +59,20 @@ test('the bad tag exists only on origin (another machine released it)', { skip }
   assert.deepEqual(r.release('v1.1.1').files, ['dist/a.js']);
 });
 
+test('a local tag that differs from origin does not count', { skip }, (t) => {
+  const r = repo(t);
+  r.git('checkout', '-q', '-b', 'release/v1.1.1', 'v1.0.0');
+  r.git('tag', '-f', '-a', 'v1.1.0', '-m', 'moved here', 'v1.0.0');
+  assert.deepEqual(r.release('v1.1.1').files, ['dist/a.js']);
+});
+
+test('a renamed file is purged under both names', { skip }, (t) => {
+  const r = repo(t);
+  r.write('dist/long.js', 'the same content\n'.repeat(20)); r.commit('1.2.0'); assert.equal(r.release('v1.2.0').code, 0);
+  r.git('mv', 'dist/long.js', 'dist/new.js'); r.commit('1.3.0');
+  assert.deepEqual(r.release('v1.3.0').files, ['dist/long.js', 'dist/new.js']);
+});
+
 test('a release from main purges only what changed since the last stable tag', { skip }, (t) => {
   const r = repo(t);
   r.write('dist/b.js', '2'); r.commit('1.2.0');
@@ -87,6 +101,14 @@ test('a prerelease purges nothing', { skip }, (t) => {
   r.write('dist/a.js', '3'); r.commit('ma');
   const x = r.release('v1.9.0-ma.2');
   assert.equal(x.code, 0, x.out); assert.deepEqual(x.files, []);
+});
+
+test('no stable tag on origin: stops before the tag', { skip }, (t) => {
+  const r = repo(t);
+  r.git('push', '-q', 'origin', ':refs/tags/v1.0.0', ':refs/tags/v1.1.0');
+  const x = r.release('v1.2.0');
+  assert.equal(x.code, 1, x.out); assert.match(x.out, /not tagging/);
+  assert.equal(r.git('tag', '-l', 'v1.2.0'), ''); assert.deepEqual(x.files, []);
 });
 
 test('origin cannot be asked: no tag', { skip }, (t) => {
