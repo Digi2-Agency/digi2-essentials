@@ -16,7 +16,12 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane
+## v1.17.0 — wersja stabilna (`@latest`), wydanie po „AKCEPTUJĘ” właściciela; baner zgód 0.1.13 („Alle ablehnen” w oknie po niemiecku, niepełny zapis to nie decyzja, data z przyszłości), `d2-gtm` odwołuje wygasłą zgodę; strony bez `d2-gtm` i bez banera z biblioteki działają jak dotąd
+
+**Baner 0.1.13 jest w bibliotece od v1.17.0.** v1.16.0 ma baner 0.1.10 z inną
+sumą, więc numer wersji i `integrity` zmienia się na stronie razem: przy
+niezgodnej sumie przeglądarka zablokuje plik i strona zostanie bez banera.
+Wersje 0.1.11 i 0.1.12 nie mają własnego wydania.
 
 - **Baner zgód d2-cookies 0.1.11: „Alle ablehnen” w oknie po niemiecku**
   (Piotr 2026-12-25, czat wordpress: tylko niemiecka wersja okna; angielskie

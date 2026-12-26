@@ -2338,9 +2338,10 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.13, never minified.</p>
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, after the <code>consent default</code> script and GTM. Always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
-    <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"</span>
+    <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"</span>
   <span class="prop">integrity</span>=<span class="string">"sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
+    <p class="muted">This SRI is banner 0.1.13, shipped <strong>from library v1.17.0</strong>. v1.16.0 ships banner 0.1.10 with another SRI. Change the tag and the SRI together: with a mismatch the browser blocks the file and the page has no consent banner.</p>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
       <tr><td><code>data-accent</code></td><td>Colour of buttons and the logo bar (hex)</td></tr>
