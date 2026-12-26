@@ -18,8 +18,9 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Niewydane
 
-- **Wspólny skrypt `consent default` do head, przed GTM (1.0.0)**: propozycja
-  z CRM 7dc5a212, punkt 2. Zgoda starsza niż rok, uszkodzony albo niepełny
+- **Wspólny skrypt `consent default` do head, przed GTM (1.0.0)** (CRM
+  7dc5a212, punkt 2; Piotr 2026-12-26, czat digi2-essentials: wklejany wprost,
+  bez starego klucza `consentMode`, po jednej stronie razem z banerem). Zgoda starsza niż rok, uszkodzony albo niepełny
   zapis i zablokowana pamięć to odmowa, zanim ruszy GTM. Treść w README i
   `docs.html`, baner zgód → Install.
   **Przy podbijaniu wersji:** nic nie zmienia się samo, skrypt wkleja się w head
