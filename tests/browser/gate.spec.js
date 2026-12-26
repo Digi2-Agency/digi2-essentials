@@ -475,13 +475,15 @@ test.describe('booking: the calendar and the price', () => {
     await expect(stop).toHaveCount(1);
     const from = await stop.first().getAttribute('d2-booking-day');
     await stop.first().focus();
+    // Late in the month the arrow lands in the next one, which is loaded first:
+    // wait for the focus instead of reading it right after the key.
+    const focused = () => page.evaluate(() => Date.parse(document.activeElement.getAttribute('d2-booking-day')));
+    const start = Date.parse(from);
     await page.keyboard.press('ArrowRight');
-    const next = await page.evaluate(() => document.activeElement.getAttribute('d2-booking-day'));
-    expect(Date.parse(next) - Date.parse(from)).toBe(86400000);
+    await expect.poll(focused).toBe(start + 86400000);
     await expect(page.locator('[d2-booking-day][tabindex="0"]')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
-    const week = await page.evaluate(() => document.activeElement.getAttribute('d2-booking-day'));
-    expect(Date.parse(week) - Date.parse(next)).toBe(7 * 86400000);
+    await expect.poll(focused).toBe(start + 8 * 86400000);
   });
 
   test('choosing a day with the keyboard leaves the focus on that day', async ({ page }) => {

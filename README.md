@@ -340,6 +340,64 @@ SRI of the served file.
 In `<head>`, synchronous (no `async`, no `defer`), in this order:
 `consent default` script, GTM, banner.
 
+**1. `consent default`** (`webflow-scripts/consent/head-consent-default.html`,
+1.0.0), pasted inline, never loaded from the CDN: a blocked file would leave GTM
+without any default, and Google tags then run as if consent was given.
+
+```html
+<!-- d2-consent-default 1.0.0: Consent Mode v2 PRZED GTM. Źródło: digi2-essentials, webflow-scripts/consent/head-consent-default.html -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function(){var s=null,r,d;try{r=localStorage.getItem('consentModeV2');s=JSON.parse(r);}catch(e){}
+try{d=JSON.parse(localStorage.getItem('consentModeV2:savedAt'));if(d&&d.h===r&&Number(d.t)&&Date.now()-Number(d.t)>365*86400000)s=null;}catch(e){}
+if(!s||['analytics_storage','ad_storage'].some(function(k){return s[k]!=='granted'&&s[k]!=='denied';}))s=null;
+var m={'ad_personalization':'denied','ad_storage':'denied','ad_user_data':'denied','analytics_storage':'denied','personalization_storage':'denied','functionality_storage':'denied','security_storage':'denied'};
+for(var k in m)if(s&&s[k]==='granted')m[k]='granted';
+gtag('consent','default',m);})();
+</script>
+```
+
+- Always one full default: a broken, empty or incomplete record, `null` or
+  blocked storage = everything `denied`. `granted` only where the record says so.
+- A choice older than 365 days starts as `denied`, before GTM, so tags on page
+  load no longer see it once. The script only reads; the banner removes the
+  record, sends `d2_consent_update` and asks again. It needs **banner 0.1.13**:
+  0.1.9 and older save no date and do not ask again.
+- No `//` comments in this script: an optimizer that joins lines would turn the
+  rest off, and GTM would start without a default. Code added before the rule
+  (never needed for the rule itself) goes in its own `<script>` or its own
+  `try/catch`: an error there stops the default too.
+- The old `consentMode` key is not read. The banner never read it, so a visitor
+  with only that key sees the question while tags already run.
+- The rules are the banner's (`checkAge`, `isChoice`): change them together. The
+  digi2-zgody plugin (digi2-wordpress) prints the same script.
+
+Putting it on a page:
+
+1. **Copy the whole head first** (and the footer code, when you change it).
+2. **Exactly one `consent default` on the page.** Remove every other one: site
+   head, page head, footer, a tag or template in GTM. An old script placed after
+   this one pushes `granted` again after the refusal.
+3. WordPress: the digi2-zgody plugin, not a paste. It adds the attributes that
+   keep cache plugins from moving or delaying the script. Shopify (not tested by
+   us): `theme.liquid`, in `<head>` before `content_for_header` and before GTM;
+   check the store's customer privacy settings first, Shopify's own consent
+   banner must not run next to ours.
+4. Check on the page, in a private window: `dataLayer[0]` in the console is
+   `consent`, `default`, all `denied`, and there is no second `default`:
+   `dataLayer.filter(function (e) { return e[0] === 'consent' && e[1] === 'default' }).length`
+   is `1`. A page with `const gtag` or `let gtag` stops the whole script
+   (`SyntaxError`), so look for red lines in the console too.
+5. **Undo = put the old block back** from the copy. Deleting the new one alone
+   leaves GTM without any default.
+
+State on 2026-12-26: 20 home pages were read, 16 of them restore consent from
+`consentModeV2`. Other client domains and subpages were not checked: read the
+page's head before the change, whatever the list says.
+
+**2. GTM. 3. Banner:**
+
 ```html
 <script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"
   integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
@@ -401,8 +459,9 @@ Re-open: `#consentsIcon`, `.open-consent-trigger`, `[data-d2-cookies="open"]`,
   refusal goes out (`consent update` and `d2_consent_update` with
   `consent_source: 'd2-cookies-expired'`, the event only when something was
   granted) and the banner shows again. Known limit: the refusal comes after
-  `gtm.js`, so tags firing on page load see the old choice once; only a
-  `consent default` that checks the date fixes that.
+  `gtm.js`, so tags firing on page load see the old choice once, unless the page
+  head has the `consent default` script from [Install](#consent-banner-d2-cookies),
+  which checks the date itself.
 
 ## Attribution (`d2-attribution`)
 

@@ -1,0 +1,11 @@
+<!-- d2-consent-default 1.0.0: Consent Mode v2 PRZED GTM. Źródło: digi2-essentials, webflow-scripts/consent/head-consent-default.html -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+(function(){var s=null,r,d;try{r=localStorage.getItem('consentModeV2');s=JSON.parse(r);}catch(e){}
+try{d=JSON.parse(localStorage.getItem('consentModeV2:savedAt'));if(d&&d.h===r&&Number(d.t)&&Date.now()-Number(d.t)>365*86400000)s=null;}catch(e){}
+if(!s||['analytics_storage','ad_storage'].some(function(k){return s[k]!=='granted'&&s[k]!=='denied';}))s=null;
+var m={'ad_personalization':'denied','ad_storage':'denied','ad_user_data':'denied','analytics_storage':'denied','personalization_storage':'denied','functionality_storage':'denied','security_storage':'denied'};
+for(var k in m)if(s&&s[k]==='granted')m[k]='granted';
+gtag('consent','default',m);})();
+</script>
