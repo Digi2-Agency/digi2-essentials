@@ -21,7 +21,10 @@
  *
  * Saved consent is valid 365 days (v1.13): the date sits in
  * localStorage 'consentModeV2:savedAt'; an older choice is removed and the
- * defaults (all denied) apply until the visitor chooses again.
+ * defaults (all denied) apply until the visitor chooses again. The refusal is
+ * also sent: consent update, consent:updated and, when something was granted,
+ * d2_consent_update with consent_source 'd2-gtm-expired'. A date in the
+ * future (wrong clock) counts as no date: the 365 days start now.
  *   digi2.google.dataLayerPush(data)                        Push to dataLayer
  */
 (function () {
@@ -62,19 +65,28 @@
     try { localStorage.setItem(STAMP_KEY, JSON.stringify({ t: Date.now(), h: raw })); } catch (e) { /* storage blocked */ }
   }
 
+  var _expired = null;   // the expired choice, until _announceExpiry sends the refusal
+  var _announced = false; // once per page: blocked storage keeps the old record
+
   // The saved choice, or null when there is none or it is older than
   // MAX_AGE_DAYS (then it is removed and the visitor is asked again).
+  // 'consentMode' is the key of older banners: the head of some pages reads it
+  // when consentModeV2 is missing, so an expired choice would come back.
   function _readSaved() {
     var raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
     if (!raw) return null;
     var stamp = null;
     try { stamp = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) { stamp = null; }
-    if (!stamp || stamp.h !== raw || !Number(stamp.t)) {
-      _stamp(raw);                       // first sight of this choice: count from now
+    if (!stamp || stamp.h !== raw || !Number(stamp.t) || Number(stamp.t) > Date.now()) {
+      _stamp(raw);                       // first sight of this choice, or a date in the future: count from now
     } else if (Date.now() - Number(stamp.t) > MAX_AGE_DAYS * 86400000) {
       _log('saved consent expired', { savedAt: stamp.t });
-      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAMP_KEY); } catch (e) { /* storage blocked */ }
+      try { _expired = JSON.parse(raw); } catch (e) { _expired = null; }
+      _expired = _expired && typeof _expired === 'object' ? _expired : {};
+      [STORAGE_KEY, STAMP_KEY, 'consentMode'].forEach(function (k) {
+        try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
+      });
       return null;
     }
     var saved = null;
@@ -129,6 +141,30 @@
     gtag('consent', 'default', DEFAULTS);
   }
 
+  // An expired choice: the page head may have passed it to gtag already, so a
+  // default alone is not enough. Runs before GTM is injected below.
+  function _announceExpiry() {
+    var old = _expired;
+    _expired = null;
+    if (!old || _announced) return;
+    _announced = true;
+    var state = {};
+    CONSENT_CATEGORIES.forEach(function (cat) { state[cat] = 'denied'; });
+    gtag('consent', 'update', state);
+    // Same rule as the d2-cookies banner: an event only when something was on.
+    if (['analytics_storage', 'ad_storage', 'personalization_storage'].some(function (k) { return old[k] === 'granted'; })) {
+      window.dataLayer.push({
+        event: 'd2_consent_update',
+        consent_analytics_storage: 'denied',
+        consent_ad_storage: 'denied',
+        consent_personalization_storage: 'denied',
+        consent_source: 'd2-gtm-expired',
+      });
+    }
+    if (window.digi2.emit) window.digi2.emit('consent:updated', state);
+  }
+  _announceExpiry();
+
   // ---------------------------------------------------------------------------
   // 3. GTM injection
   // ---------------------------------------------------------------------------
@@ -171,6 +207,7 @@
   // ---------------------------------------------------------------------------
   function getCurrentConsent() {
     var saved = _readSaved();
+    _announceExpiry();                   // the choice may expire while the page is open
     if (saved) return saved;
 
     // Return a copy of defaults

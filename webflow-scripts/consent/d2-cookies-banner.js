@@ -1,4 +1,4 @@
-/* d2-cookies 0.1.12 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
+/* d2-cookies 0.1.13 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
    Układ: okno na środku na przyciemnionym tle; na telefonie przy dole ekranu).
    Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]; w oknie po niemiecku także [Alle ablehnen] (0.1.11). Ekran 2 (Ustawienia): kategorie z przełącznikami
    (Niezbędne zawsze włączone; Preferencje, Statystyka, Marketing domyślnie wyłączone) + [Zapisz wybór] [Akceptuję wszystkie].
@@ -140,7 +140,7 @@
     try { old = JSON.parse(raw); } catch (e) {}
     if (!old || typeof old !== 'object') return;   // uszkodzony zapis zgody: baner i tak się pokaże. Niepełny też się starzeje: bywa w nim granted
     try { s = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) {}
-    if (!s || s.h !== raw || !Number(s.t)) { stamp(raw); return; }   // brak daty albo data innego wyboru: liczymy od teraz
+    if (!s || s.h !== raw || !Number(s.t) || Number(s.t) > Date.now()) { stamp(raw); return; }   // brak daty, data innego wyboru albo z przyszłości (0.1.13): liczymy od teraz
     if (Date.now() - Number(s.t) <= MAX_AGE) return;
     expired = true;
     /* consentMode to klucz starych banerów: head części stron bierze go, gdy brak consentModeV2, więc wygasła zgoda by wróciła */
@@ -349,6 +349,6 @@
   (function () { var st = document.createElement('style'); st.id = 'd2-cookies-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); })();
 
   checkAge();
-  window.d2Cookies = { open: function () { open(2); }, version: '0.1.12' };
+  window.d2Cookies = { open: function () { open(2); }, version: '0.1.13' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

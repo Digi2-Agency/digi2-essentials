@@ -59,7 +59,7 @@ const ev = (s) => s.dl.filter((e) => e.event === 'd2_consent_update');
 const swieza = (s) => { const d = JSON.parse(s.ls[AT] || 'null'); return !!d && d.h === s.ls[V2] && Math.abs(Date.now() - d.t) < 60000; };
 
 test.describe('consent banner: 365 days', () => {
-  for (const [n, d] of [['no date', null], ['date: bad JSON', '{zepsute'], ['date: null', 'null'], ['date: a number', '5'], ['date: t not a number', JSON.stringify({ t: 'abc', h: TAK })], ['date: no t', JSON.stringify({ h: TAK })], ['date of another choice, 366 days', data(366, NIE)]]) {
+  for (const [n, d] of [['no date', null], ['date: bad JSON', '{zepsute'], ['date: null', 'null'], ['date: a number', '5'], ['date: t not a number', JSON.stringify({ t: 'abc', h: TAK })], ['date: no t', JSON.stringify({ h: TAK })], ['date of another choice, 366 days', data(366, NIE)], ['date in the future, 30 days', data(-30, TAK)]]) {
     test(`${n}: the choice stays, counted from now`, async ({ browser, baseURL }) => {
       const x = await start(browser, baseURL, d === null ? { [V2]: TAK } : { [V2]: TAK, [AT]: d }), s = await x.wejdz();
       expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); expect(swieza(s), s.ls[AT]).toBe(true);
@@ -255,7 +255,42 @@ test.describe('consent banner and d2-gtm: one savedAt format', () => {
     await x.koniec();
   });
 
+  test('d2-gtm: 366 days of a granted choice: refusal before GTM, the old consentMode key goes too', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK), consentMode: TAK, inny: '1' }, { what: 'google' });
+    let s = await x.wejdz();
+    expect(s.dl[0][2].ad_storage, 'the page head passed the old choice').toBe('granted');
+    expect(s.ls).toEqual({ inny: '1' });
+    expect(upd(s).length).toBe(1);
+    expect(Object.values(upd(s)[0])).toEqual(Array(7).fill('denied'));
+    expect(ev(s).length).toBe(1);
+    expect(ev(s)[0]).toMatchObject({ consent_ad_storage: 'denied', consent_analytics_storage: 'denied', consent_personalization_storage: 'denied', consent_source: 'd2-gtm-expired' });
+    s = await x.wejdz();
+    expect(s.dl[0][2].ad_storage).toBe('denied'); expect(upd(s)).toEqual([]); expect(ev(s)).toEqual([]);
+    await x.koniec();
+  });
+
+  test('d2-gtm: 366 days of a refusal: no d2_consent_update; blocked delete refuses once', async ({ browser, baseURL }) => {
+    let x = await start(browser, baseURL, { [V2]: NIE, [AT]: data(366, NIE) }, { what: 'google' }), s = await x.wejdz();
+    expect(upd(s).length).toBe(1); expect(ev(s)).toEqual([]);
+    await x.koniec();
+    x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK) }, { what: 'google', block: 'usuwanie' }); await x.wejdz();
+    await x.page.evaluate(() => { digi2.google.consent.get(); digi2.google.consent.get(); }); s = await x.stan();
+    expect(upd(s).length).toBe(1); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('d2-gtm: a date in the future counts from now, the choice stays', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(-30, TAK) }, { what: 'google' }), s = await x.wejdz();
+    expect(s.ls[V2]).toBe(TAK); expect(swieza(s)).toBe(true); expect(upd(s)).toEqual([]);
+    await x.koniec();
+  });
+
   for (const what of ['banner+google', 'google+banner']) {
+    test(`both on one page (${what}), 366 days: one refusal event, the banner shows`, async ({ browser, baseURL }) => {
+      const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK) }, { what }), s = await x.wejdz();
+      expect(s.baner).toBe(true); expect(upd(s).length).toBe(1); expect(ev(s).length).toBe(1);
+      await x.koniec();
+    });
     test(`both on one page (${what}): one date, no reset`, async ({ browser, baseURL }) => {
       const d = data(100, TAK), x = await start(browser, baseURL, { [V2]: TAK, [AT]: d }, { what }), s = await x.wejdz();
       expect(s.baner).toBe(false); expect(s.ls[V2]).toBe(TAK); expect(s.ls[AT]).toBe(d);
