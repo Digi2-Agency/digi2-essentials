@@ -51,7 +51,10 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   `sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef`.
   **Przy podbijaniu wersji:** gość z ważną zgodą nie zauważy zmiany. Tag w GTM
   na `d2_consent_update` może zadziałać raz przy wygaśnięciu, tak jak dziś z
-  banerem.
+  banerem. Na stronie z samym `d2-gtm` wygaśnięcie to teraz jawna odmowa
+  (`digi2.consent()` = `denied`, dotąd `unknown`), więc działa jak kliknięte
+  „odrzuć”: `d2-ma` z wymaganą zgodą kasuje historię gościa, `d2-attribution`
+  zapamiętane źródło, a `d2-forms` i `d2-popups` swoje ciasteczka kampanii.
 
 ## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 

@@ -30,6 +30,22 @@ test('the served file has the SRI recorded in the repo', () => {
   assert.equal(VERSIONS.versions[VERSIONS.current].sri, EXPECTED.sri);
 });
 
+// The install tag in the docs is copied to client pages: with an old hash the
+// browser refuses the file and the page has no banner.
+for (const [doc, version] of [
+  ['README.md', /the current version is \*\*([\d.]+)\*\*/],
+  ['docs.html', /Current version: (\d+\.\d+\.\d+)/],
+  ['docs/data2.js', /Obecna wersja: (\d+\.\d+\.\d+)/],
+]) {
+  test('the install tag and the version in ' + doc + ' are the served ones', () => {
+    const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+    const hashes = text.match(/sha384-[A-Za-z0-9+/]{64}/g) || [];
+    assert.ok(hashes.length > 0, 'no SRI in ' + doc);
+    hashes.forEach((h) => assert.equal(h, EXPECTED.sri));
+    assert.equal((text.match(version) || [])[1], EXPECTED.version);
+  });
+}
+
 test('the file says the version it is', () => {
   assert.match(fs.readFileSync(DIST, 'utf8'), new RegExp("version: '" + EXPECTED.version.replace(/\./g, '\\.') + "'"));
 });

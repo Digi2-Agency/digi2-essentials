@@ -314,6 +314,8 @@ A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its
 
 When a choice expires, the module also sends the refusal, before it injects GTM: `consent update` with every category `denied`, `digi2.emit('consent:updated')` and, only when statistics, marketing or personalization was granted, `d2_consent_update` with `consent_source: 'd2-gtm-expired'`. A `consent default` in the page head may have passed the old choice to gtag already, so a second default would not take it back. The old `consentMode` key is removed too: some page heads read it when `consentModeV2` is missing.
 
+This refusal is explicit: `digi2.consent()` returns `denied`, not `unknown`, so other modules act as after a click on "reject" (`d2-ma` with required consent drops the visitor history, `d2-attribution` the remembered source, `d2-forms` and `d2-popups` their campaign cookies). The date is checked on page load and on `consent.get()`, `grant()`, `deny()` and `update()`, there is no timer: a choice that expires while the page is open is refused at the next such call or on the next page.
+
 An incomplete saved choice (a category missing, or a value other than `granted`) counts as `denied` for that category, so `consent default` always carries all seven. A custom banner that saves only `analytics_storage` and `ad_storage` must save `ad_user_data` and `ad_personalization` too, or they stay `denied` after "accept all". The [consent banner](#consent-banner-d2-cookies) (0.1.12) asks again when the record says nothing about `analytics_storage` or `ad_storage`. Until the visitor answers, a `granted` in that record still counts: it was a real choice for that category.
 
 ---
@@ -340,7 +342,7 @@ In `<head>`, synchronous (no `async`, no `defer`), in this order:
 
 ```html
 <script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K" crossorigin="anonymous"
+  integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
