@@ -28,7 +28,24 @@ fi
 
 bash scripts/release-check.sh "$VERSION"
 
-PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null || true)
+# What @latest serves until this tag: the highest stable tag on origin, NOT the
+# nearest one in this branch's history. On release/v1.17.1 cut from v1.16.0 (a
+# rollback) that would be v1.16.0: no difference in dist/, nothing purged, and
+# the bad v1.17.0 files stay on the CDN for up to 12 h. Asked before the tag, so
+# an unreachable origin stops the release instead of skipping the purge.
+PREV="" PREV_SHA=""
+if [[ "$VERSION" != *-* ]]; then
+  REFS=$(git ls-remote --tags --refs --sort=-v:refname origin 'refs/tags/v*')
+  PREV=$(printf '%s\n' "$REFS" | awk '!found && $2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ { sub("refs/tags/", "", $2); print $2; found = 1 }')
+  if [ -z "$PREV" ]; then
+    echo "no stable tag vX.Y.Z on origin — cannot tell what @latest serves, so nothing would be purged; not tagging"
+    exit 1
+  fi
+  # The commit from origin, not a local tag of that name: it may be missing here
+  # or point elsewhere.
+  git fetch -q --no-tags origin "refs/tags/$PREV"
+  PREV_SHA=$(git rev-parse 'FETCH_HEAD^{commit}')
+fi
 
 git tag -a "$VERSION" -m "$MESSAGE"
 git push origin "$VERSION"
@@ -38,8 +55,13 @@ if [[ "$VERSION" == *-* ]]; then
   exit 0
 fi
 
-# Purge every dist file that changed since the previous stable tag.
-FILES=$(git diff --name-only "${PREV:-HEAD~1}" "$VERSION" -- dist || true)
+# Purge every dist file that differs from what @latest served until now.
+# --no-renames: a renamed file is listed under both names, the old one too.
+if ! FILES=$(git diff --name-only --no-renames "$PREV_SHA" "$VERSION" -- dist); then
+  echo "released $VERSION, but the list of files to purge failed — purge the changed dist/ files by hand (tag is already pushed)"
+  exit 1
+fi
+[ -n "$FILES" ] || echo "dist/ is the same as in $PREV — nothing to purge"
 FAILED=0
 for f in $FILES; do
   url="https://purge.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@latest/$f"
@@ -56,4 +78,4 @@ if [ "$FAILED" -ne 0 ]; then
   echo "released $VERSION, but purge failed for some files — repeat the purge by hand (tag is already pushed)"
   exit 1
 fi
-echo "released $VERSION${PREV:+ (changes since $PREV)}"
+echo "released $VERSION (changes since $PREV)"
