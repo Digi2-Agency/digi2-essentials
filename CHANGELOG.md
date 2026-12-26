@@ -16,6 +16,19 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Niewydane
+
+- **Baner zgód d2-cookies 0.1.11: „Alle ablehnen” w oknie po niemiecku**
+  (Piotr 2026-12-25, czat wordpress: tylko niemiecka wersja okna; angielskie
+  bez zmian potwierdził w czacie digi2-essentials). Przycisk jest na pierwszym
+  ekranie i wygląda jak „Alle akzeptieren”. Jedno kliknięcie zamyka okno i
+  zapisuje odmowę: zostają tylko niezbędne cookies. Okno po polsku i angielsku
+  działa jak dotąd. SRI
+  `sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc`.
+  **Przy podbijaniu wersji:** baner jest osobnym plikiem z przypiętą wersją i
+  `integrity`, więc na żadnej stronie nie zmieni się sam. Strona z niemieckim
+  oknem dostaje przycisk po zmianie tagu i SRI w head.
+
 ## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 
 - **Format numeru telefonu ustawiany osobno dla każdej strony: `d2-phone`**

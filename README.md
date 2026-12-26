@@ -320,8 +320,8 @@ The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
 "Akceptuję wszystkie", saved choice valid 365 days. **A separate file, not a
 loader module**: `dist/consent/d2-cookies-banner.js` (source
 `webflow-scripts/consent/`). It moved here from the webflow repo
-(`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy is
-banner **0.1.10** byte for byte.
+(`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy was
+banner 0.1.10 byte for byte, the current version is **0.1.11**.
 
 Why not a module: the loader adds modules asynchronously, so the banner would
 come after GTM, and the name `d2-cookies` is the cookie helpers
@@ -336,7 +336,7 @@ In `<head>`, synchronous (no `async`, no `defer`), in this order:
 
 ```html
 <script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-Gye96335I65japej2/D5XCai9X6wUUt48OsrwOMKnGG37DS88sNvM5csru2dkASP" crossorigin="anonymous"
+  integrity="sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
@@ -346,6 +346,19 @@ In `<head>`, synchronous (no `async`, no `defer`), in this order:
   `tests/consent-banner.test.js` fails when the file changes without a new
   entry there.
 - Roll back: put the previous pinned tag and its SRI back in the page head.
+
+### Buttons on the first screen
+
+| Window | Buttons |
+|---|---|
+| Polish, English | settings, accept all |
+| German (`data-lang="de"` or `<html lang="de…">`) | settings, **Alle ablehnen**, Alle akzeptieren |
+
+"Alle ablehnen" (0.1.11, decision of Piotr 2026-12-25: German window only)
+closes the window in one click and saves a refusal: only necessary cookies,
+the same record and events as saving the settings with everything off. It looks
+like the accept button on purpose. The text lives in `T.reject`; a language
+without it has no button.
 
 ### Attributes on the script tag
 
