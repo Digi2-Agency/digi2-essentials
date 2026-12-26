@@ -2335,7 +2335,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
   <!-- ── GOOGLE ── -->
   <section id="consent-banner">
     <h2>Consent Banner (d2-cookies)</h2>
-    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.13, never minified.</p>
+    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.14, never minified.</p>
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, in this order: the <code>consent default</code> script, GTM, the banner.</p>
     <p><strong>1. Consent default</strong> (1.0.0), pasted inline, never loaded from the CDN: a blocked file would leave GTM without any default, and Google tags then run as if consent was given.</p>
@@ -2357,7 +2357,7 @@ gtag('consent','default',m);})();
       <tr><td>Missing, broken, incomplete, storage blocked</td><td>All <code>denied</code></td></tr>
       <tr><td>Only the old <code>consentMode</code> key</td><td>All <code>denied</code>; the banner asks</td></tr>
     </table>
-    <p class="muted">The script only reads. It needs banner 0.1.13 on the same page: 0.1.9 and older save no date and do not ask again. No <code>//</code> comments in it (an optimizer that joins lines would turn the rest off), and code added before the rule goes in its own <code>&lt;script&gt;</code> or <code>try/catch</code>: an error there stops the default.</p>
+    <p class="muted">The script only reads. It needs banner 0.1.13 or newer on the same page: 0.1.9 and older save no date and do not ask again. No <code>//</code> comments in it (an optimizer that joins lines would turn the rest off), and code added before the rule goes in its own <code>&lt;script&gt;</code> or <code>try/catch</code>: an error there stops the default.</p>
     <ol>
       <li>Copy the whole head (and footer code) first.</li>
       <li><strong>Exactly one consent default on the page.</strong> Remove every other one: site head, page head, footer, GTM. An old script after this one pushes <code>granted</code> again after the refusal.</li>
@@ -2369,19 +2369,37 @@ gtag('consent','default',m);})();
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"</span>
   <span class="prop">integrity</span>=<span class="string">"sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
-    <p class="muted">This SRI is banner 0.1.13, shipped <strong>from library v1.17.0</strong>. v1.16.0 ships banner 0.1.10 with another SRI. Change the tag and the SRI together: with a mismatch the browser blocks the file and the page has no consent banner.</p>
+    <p class="muted">This SRI is banner 0.1.13, shipped <strong>from library v1.17.0</strong>. Banner 0.1.14 is not released yet; its SRI comes here with the release. Change the tag and the SRI together: with a mismatch the browser blocks the file and the page has no consent banner.</p>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
-      <tr><td><code>data-accent</code></td><td>Colour of buttons and the logo bar (hex)</td></tr>
+      <tr><td><code>data-accent</code> and the other look settings</td><td>See <a href="#consent-banner-look">Look from the page</a></td></tr>
       <tr><td><code>data-policy</code></td><td>Link to the privacy policy</td></tr>
       <tr><td><code>data-logo</code> / <code>window.d2CookiesLogo</code></td><td>Logo URL; otherwise taken from the page header (<code>data-logo-auto="0"</code> turns that off)</td></tr>
       <tr><td><code>data-logo-svg</code></td><td>Logo from an inline <code>&lt;svg&gt;</code> of the page</td></tr>
-      <tr><td><code>data-head="dark"</code></td><td>Dark logo bar</td></tr>
+      <tr><td><code>data-head="dark"</code> / <code>"light"</code></td><td>Dark logo bar / never dark; with <code>data-theme="dark"</code> a white bar for a dark logo</td></tr>
       <tr><td><code>data-lang</code></td><td><code>pl</code>, <code>en</code>, <code>de</code>; wins over <code>&lt;html lang&gt;</code></td></tr>
       <tr><td><code>data-wait</code>, <code>data-wait-for</code>, <code>data-wait-max</code></td><td>Show after the page intro event, at most 15000 ms</td></tr>
-      <tr><td><code>data-scroll-lock="0"</code></td><td>No scroll lock while open</td></tr>
+      <tr><td><code>data-scroll-lock="0"</code></td><td>No scroll lock while open. With the lock, the place of the scrollbar is kept, the content does not jump (since 0.1.14 without the bright strip on the right)</td></tr>
       <tr><td><code>data-preview="d2cookies"</code></td><td>Only with <code>?d2cookies=1</code></td></tr>
     </table>
+    <h3 id="consent-banner-look">Look from the page (0.1.14)</h3>
+    <p>Attribute first, then the CSS variable of the page, then the default. With none of them the window looks like 0.1.13.</p>
+    <table>
+      <tr><th>Attribute</th><th>CSS variable</th><th>Default</th></tr>
+      <tr><td><code>data-accent</code></td><td><code>--d2-cookies-accent</code></td><td><code>#1d4ed8</code></td></tr>
+      <tr><td><code>data-accent-ink</code></td><td><code>--d2-cookies-accent-ink</code></td><td><code>#fff</code>; dark by itself for a light <code>data-accent</code> in hex</td></tr>
+      <tr><td><code>data-font</code></td><td><code>--d2-cookies-font</code></td><td>System font; <code>data-font="inherit"</code> = the font of <code>&lt;body&gt;</code></td></tr>
+      <tr><td><code>data-radius</code></td><td><code>--d2-cookies-radius</code></td><td><code>14px</code></td></tr>
+      <tr><td><code>data-btn-radius</code></td><td><code>--d2-cookies-btn-radius</code></td><td><code>8px</code>; <code>999px</code> = pill</td></tr>
+      <tr><td><code>data-theme="dark"</code></td><td></td><td>Light window</td></tr>
+      <tr><td></td><td><code>--d2-cookies-bg</code>, <code>--d2-cookies-ink</code></td><td>Window background and text, of either theme</td></tr>
+    </table>
+    <pre><code>:root {
+  <span class="prop">--d2-cookies-accent</span>: <span class="string">#7a1fa2</span>;
+  <span class="prop">--d2-cookies-font</span>: <span class="string">Georgia, serif</span>;
+  <span class="prop">--d2-cookies-btn-radius</span>: <span class="string">999px</span>;
+}</code></pre>
+    <p class="muted">In the variable give the font name: <code>--d2-cookies-font: inherit</code> means "no value" in CSS. <strong>A light accent given as a variable or not in hex is not recognised</strong> and white text on it is not readable: set <code>--d2-cookies-accent-ink</code> too, or give the accent as <code>data-accent</code> in hex, which also fixes the outlined button. A value the browser does not accept is skipped and the default is used.</p>
     <h3>Buttons on the first screen</h3>
     <table>
       <tr><th>Window</th><th>Buttons</th></tr>

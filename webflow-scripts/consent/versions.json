@@ -1,8 +1,12 @@
 {
   "file": "d2-cookies-banner.js",
   "note": "Served from dist/consent/ unminified, so the SRI below is the one the pages use. Up to 0.1.10: a byte-for-byte copy of baner-zgod/d2-cookies.js from the webflow repo; since 0.1.11 this repo is the source. A new banner version = a new line here and the same hash in tests/consent-banner.test.js.",
-  "current": "0.1.13",
+  "current": "0.1.14",
   "versions": {
+    "0.1.14": {
+      "sri": "sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb",
+      "source": "this repo; look from the page (Filip, webflow PR 225), no bright strip next to the dim"
+    },
     "0.1.13": {
       "sri": "sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef",
       "source": "this repo; a saved date in the future counts from now"
