@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane
+## v1.18.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.18.0, Piotr” 2026-12-26; baner zgód 0.1.14 (wygląd ze strony, bez białego paska), wspólny skrypt `consent default` do head; w `dist/` zmienia się tylko plik banera, więc strony na `@latest` działają jak dotąd
 
 - **Baner zgód 0.1.14: wygląd ze strony i bez białego paska** (CRM 7dc5a212,
   punkt 3; projekt Filipa z webflow PR 225; Piotr 2026-12-26, czat
@@ -29,7 +29,7 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   komputerze stoi na środku całego ekranu, czyli do 8 px dalej w prawo. Jasny
   `data-accent` (żadna strona dziś takiego nie ma) dostaje ciemne napisy.
   Jasny akcent w zmiennej CSS wymaga też `--d2-cookies-accent-ink`, inaczej biały
-  napis jest nieczytelny. Adres i SRI w dokumentacji zmieniają się przy wydaniu.
+  napis jest nieczytelny. Adres i SRI są w dokumentacji.
   Elementy strony z `position: fixed` są przy otwartym banerze szersze o pasek
   przewijania. Zapis zgody bez zmian.
 
@@ -39,7 +39,7 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   zapis i zablokowana pamięć to odmowa, zanim ruszy GTM. Treść w README i
   `docs.html`, baner zgód → Install.
   **Przy podbijaniu wersji:** nic nie zmienia się samo, skrypt wkleja się w head
-  strony razem z banerem 0.1.13, w miejsce każdego innego `consent default`:
+  strony razem z banerem 0.1.13 albo nowszym, w miejsce każdego innego `consent default`:
   ma zostać dokładnie jeden. Strona, która czytała stary klucz
   `consentMode`, przestaje to robić: baner i tak pyta takiego gościa.
 

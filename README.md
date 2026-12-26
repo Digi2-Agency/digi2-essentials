@@ -399,13 +399,13 @@ page's head before the change, whatever the list says.
 **2. GTM. 3. Banner:**
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.18.0/dist/consent/d2-cookies-banner.js"
+  integrity="sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
-- This SRI is banner 0.1.13, shipped **from library v1.17.0**. Banner 0.1.14 is
-  not released yet; its SRI is in `versions.json` and goes here with the release. Change the tag and the SRI together: with a
+- This SRI is banner 0.1.14, shipped **from library v1.18.0**. v1.17.0 ships
+  banner 0.1.13 with another SRI, listed in `versions.json`. Change the tag and the SRI together: with a
   mismatch the browser blocks the file and the page has no consent banner.
 - Always a pinned library version with `integrity`. Never `@latest`, `@main`
   or a commit: a banner that changes under a page changes what visitors agreed to.
