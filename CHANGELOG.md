@@ -23,11 +23,22 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   bez zmian potwierdził w czacie digi2-essentials). Przycisk jest na pierwszym
   ekranie i wygląda jak „Alle akzeptieren”. Jedno kliknięcie zamyka okno i
   zapisuje odmowę: zostają tylko niezbędne cookies. Okno po polsku i angielsku
-  działa jak dotąd. SRI
-  `sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc`.
+  działa jak dotąd.
   **Przy podbijaniu wersji:** baner jest osobnym plikiem z przypiętą wersją i
   `integrity`, więc na żadnej stronie nie zmieni się sam. Strona z niemieckim
   oknem dostaje przycisk po zmianie tagu i SRI w head.
+
+- **Niepełny zapis zgody nie przechodzi już jako decyzja** (zgłoszenie z
+  recenzji wtyczki WordPress, PR 210 w digi2-wordpress). Baner 0.1.12: gdy
+  `consentModeV2` jest pusty albo nie mówi nic o statystyce lub marketingu,
+  baner pyta, zamiast milczeć. `d2-gtm`: brakująca kategoria w zapisie to
+  `denied`, więc `consent default` ma zawsze komplet siedmiu. SRI banera
+  0.1.12 `sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K`.
+  **Przy podbijaniu wersji:** gość z pełnym zapisem nie zauważy zmiany. Strona
+  na `@latest` z `d2-gtm` dostaje uzupełnianie od razu po wydaniu. Własny baner,
+  który zapisuje do `consentModeV2` tylko `analytics_storage` i `ad_storage`,
+  musi dopisać też `ad_user_data` i `ad_personalization`: bez nich `d2-gtm`
+  poda je jako odmowę także gościowi, który zaakceptował wszystko.
 
 ## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 

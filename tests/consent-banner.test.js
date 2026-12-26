@@ -15,7 +15,7 @@ const VERSIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'webflow-scripts', '
 // Written here on purpose, not read from versions.json only: a changed file
 // must fail until someone updates both on purpose (new SRI = every page that
 // pins the banner has to change its tag).
-const EXPECTED = { version: '0.1.11', sri: 'sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc' };
+const EXPECTED = { version: '0.1.12', sri: 'sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K' };
 
 const sri = (file) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
 

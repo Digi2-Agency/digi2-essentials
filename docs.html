@@ -2335,11 +2335,11 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
   <!-- ── GOOGLE ── -->
   <section id="consent-banner">
     <h2>Consent Banner (d2-cookies)</h2>
-    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.11, never minified.</p>
+    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.12, never minified.</p>
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, after the <code>consent default</code> script and GTM. Always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"</span>
-  <span class="prop">integrity</span>=<span class="string">"sha384-TmbmWpTxNOhTNIidYG5EIfP5keHQKU7Vx8hivbGHHxusjtdku45EQ2EMGh2KHAuc"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
+  <span class="prop">integrity</span>=<span class="string">"sha384-9MQGZkNMLIEPUJnJw/hAwww5TYXQLwrmthwEmGRUvE83pPrQj9dBsZ+6ULLY8B6K"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
@@ -2364,6 +2364,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
       <tr><th>Case</th><th>Result</th></tr>
       <tr><td>Choice made</td><td><code>consentModeV2</code>, <code>consentModeV2:savedAt</code> <code>{ t, h }</code>, <code>consent update</code>, <code>d2_consent_update</code> when it changed</td></tr>
       <tr><td>Saved date missing or of another choice</td><td>Counted from now, nothing else changes</td></tr>
+      <tr><td>Empty or incomplete record (no <code>granted</code> / <code>denied</code> for <code>analytics_storage</code> or <code>ad_storage</code>)</td><td>Since 0.1.12: no choice, the banner shows</td></tr>
       <tr><td>Older than 365 days</td><td>Keys removed (also the old <code>consentMode</code>), refusal sent (<code>consent_source: 'd2-cookies-expired'</code>), banner shows again</td></tr>
       <tr><td>Date written by <a href="#google">d2-gtm</a></td><td>Honoured: one format, one expiry</td></tr>
     </table>
@@ -2395,6 +2396,7 @@ digi2.google.consent.<span class="fn">reset</span>()
 digi2.google.consent.<span class="fn">categories</span>()
 digi2.google.<span class="fn">dataLayerPush</span>({ <span class="prop">event</span>: <span class="string">'custom'</span> })
 digi2.google.<span class="fn">getGtmId</span>()</code></pre>
+    <p class="muted">A category missing from the saved choice counts as <code>denied</code>: <code>consent default</code> always carries all seven. A custom banner must save <code>ad_user_data</code> and <code>ad_personalization</code> too, or they stay denied after "accept all".</p>
     <p class="muted">v1.13: a saved choice is valid 365 days. The date sits in <code>localStorage['consentModeV2:savedAt']</code>, so <code>consentModeV2</code> itself is unchanged for other readers. An older choice is removed and the defaults (all denied) apply until the visitor chooses again; a banner that writes <code>consentModeV2</code> itself restarts the date.</p>
   </section>
 
