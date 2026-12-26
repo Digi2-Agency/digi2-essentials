@@ -327,7 +327,7 @@ The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
 loader module**: `dist/consent/d2-cookies-banner.js` (source
 `webflow-scripts/consent/`). It moved here from the webflow repo
 (`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy was
-banner 0.1.10 byte for byte, the current version is **0.1.13**.
+banner 0.1.10 byte for byte, the current version is **0.1.14**.
 
 Why not a module: the loader adds modules asynchronously, so the banner would
 come after GTM, and the name `d2-cookies` is the cookie helpers
@@ -362,7 +362,7 @@ gtag('consent','default',m);})();
   blocked storage = everything `denied`. `granted` only where the record says so.
 - A choice older than 365 days starts as `denied`, before GTM, so tags on page
   load no longer see it once. The script only reads; the banner removes the
-  record, sends `d2_consent_update` and asks again. It needs **banner 0.1.13**:
+  record, sends `d2_consent_update` and asks again. It needs **banner 0.1.13 or newer**:
   0.1.9 and older save no date and do not ask again.
 - No `//` comments in this script: an optimizer that joins lines would turn the
   rest off, and GTM would start without a default. Code added before the rule
@@ -399,13 +399,14 @@ page's head before the change, whatever the list says.
 **2. GTM. 3. Banner:**
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.18.0/dist/consent/d2-cookies-banner.js"
+  integrity="sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
-- This SRI is banner 0.1.13, shipped **from library v1.17.0**. v1.16.0 ships
-  banner 0.1.10 with another SRI. Change the tag and the SRI together: with a
+- This SRI is banner 0.1.14, shipped **from library v1.18.0** (until that release
+  the address gives 404). v1.17.0 ships banner 0.1.13 with another SRI, listed in
+  `versions.json`. Change the tag and the SRI together: with a
   mismatch the browser blocks the file and the page has no consent banner.
 - Always a pinned library version with `integrity`. Never `@latest`, `@main`
   or a commit: a banner that changes under a page changes what visitors agreed to.
@@ -431,16 +432,49 @@ without it has no button.
 
 | Attribute | Description |
 |---|---|
-| `data-accent` | Colour of buttons and the logo bar (hex) |
+| `data-accent` and the other look settings | See [Look](#look-of-the-banner-from-the-page-0114) |
 | `data-policy` | Link to the privacy policy |
 | `data-logo` / `window.d2CookiesLogo` | Logo URL (otherwise taken from the page header) |
 | `data-logo-auto="0"` | No logo from the header |
 | `data-logo-svg="selector"` | Logo from an inline `<svg>` of the page |
-| `data-head="dark"` | Dark logo bar (white logo) |
+| `data-head="dark"` / `"light"` | Dark logo bar (white logo) / never dark; with `data-theme="dark"` a white bar for a dark logo |
 | `data-lang="pl\|en\|de"` | Language of the window; wins over `<html lang>` |
 | `data-wait`, `data-wait-for`, `data-wait-max` | Show after the page intro event (max 15000 ms) |
 | `data-scroll-lock="0"` | Do not lock scrolling while the banner is open |
 | `data-preview="d2cookies"` | Only with `?d2cookies=1` (tests on a live page) |
+
+While the banner is open the page does not scroll. The place of the scrollbar is
+kept with `padding-right` on `<html>` (since 0.1.14), so the content does not
+jump and the dim covers the whole width; 0.1.7 to 0.1.13 left a bright 15 px
+strip on the right on desktop. Elements with `position: fixed` do get wider by
+the scrollbar while the banner is open.
+
+### Look of the banner from the page (0.1.14)
+
+Each setting comes from the attribute, without it from the CSS variable of the
+page (for example in `:root`), without that from the default. With none of them
+the window looks like 0.1.13. Design by Filip (webflow PR 225).
+
+| Attribute | CSS variable | Default |
+|---|---|---|
+| `data-accent` | `--d2-cookies-accent` | `#1d4ed8` |
+| `data-accent-ink` | `--d2-cookies-accent-ink` | `#fff`; dark by itself for a light `data-accent` in hex |
+| `data-font` | `--d2-cookies-font` | system font |
+| `data-radius` | `--d2-cookies-radius` | `14px` |
+| `data-btn-radius` | `--d2-cookies-btn-radius` | `8px` (`999px` = pill) |
+| `data-theme="dark"` | none | light window |
+| none | `--d2-cookies-bg`, `--d2-cookies-ink` | window background and text, of either theme |
+
+```html
+<script src="…" data-theme="dark" data-accent="#3ecf6a" data-font="inherit" data-btn-radius="999px"></script>
+```
+
+- CSS reads the variables, not JS, so a stylesheet loaded after the banner works.
+- `data-font="inherit"` = the font of `<body>`. In the variable give the font
+  name: `--d2-cookies-font: inherit` means "no value" in CSS, so the system font.
+- A light accent given as a CSS variable or not in hex is not recognised: set the
+  accent ink yourself, and check the outlined button, whose text is the accent.
+- `; { } < > \` are removed from attribute values.
 
 Re-open: `#consentsIcon`, `.open-consent-trigger`, `[data-d2-cookies="open"]`,
 `window.d2Cookies.open()`.

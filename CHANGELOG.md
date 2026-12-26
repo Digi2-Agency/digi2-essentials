@@ -18,6 +18,19 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Niewydane
 
+- **Baner zgód 0.1.14: wygląd ze strony i bez białego paska** (CRM 7dc5a212,
+  punkt 3; projekt Filipa z webflow PR 225; Piotr 2026-12-26, czat
+  digi2-essentials: „tak, przygotuj tę wersję banera, bez wydania”).
+  Nowe ustawienia: `data-accent-ink`, `data-font`, `data-radius`,
+  `data-btn-radius`, `data-theme="dark"`, a zamiast atrybutów zmienne CSS strony
+  `--d2-cookies-*`. Przy otwartym banerze na komputerze nie ma już po prawej
+  jasnego paska 15 px. SRI banera 0.1.14 `sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z`.
+  **Przy podbijaniu wersji:** bez nowych ustawień okno wygląda jak w 0.1.13, a na
+  komputerze stoi na środku całego ekranu, czyli do 8 px dalej w prawo. Jasny
+  `data-accent` (żadna strona dziś takiego nie ma) dostaje ciemne napisy.
+  Elementy strony z `position: fixed` są przy otwartym banerze szersze o pasek
+  przewijania. Zapis zgody bez zmian.
+
 - **Wspólny skrypt `consent default` do head, przed GTM (1.0.0)** (CRM
   7dc5a212, punkt 2; Piotr 2026-12-26, czat digi2-essentials: wklejany wprost,
   bez starego klucza `consentMode`, po jednej stronie razem z banerem). Zgoda starsza niż rok, uszkodzony albo niepełny

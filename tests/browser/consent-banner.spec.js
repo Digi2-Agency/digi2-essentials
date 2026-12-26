@@ -26,7 +26,7 @@ function html(what, lang, attrs) {
 
 async function start(browser, baseURL, ls, opts) {
   opts = opts || {};
-  const ctx = await browser.newContext({ baseURL }), page = await ctx.newPage(), err = [], outside = [];
+  const ctx = await browser.newContext({ baseURL, ...opts.ctx }), page = await ctx.newPage(), err = [], outside = [];
   page.on('pageerror', (e) => err.push(e.message));
   await ctx.route('**/*', (r) => {
     const url = r.request().url();
@@ -222,6 +222,90 @@ test.describe('consent banner: "Alle ablehnen"', () => {
       for (const q of b) { expect(q.cut, at).toBe(false); expect(q.x, at).toBeGreaterThanOrEqual(0); expect(q.r, at).toBeLessThanOrEqual(width); expect(q.b, at).toBeLessThanOrEqual(height); }
       if (width > 640) { expect(rej.y, at).toBe(all.y); expect(set.y, at).toBe(all.y); } else { expect(all.y, at).toBeLessThan(rej.y); expect(rej.y, at).toBeLessThan(set.y); }
     }
+    await x.koniec();
+  });
+});
+
+// 0.1.14: the look comes from the attribute, then the CSS variable, then the default.
+test.describe('consent banner: look from the page', () => {
+  const WHITE = 'rgb(255, 255, 255)', DARK_INK = 'rgb(20, 20, 20)';
+  // late: a stylesheet that comes after the banner script
+  async function look(browser, baseURL, attrs, late) {
+    const x = await start(browser, baseURL, {});
+    x.page.__html = html('banner', 'pl', attrs).replace('</head>', () => `<style>body{font-family:Georgia,serif}${late || ''}</style></head>`);
+    await x.wejdz();
+    const s = await x.page.evaluate(() => {
+      const c = (q) => getComputedStyle(document.querySelector(q)), all = c('[data-d2c=all]'), set = c('[data-d2c=settings]'), card = c('.d2c__card'), head = document.querySelector('.d2c__head');
+      return { main: all.backgroundColor, mainInk: all.color, mainFont: all.fontFamily, btnR: all.borderTopLeftRadius, second: set.color, edge: set.borderTopColor, font: c('.d2c').fontFamily, bg: card.backgroundColor, r: card.borderTopLeftRadius, ink: c('.d2c__t').color, head: head && getComputedStyle(head).backgroundColor };
+    });
+    await x.page.click('[data-d2c=settings]'); await x.page.click('[data-d2c-cat=statistics]');
+    s.knob = await x.page.evaluate(() => { const k = getComputedStyle(document.querySelector('[data-d2c-cat=statistics]'), '::after'); return [k.backgroundColor, k.color]; });
+    await x.koniec();
+    return s;
+  }
+  const LOGO = `data-logo="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E"`;
+
+  test('no settings: the look of 0.1.13', async ({ browser, baseURL }) => {
+    const s = await look(browser, baseURL, '');
+    expect(s).toMatchObject({ main: 'rgb(29, 78, 216)', mainInk: WHITE, btnR: '8px', second: 'rgb(29, 78, 216)', edge: 'rgb(29, 78, 216)', bg: WHITE, r: '14px', ink: DARK_INK, knob: [WHITE, 'rgb(29, 78, 216)'] });
+    expect(s.font).toMatch(/^system-ui/);
+  });
+
+  test('CSS variables of the page, also from a stylesheet after the script', async ({ browser, baseURL }) => {
+    const css = ':root{--d2-cookies-accent:#7a1fa2;--d2-cookies-accent-ink:#ff0;--d2-cookies-font:Courier,monospace;--d2-cookies-radius:0px;--d2-cookies-btn-radius:3px;--d2-cookies-bg:#fff8ee;--d2-cookies-ink:#012}';
+    expect(await look(browser, baseURL, '', css)).toMatchObject({ main: 'rgb(122, 31, 162)', mainInk: 'rgb(255, 255, 0)', font: 'Courier, monospace', mainFont: 'Courier, monospace', r: '0px', btnR: '3px', bg: 'rgb(255, 248, 238)', ink: 'rgb(0, 17, 34)' });
+    // the attribute wins
+    expect(await look(browser, baseURL, 'data-accent="#0a0a0a" data-font="inherit" data-radius="20px" data-btn-radius="999px" data-accent-ink="#eee"', css)).toMatchObject({ main: 'rgb(10, 10, 10)', mainInk: 'rgb(238, 238, 238)', font: 'Georgia, serif', r: '20px', btnR: '999px' });
+  });
+
+  test('a light accent: dark text on both buttons and a visible switch; a dark one stays white', async ({ browser, baseURL }) => {
+    for (const a of ['#ffd84d', '#FD4']) expect(await look(browser, baseURL, `data-accent="${a}"`), a).toMatchObject({ mainInk: DARK_INK, second: DARK_INK, edge: DARK_INK, knob: [DARK_INK, a === '#FD4' ? 'rgb(255, 221, 68)' : 'rgb(255, 216, 77)'] });
+    // the accents client pages use today
+    for (const a of ['#003a68', '#9c5f36', '#2f3294']) expect((await look(browser, baseURL, `data-accent="${a}"`)).mainInk, a).toBe(WHITE);
+  });
+
+  test('dark window: light text, readable buttons, the logo bar per data-head', async ({ browser, baseURL }) => {
+    expect(await look(browser, baseURL, 'data-theme="dark" data-accent="#2a368e" data-head="dark" ' + LOGO)).toMatchObject({ bg: 'rgb(17, 17, 19)', ink: WHITE, second: WHITE, main: 'rgb(42, 54, 142)', head: 'rgb(26, 26, 29)' });
+    expect((await look(browser, baseURL, 'data-theme="dark" data-head="light" ' + LOGO)).head).toBe(WHITE);
+    expect((await look(browser, baseURL, 'data-head="light" ' + LOGO)).head).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('an attribute cannot break out of its declaration', async ({ browser, baseURL }) => {
+    const s = await look(browser, baseURL, 'data-radius="5px;}body{display:none}" data-accent="#0a0a0a;color:red"');
+    expect(s.ink).toBe(DARK_INK); expect(s.bg).toBe(WHITE);
+  });
+});
+
+// 0.1.14: 0.1.7 to 0.1.13 left a bright strip of the scrollbar's width next to the dim.
+test.describe('consent banner: scroll lock', () => {
+  const size = (p) => p.evaluate(() => ({ dim: document.querySelector('.d2c').getBoundingClientRect().width, main: document.querySelector('main').getBoundingClientRect().width, win: innerWidth, lock: getComputedStyle(document.documentElement).overflowY, pad: getComputedStyle(document.documentElement).paddingRight }));
+  const long = (attrs, css) => html('banner', 'pl', attrs).replace('</head>', () => `<style>body{margin:0}main{height:4000px}${css || ''}</style></head>`);
+
+  test('desktop: the dim covers the whole width and the page does not jump', async ({ playwright, launchOptions, baseURL }) => {
+    // Playwright hides scrollbars by default; the ::-webkit-scrollbar rule makes one that takes place on every system.
+    const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const x = await start(browser, baseURL, {}); x.page.__html = long('', '::-webkit-scrollbar{width:12px}'); await x.wejdz();
+    const a = await size(x.page); await x.page.click('[data-d2c=all]');
+    const b = await size(x.page);
+    expect(b.main, 'this browser has a scrollbar that takes place').toBeLessThan(b.win);
+    expect(a.dim).toBe(a.win); expect(a.lock).toBe('hidden'); expect(a.main).toBe(b.main);
+    expect(b.lock).not.toBe('hidden'); expect(b.pad).toBe('0px');
+    await x.page.evaluate(() => d2Cookies.open()); await x.page.evaluate(() => d2Cookies.open());
+    const c = await size(x.page); expect(c.dim).toBe(c.win); expect(c.main, 'opened twice').toBe(b.main);
+    await x.koniec(); await browser.close();
+  });
+
+  test('short page: no place kept; data-scroll-lock="0": nothing touched', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, {}); x.page.__html = long('', 'main{height:10px}'); await x.wejdz();
+    expect((await size(x.page)).pad).toBe('0px'); await x.koniec();
+    const y = await start(browser, baseURL, {}); y.page.__html = long('data-scroll-lock="0"'); await y.wejdz();
+    expect(await size(y.page)).toMatchObject({ pad: '0px', lock: 'visible' }); await y.koniec();
+  });
+
+  test('phone with content wider than the screen: no padding', async ({ browser, baseURL }) => {
+    const ctx = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const x = await start(browser, baseURL, {}, { ctx }); x.page.__html = long('', 'main{width:460px}'); await x.wejdz();
+    expect(await size(x.page)).toMatchObject({ pad: '0px', lock: 'hidden' });
     await x.koniec();
   });
 });

@@ -1,4 +1,4 @@
-/* d2-cookies 0.1.13 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
+/* d2-cookies 0.1.14 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
    Układ: okno na środku na przyciemnionym tle; na telefonie przy dole ekranu).
    Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]; w oknie po niemiecku także [Alle ablehnen] (0.1.11). Ekran 2 (Ustawienia): kategorie z przełącznikami
    (Niezbędne zawsze włączone; Preferencje, Statystyka, Marketing domyślnie wyłączone) + [Zapisz wybór] [Akceptuję wszystkie].
@@ -12,9 +12,15 @@
                                 Zamiast atrybutu: window.d2CookiesLogo = 'URL' (Webflow nie przyjmuje URL w atrybutach skryptów witryny)
      data-logo-svg="a.brand svg"  0.1.7: logo z inline <svg> strony pod tym selektorem (kopia z kolorami, przycięta do kształtu)
      data-policy="/polityka-prywatnosci"   link do polityki
-     data-accent="#1d4ed8"      kolor przycisku głównego
+     Wygląd ze strony (0.1.14, projekt Filipa z webflow PR 225): atrybut, a bez niego zmienna CSS strony (np. w :root), a bez niej wartość domyślna
+     data-accent      / --d2-cookies-accent       kolor przycisku głównego (#1d4ed8)
+     data-accent-ink  / --d2-cookies-accent-ink   kolor napisu na nim (#fff; przy jasnym data-accent w hex sam ciemny)
+     data-font        / --d2-cookies-font         krój (systemowy); data-font="inherit" = krój strony z <body>, w zmiennej podaj nazwę kroju
+     data-radius      / --d2-cookies-radius       zaokrąglenie okna (14px)
+     data-btn-radius  / --d2-cookies-btn-radius   zaokrąglenie przycisków (8px; 999px = pigułka)
+     data-theme="dark"                            ciemne okno; tło i tekst (też w jasnym): --d2-cookies-bg, --d2-cookies-ink
      data-lang="pl|en|de"       język okna (domyślnie z <html lang>; inny język: okno po polsku; 0.1.5, niemiecki od 0.1.9)
-     data-head="dark|light"     tło paska z logo (domyślnie: ciemne, gdy logo jest białe)
+     data-head="dark|light"     tło paska z logo (domyślnie: ciemne, gdy logo jest białe; light w ciemnym oknie = biały pasek pod ciemne logo)
      data-wait="intro:done"     0.1.7: pokaż baner dopiero po tym zdarzeniu na window (np. koniec kurtyny/loadera strony) …
      data-wait-for="[data-x]"   … ale tylko gdy ten element jest na stronie i widoczny przy starcie (bez loadera: od razu)
      data-wait-max="10000"      … najpóźniej po tylu ms (bezpiecznik, najwyżej 15000)
@@ -80,38 +86,52 @@
     ], on: 'Włączone', off: 'Wyłączone', always: 'Zawsze włączone'
   };
 
-  var accent = cfg('accent', '#1d4ed8');
+  /* 0.1.14: wygląd ze strony. Zmienne czyta CSS (var(…, domyślna)), nie JS, więc działają też, gdy arkusz strony wczyta się po tym skrypcie. */
+  var clean = function (v) { return String(v).replace(/[;{}<>\\]/g, ''); };
+  var look = function (k, d) { var a = clean(cfg(k, '')); return a || 'var(--d2-cookies-' + k + ',' + d + ')'; };
+  var DARK = cfg('theme', '') === 'dark', INK = 'var(--d2-cookies-ink,' + (DARK ? '#fff' : '#141414') + ')';
+  /* jasny akcent podany w hex: ciemny napis na przycisku, a w jasnym oknie także na przycisku z samą ramką */
+  var light = (function (h) {
+    if (!h) return false;
+    h = h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1];
+    return (0.2126 * parseInt(h.slice(0, 2), 16) + 0.7152 * parseInt(h.slice(2, 4), 16) + 0.0722 * parseInt(h.slice(4), 16)) / 255 > 0.6;
+  })(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(cfg('accent', '').trim()));
   var css = '' +
-    '.d2c{--d2c-accent:' + accent + ';--d2c-ink:#141414;--d2c-muted:#55595f;--d2c-line:#e4e6ea;--d2c-bg:#fff;--d2c-sunk:#f4f5f7;' +
+    '.d2c{--d2c-accent:' + look('accent', '#1d4ed8') + ';--d2c-accent-ink:' + look('accent-ink', light ? '#141414' : '#fff') + ';' +
+    '--d2c-radius:' + look('radius', '14px') + ';--d2c-btn-radius:' + look('btn-radius', '8px') + ';--d2c-ink:' + INK + ';' +
+    (DARK
+      ? 'color-scheme:dark;--d2c-muted:#b4b4ba;--d2c-line:rgba(255,255,255,.12);--d2c-bg:var(--d2-cookies-bg,#111113);--d2c-sunk:#1a1a1d;--d2c-sw-off:#2c2c31;--d2c-sw-edge:#77777f;--d2c-btn:var(--d2c-ink);--d2c-edge:rgba(255,255,255,.4);'
+      : '--d2c-muted:#55595f;--d2c-line:#e4e6ea;--d2c-bg:var(--d2-cookies-bg,#fff);--d2c-sunk:#f4f5f7;--d2c-sw-off:#e3e6ea;--d2c-sw-edge:#868d97;--d2c-btn:' + (light ? 'var(--d2c-ink)' : 'var(--d2c-accent)') + ';--d2c-edge:var(--d2c-btn);') +
     'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,16,.55);' +
-    'font:400 15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--d2c-ink);-webkit-font-smoothing:antialiased}' +
+    'font:400 15px/1.55 system-ui;font-family:' + look('font', 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif') + ';color:var(--d2c-ink);-webkit-font-smoothing:antialiased}' +
     '.d2c[hidden]{display:none!important}.d2c *{box-sizing:border-box}' +
     '.d2c h2,.d2c p,.d2c b,.d2c a,.d2c button{all:revert;box-sizing:border-box;font-family:inherit;letter-spacing:normal;text-transform:none}' +
     '.d2c h2,.d2c p{margin:0;padding:0}.d2c button{margin:0}' +
     '.d2c h2::before,.d2c h2::after,.d2c p::before,.d2c p::after,.d2c b::before,.d2c b::after{content:none!important;display:none!important}' +
-    '.d2c__card{width:min(640px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--d2c-bg);border-radius:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);overflow:hidden;animation:d2c-in .28s ease-out}' +
+    '.d2c__card{width:min(640px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--d2c-bg);border-radius:var(--d2c-radius);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);overflow:hidden;animation:d2c-in .28s ease-out}' +
     '@keyframes d2c-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}' +
     '.d2c__head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--d2c-line)}' +
     '.d2c .d2c__head img{height:36px;width:auto;max-width:200px;display:block}' +
-    '.d2c__head--dark{background:var(--d2c-accent);border-bottom-color:transparent}' +
+    '.d2c__head--dark{background:' + (DARK ? 'var(--d2c-sunk)' : 'var(--d2c-accent)') + ';border-bottom-color:transparent}.d2c__head--light{background:#fff}' +
     '.d2c__body{padding:20px 22px;overflow:auto}' +
     '.d2c .d2c__t{display:block;margin:0 0 8px;font-size:19px;line-height:1.3;font-weight:650;color:var(--d2c-ink)}' +
     '.d2c .d2c__p{display:block;margin:0;font-size:15px;line-height:1.55;color:var(--d2c-muted)}' +
     '.d2c .d2c__p a,.d2c .d2c__link{color:var(--d2c-ink);text-decoration:underline;text-underline-offset:3px}' +
     '.d2c__foot{display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--d2c-line);justify-content:flex-end;flex-wrap:wrap}' +
-    '.d2c .d2c__btn{appearance:none;border:2px solid var(--d2c-accent);border-radius:8px;padding:12px 20px;font:600 15px/1.2 inherit;cursor:pointer;min-height:48px;min-width:180px;background:var(--d2c-bg);color:var(--d2c-accent)}' +
-    '.d2c .d2c__btn--main{background:var(--d2c-accent);color:#fff}' +
-    '.d2c__btn:focus-visible,.d2c__sw:focus-visible,.d2c__link:focus-visible{outline:3px solid var(--d2c-accent);outline-offset:2px}' +
+    '.d2c .d2c__btn{appearance:none;border:2px solid var(--d2c-edge);border-radius:var(--d2c-btn-radius);padding:12px 20px;font:600 15px/1.2 inherit;cursor:pointer;min-height:48px;min-width:180px;background:var(--d2c-bg);color:var(--d2c-btn)}' +
+    '.d2c .d2c__btn--main{background:var(--d2c-accent);border-color:var(--d2c-accent);color:var(--d2c-accent-ink)}' +
+    (DARK ? '.d2c .d2c__btn{border-width:1px}' : '') +
+    '.d2c__btn:focus-visible,.d2c__sw:focus-visible,.d2c__link:focus-visible{outline:3px solid ' + (DARK || light ? 'var(--d2c-ink)' : 'var(--d2c-accent)') + ';outline-offset:2px}' +
     '.d2c__cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--d2c-line)}' +
     '.d2c__cat:last-child{border-bottom:0}' +
     '.d2c .d2c__cat b{display:block;font-weight:650;font-size:15px;color:var(--d2c-ink)}.d2c .d2c__cat p{grid-column:1;margin:0;color:var(--d2c-muted);font-size:14px}' +
-    '.d2c .d2c__sw{grid-row:1/span 2;grid-column:2;align-self:center;position:relative;width:52px;height:30px;border-radius:999px;border:0;background:#e3e6ea;box-shadow:inset 0 0 0 1.5px #868d97;cursor:pointer;padding:0}' +
+    '.d2c .d2c__sw{grid-row:1/span 2;grid-column:2;align-self:center;position:relative;width:52px;height:30px;border-radius:999px;border:0;background:var(--d2c-sw-off);box-shadow:inset 0 0 0 1.5px var(--d2c-sw-edge);cursor:pointer;padding:0}' +
     '.d2c__sw::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s ease}' +
     /* 0.1.7: wyłączony jasnoszary, włączony w kolorze marki z ✓ (wcześniej wyłączony #2b2f36 wyglądał jak włączony przy ciemnym accent) */
     '.d2c .d2c__sw[aria-checked="true"]{background:var(--d2c-accent);box-shadow:none}' +
-    '.d2c__sw[aria-checked="true"]::after{transform:translateX(22px);content:"\\2713";color:var(--d2c-accent);font:700 14px/22px system-ui,sans-serif;text-align:center}' +
+    '.d2c__sw[aria-checked="true"]::after{transform:translateX(22px);content:"\\2713";background:var(--d2c-accent-ink);color:var(--d2c-accent);font:700 14px/22px system-ui,sans-serif;text-align:center}' +
     '.d2c__sw[disabled]{opacity:.5;cursor:not-allowed}' +
-    'html.d2c-wait .d2c{visibility:hidden!important}html.d2c-lock{scrollbar-gutter:stable}html.d2c-lock,html.d2c-lock body{overflow:hidden!important;overscroll-behavior:none}' +
+    'html.d2c-wait .d2c{visibility:hidden!important}html.d2c-lock{padding-right:var(--d2c-sb,0)!important}html.d2c-lock,html.d2c-lock body{overflow:hidden!important;overscroll-behavior:none}' +
     '.d2c .d2c__back{appearance:none;border:0;background:none;padding:0;margin:0 0 10px;color:var(--d2c-muted);cursor:pointer;font:500 14px/1 inherit}' +
     '@media (max-width:640px){.d2c{align-items:flex-end;padding:10px}.d2c__card{max-height:calc(100dvh - 20px)}' +
     '.d2c__foot{flex-direction:column-reverse}.d2c .d2c__btn{width:100%;min-width:0}.d2c__body{padding:16px 18px}.d2c__head{padding:14px 18px}}' +
@@ -228,7 +248,19 @@
 
   /* 0.1.7: blokada przewijania przy widocznym banerze (data-scroll-lock="0" wyłącza) */
   var LOCK = cfg('scroll-lock', '1') !== '0', H = document.documentElement;
-  function lock() { H.classList.toggle('d2c-lock', !!(LOCK && root && !root.hidden && !H.classList.contains('d2c-wait'))); }
+  /* 0.1.14: miejsce po pasku przewijania zajmuje odstęp strony, nie scrollbar-gutter: tamten zostawiał obok przyciemnienia biały pasek.
+     Szerokość paska z próbki, bo na telefonie okno bywa szersze od strony z innego powodu (za szeroka treść), a pasek nie zajmuje miejsca. */
+  function barWidth() {
+    var p = document.createElement('div'); p.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll;visibility:hidden';
+    document.body.appendChild(p); var has = p.offsetWidth > p.clientWidth; p.remove();
+    return has ? Math.max(0, window.innerWidth - H.clientWidth) : 0;
+  }
+  function lock() {
+    var on = !!(LOCK && root && !root.hidden && !H.classList.contains('d2c-wait'));
+    if (on === H.classList.contains('d2c-lock')) return;
+    if (on) H.style.setProperty('--d2c-sb', barWidth() + 'px'); else H.style.removeProperty('--d2c-sb');
+    H.classList.toggle('d2c-lock', on);
+  }
 
   function render() {
     var logo = pageLogo();
@@ -236,7 +268,7 @@
     /* 0.1.4: jasne logo (white/light w nazwie albo data-head="dark") dostaje ciemny pasek w kolorze marki; logo bez wczytania chowa pasek
        0.1.7: także jasne logo z inline SVG */
     var darkHead = cfg('head', '') === 'dark' || (cfg('head', '') !== 'light' && (logoLight || /white|light|bial|negat/i.test(logo)));
-    var head = logo ? '<div class="d2c__head' + (darkHead ? ' d2c__head--dark' : '') + '"><img src="' + esc(logo) + '" alt=""></div>' : '';
+    var head = logo ? '<div class="d2c__head' + (darkHead ? ' d2c__head--dark' : DARK && cfg('head', '') === 'light' ? ' d2c__head--light' : '') + '"><img src="' + esc(logo) + '" alt=""></div>' : '';
     var body, foot;
     if (view === 1) {
       body = '<h2 class="d2c__t" id="d2c-t">' + T.title + '</h2><p class="d2c__p">' + T.body +
@@ -349,6 +381,6 @@
   (function () { var st = document.createElement('style'); st.id = 'd2-cookies-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); })();
 
   checkAge();
-  window.d2Cookies = { open: function () { open(2); }, version: '0.1.13' };
+  window.d2Cookies = { open: function () { open(2); }, version: '0.1.14' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
