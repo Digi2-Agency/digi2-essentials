@@ -208,6 +208,23 @@ test('v1.13: a saved choice older than 365 days is removed — defaults apply', 
   assert.equal(r.data.consentModeV2, undefined);
 });
 
+test('an expired choice: refusal between the default and GTM, consentMode removed', () => {
+  const old = JSON.stringify({ t: Date.now() - 366 * 86400000, h: SAVED });
+  const r = runGoogleWith({ consentModeV2: SAVED, 'consentModeV2:savedAt': old, consentMode: SAVED });
+  const dl = Array.from(r.window.dataLayer);
+  const at = (f) => dl.findIndex(f);
+  const def = at((e) => e[1] === 'default'), upd = at((e) => e[1] === 'update');
+  const ev = at((e) => e.event === 'd2_consent_update'), gtm = at((e) => e.event === 'gtm.js');
+  assert.ok(def >= 0 && def < upd && upd < ev && ev < gtm, [def, upd, ev, gtm].join());
+  assert.deepEqual(Object.keys(r.data), []);
+});
+
+test('a date in the future is replaced with now, the choice is kept', () => {
+  const r = runGoogleWith({ consentModeV2: SAVED, 'consentModeV2:savedAt': JSON.stringify({ t: Date.now() + 30 * 86400000, h: SAVED }) });
+  assert.equal(r.def.analytics_storage, 'granted');
+  assert.ok(Math.abs(Date.now() - JSON.parse(r.data['consentModeV2:savedAt']).t) < 60000);
+});
+
 test('v1.13: a banner that saves consentModeV2 itself restarts the date', () => {
   const old = JSON.stringify({ t: Date.now() - 366 * 86400000, h: 'an earlier choice' });
   const r = runGoogleWith({ consentModeV2: SAVED, 'consentModeV2:savedAt': old });

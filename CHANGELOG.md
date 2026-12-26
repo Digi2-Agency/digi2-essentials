@@ -40,6 +40,19 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   musi dopisać też `ad_user_data` i `ad_personalization`: bez nich `d2-gtm`
   poda je jako odmowę także gościowi, który zaakceptował wszystko.
 
+- **Wygasła zgoda w `d2-gtm` jest odwoływana, a data z przyszłości nie
+  przedłuża zgody** (CRM 7dc5a212, punkt 1). Po 365 dniach `d2-gtm` usuwa też
+  stary klucz `consentMode` i przed wczytaniem GTM wysyła odmowę
+  (`consent update`, `consent:updated`, a gdy coś było włączone także
+  `d2_consent_update` z `consent_source: 'd2-gtm-expired'`). Dotąd ustawiał
+  tylko nowe domyślne, więc zgoda podana wcześniej w head zostawała. Zapis z
+  datą późniejszą niż dziś (zły zegar u gościa) liczy się od teraz, w `d2-gtm`
+  i w banerze 0.1.13. SRI banera 0.1.13
+  `sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef`.
+  **Przy podbijaniu wersji:** gość z ważną zgodą nie zauważy zmiany. Tag w GTM
+  na `d2_consent_update` może zadziałać raz przy wygaśnięciu, tak jak dziś z
+  banerem.
+
 ## v1.16.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.16.0” Piotra 2026-12-23; `d2-phone` (format numeru telefonu ustawiany dla strony), poprawki `d2-country-picker` (własny przycisk, Enter i Esc, bez „Field N” w zgłoszeniu); strony bez `d2-phone` i bez wyboru kraju działają jak dotąd
 
 - **Format numeru telefonu ustawiany osobno dla każdej strony: `d2-phone`**

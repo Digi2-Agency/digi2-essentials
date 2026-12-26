@@ -310,7 +310,9 @@ digi2.google.dataLayerPush({ event: 'custom' })
 digi2.google.getGtmId()
 ```
 
-A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its own key, `localStorage['consentModeV2:savedAt'] = { t, h }` (`h` = the `consentModeV2` text it belongs to), so the `consentModeV2` object other readers pass to gtag is unchanged. An older choice is removed and the defaults (all denied) apply until the visitor chooses again. A banner that writes `consentModeV2` itself changes `h`, so the date starts again; a choice from before v1.13 starts counting at the first visit after the update.
+A saved choice is valid 365 days (v1.13, audit 2026-12-09). The date sits in its own key, `localStorage['consentModeV2:savedAt'] = { t, h }` (`h` = the `consentModeV2` text it belongs to), so the `consentModeV2` object other readers pass to gtag is unchanged. An older choice is removed and the defaults (all denied) apply until the visitor chooses again. A banner that writes `consentModeV2` itself changes `h`, so the date starts again; a choice from before v1.13 starts counting at the first visit after the update. A date in the future (the visitor's clock was wrong) counts as no date: the 365 days start at this visit.
+
+When a choice expires, the module also sends the refusal, before it injects GTM: `consent update` with every category `denied`, `digi2.emit('consent:updated')` and, only when statistics, marketing or personalization was granted, `d2_consent_update` with `consent_source: 'd2-gtm-expired'`. A `consent default` in the page head may have passed the old choice to gtag already, so a second default would not take it back. The old `consentMode` key is removed too: some page heads read it when `consentModeV2` is missing.
 
 An incomplete saved choice (a category missing, or a value other than `granted`) counts as `denied` for that category, so `consent default` always carries all seven. A custom banner that saves only `analytics_storage` and `ad_storage` must save `ad_user_data` and `ad_personalization` too, or they stay `denied` after "accept all". The [consent banner](#consent-banner-d2-cookies) (0.1.12) asks again when the record says nothing about `analytics_storage` or `ad_storage`. Until the visitor answers, a `granted` in that record still counts: it was a real choice for that category.
 
@@ -323,7 +325,7 @@ The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
 loader module**: `dist/consent/d2-cookies-banner.js` (source
 `webflow-scripts/consent/`). It moved here from the webflow repo
 (`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy was
-banner 0.1.10 byte for byte, the current version is **0.1.12**.
+banner 0.1.10 byte for byte, the current version is **0.1.13**.
 
 Why not a module: the loader adds modules asynchronously, so the banner would
 come after GTM, and the name `d2-cookies` is the cookie helpers
@@ -388,8 +390,8 @@ Re-open: `#consentsIcon`, `.open-consent-trigger`, `[data-d2-cookies="open"]`,
   choice changes.
 - `consentModeV2:savedAt` `{ t, h }`: the same format and rules as the d2-gtm
   module. A date written by one is honoured by the other
-  (`tests/browser/consent-banner.spec.js`, both orders). No date or a date of
-  another choice = counted from now.
+  (`tests/browser/consent-banner.spec.js`, both orders). No date, a date of
+  another choice or a date in the future (since 0.1.13) = counted from now.
 - After 365 days: both keys and the old `consentMode` key are removed, a
   refusal goes out (`consent update` and `d2_consent_update` with
   `consent_source: 'd2-cookies-expired'`, the event only when something was
