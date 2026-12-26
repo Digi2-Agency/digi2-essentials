@@ -373,6 +373,29 @@ gtag('consent','default',m);})();
 - The rules are the banner's (`checkAge`, `isChoice`): change them together. The
   digi2-zgody plugin (digi2-wordpress) prints the same script.
 
+Putting it on a page:
+
+1. **Copy the whole head first** (and the footer code, when you change it).
+2. **Exactly one `consent default` on the page.** Remove every other one: site
+   head, page head, footer, a tag or template in GTM. An old script placed after
+   this one pushes `granted` again after the refusal.
+3. WordPress: the digi2-zgody plugin, not a paste. It adds the attributes that
+   keep cache plugins from moving or delaying the script. Shopify (not tested by
+   us): `theme.liquid`, in `<head>` before `content_for_header` and before GTM;
+   check the store's customer privacy settings first, Shopify's own consent
+   banner must not run next to ours.
+4. Check on the page, in a private window: `dataLayer[0]` in the console is
+   `consent`, `default`, all `denied`, and there is no second `default`:
+   `dataLayer.filter(function (e) { return e[0] === 'consent' && e[1] === 'default' }).length`
+   is `1`. A page with `const gtag` or `let gtag` stops the whole script
+   (`SyntaxError`), so look for red lines in the console too.
+5. **Undo = put the old block back** from the copy. Deleting the new one alone
+   leaves GTM without any default.
+
+State on 2026-12-26: 20 home pages were read, 16 of them restore consent from
+`consentModeV2`. Other client domains and subpages were not checked: read the
+page's head before the change, whatever the list says.
+
 **2. GTM. 3. Banner:**
 
 ```html

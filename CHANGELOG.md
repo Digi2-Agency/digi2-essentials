@@ -24,7 +24,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   zapis i zablokowana pamięć to odmowa, zanim ruszy GTM. Treść w README i
   `docs.html`, baner zgód → Install.
   **Przy podbijaniu wersji:** nic nie zmienia się samo, skrypt wkleja się w head
-  strony razem z banerem 0.1.13. Strona, która czytała stary klucz
+  strony razem z banerem 0.1.13, w miejsce każdego innego `consent default`:
+  ma zostać dokładnie jeden. Strona, która czytała stary klucz
   `consentMode`, przestaje to robić: baner i tak pyta takiego gościa.
 
 - **Wydanie cofające złą wersję czyści CDN** (uwaga z recenzji PR 124; tylko

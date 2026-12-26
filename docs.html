@@ -2358,6 +2358,13 @@ gtag('consent','default',m);})();
       <tr><td>Only the old <code>consentMode</code> key</td><td>All <code>denied</code>; the banner asks</td></tr>
     </table>
     <p class="muted">The script only reads. It needs banner 0.1.13 on the same page: 0.1.9 and older save no date and do not ask again. No <code>//</code> comments in it (an optimizer that joins lines would turn the rest off), and code added before the rule goes in its own <code>&lt;script&gt;</code> or <code>try/catch</code>: an error there stops the default.</p>
+    <ol>
+      <li>Copy the whole head (and footer code) first.</li>
+      <li><strong>Exactly one consent default on the page.</strong> Remove every other one: site head, page head, footer, GTM. An old script after this one pushes <code>granted</code> again after the refusal.</li>
+      <li>WordPress: the digi2-zgody plugin, not a paste. Shopify (not tested by us): <code>theme.liquid</code>, before <code>content_for_header</code> and GTM; Shopify's own consent banner must not run next to ours.</li>
+      <li>Check in a private window: <code>dataLayer[0]</code> is <code>consent</code>, <code>default</code>, all <code>denied</code>, with no second <code>default</code> and no error in the console. A page with <code>const gtag</code> or <code>let gtag</code> stops the whole script.</li>
+      <li>Undo = put the old block back from the copy. Deleting the new one alone leaves GTM without any default.</li>
+    </ol>
     <p><strong>2. GTM. 3. Banner</strong>: always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
     <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"</span>
   <span class="prop">integrity</span>=<span class="string">"sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
