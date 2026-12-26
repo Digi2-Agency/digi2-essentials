@@ -2366,10 +2366,10 @@ gtag('consent','default',m);})();
       <li>Undo = put the old block back from the copy. Deleting the new one alone leaves GTM without any default.</li>
     </ol>
     <p><strong>2. GTM. 3. Banner</strong>: always a pinned version with <code>integrity</code>, never <code>@latest</code> or <code>@main</code>.</p>
-    <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.18.0/dist/consent/d2-cookies-banner.js"</span>
-  <span class="prop">integrity</span>=<span class="string">"sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
+    <pre><code>&lt;script <span class="prop">src</span>=<span class="string">"https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"</span>
+  <span class="prop">integrity</span>=<span class="string">"sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef"</span> <span class="prop">crossorigin</span>=<span class="string">"anonymous"</span>
   <span class="prop">data-accent</span>=<span class="string">"#1f2a24"</span> <span class="prop">data-policy</span>=<span class="string">"/polityka-prywatnosci"</span> <span class="prop">data-lang</span>=<span class="string">"pl"</span>&gt;&lt;/script&gt;</code></pre>
-    <p class="muted">This SRI is banner 0.1.14, shipped <strong>from library v1.18.0</strong> (until that release the address gives 404). v1.17.0 ships banner 0.1.13 with another SRI. Change the tag and the SRI together: with a mismatch the browser blocks the file and the page has no consent banner.</p>
+    <p class="muted">This SRI is banner 0.1.13, shipped <strong>from library v1.17.0</strong>. Banner 0.1.14 is not released yet; its SRI comes here with the release. Change the tag and the SRI together: with a mismatch the browser blocks the file and the page has no consent banner.</p>
     <table>
       <tr><th>Attribute</th><th>Description</th></tr>
       <tr><td><code>data-accent</code> and the other look settings</td><td>See <a href="#consent-banner-look">Look from the page</a></td></tr>
@@ -2399,7 +2399,7 @@ gtag('consent','default',m);})();
   <span class="prop">--d2-cookies-font</span>: <span class="string">Georgia, serif</span>;
   <span class="prop">--d2-cookies-btn-radius</span>: <span class="string">999px</span>;
 }</code></pre>
-    <p class="muted">In the variable give the font name: <code>--d2-cookies-font: inherit</code> means "no value" in CSS. A light accent given as a variable or not in hex is not recognised: set the accent ink yourself and check the outlined button, whose text is the accent.</p>
+    <p class="muted">In the variable give the font name: <code>--d2-cookies-font: inherit</code> means "no value" in CSS. <strong>A light accent given as a variable or not in hex is not recognised</strong> and white text on it is not readable: set <code>--d2-cookies-accent-ink</code> too, or give the accent as <code>data-accent</code> in hex, which also fixes the outlined button. A value the browser does not accept is skipped and the default is used.</p>
     <h3>Buttons on the first screen</h3>
     <table>
       <tr><th>Window</th><th>Buttons</th></tr>

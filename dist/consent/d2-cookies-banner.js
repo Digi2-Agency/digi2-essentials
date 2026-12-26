@@ -87,23 +87,30 @@
   };
 
   /* 0.1.14: wygląd ze strony. Zmienne czyta CSS (var(…, domyślna)), nie JS, więc działają też, gdy arkusz strony wczyta się po tym skrypcie. */
-  var clean = function (v) { return String(v).replace(/[;{}<>\\]/g, ''); };
-  var look = function (k, d) { var a = clean(cfg(k, '')); return a || 'var(--d2-cookies-' + k + ',' + d + ')'; };
-  var DARK = cfg('theme', '') === 'dark', INK = 'var(--d2-cookies-ink,' + (DARK ? '#fff' : '#141414') + ')';
+  /* Wartość atrybutu, której przeglądarka nie przyjmie albo która rozbiłaby style (średnik, niedomknięty cudzysłów lub nawias), jest pomijana. */
+  var attr = function (k, prop) {
+    var v = cfg(k, '').trim(), n = function (c) { return v.split(c).length; };
+    return v && !/[;{}<>\\]|\/\*/.test(v) && n('"') % 2 && n("'") % 2 && n('(') === n(')') && window.CSS && CSS.supports(prop, v) ? v : '';
+  };
+  var look = function (k, prop, d) { return attr(k, prop) || 'var(--d2-cookies-' + k + ',' + d + ')'; };
+  var DARK = cfg('theme', '') === 'dark', INK = DARK ? '#fff' : '#141414';
   /* jasny akcent podany w hex: ciemny napis na przycisku, a w jasnym oknie także na przycisku z samą ramką */
   var light = (function (h) {
     if (!h) return false;
     h = h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1];
     return (0.2126 * parseInt(h.slice(0, 2), 16) + 0.7152 * parseInt(h.slice(2, 4), 16) + 0.0722 * parseInt(h.slice(4), 16)) / 255 > 0.6;
-  })(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(cfg('accent', '').trim()));
-  var css = '' +
-    '.d2c{--d2c-accent:' + look('accent', '#1d4ed8') + ';--d2c-accent-ink:' + look('accent-ink', light ? '#141414' : '#fff') + ';' +
-    '--d2c-radius:' + look('radius', '14px') + ';--d2c-btn-radius:' + look('btn-radius', '8px') + ';--d2c-ink:' + INK + ';' +
+  })(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(attr('accent', 'color')));
+  var ACCENT_INK = light ? '#141414' : '#fff', BG = DARK ? '#111113' : '#fff';
+  /* pusta albo błędna zmienna strony: @property daje wtedy kolor domyślny zamiast przezroczystego przycisku */
+  var typed = function (k, d) { return '@property --d2c-' + k + '{syntax:"<color>";inherits:true;initial-value:' + d + '}'; };
+  var css = typed('accent', '#1d4ed8') + typed('accent-ink', ACCENT_INK) + typed('ink', INK) + typed('bg', BG) +
+    '.d2c{--d2c-accent:' + look('accent', 'color', '#1d4ed8') + ';--d2c-accent-ink:' + look('accent-ink', 'color', ACCENT_INK) + ';' +
+    '--d2c-radius:' + look('radius', 'border-radius', '14px') + ';--d2c-btn-radius:' + look('btn-radius', 'border-radius', '8px') + ';--d2c-ink:var(--d2-cookies-ink,' + INK + ');--d2c-bg:var(--d2-cookies-bg,' + BG + ');' +
     (DARK
-      ? 'color-scheme:dark;--d2c-muted:#b4b4ba;--d2c-line:rgba(255,255,255,.12);--d2c-bg:var(--d2-cookies-bg,#111113);--d2c-sunk:#1a1a1d;--d2c-sw-off:#2c2c31;--d2c-sw-edge:#77777f;--d2c-btn:var(--d2c-ink);--d2c-edge:rgba(255,255,255,.4);'
-      : '--d2c-muted:#55595f;--d2c-line:#e4e6ea;--d2c-bg:var(--d2-cookies-bg,#fff);--d2c-sunk:#f4f5f7;--d2c-sw-off:#e3e6ea;--d2c-sw-edge:#868d97;--d2c-btn:' + (light ? 'var(--d2c-ink)' : 'var(--d2c-accent)') + ';--d2c-edge:var(--d2c-btn);') +
+      ? 'color-scheme:dark;--d2c-muted:#b4b4ba;--d2c-line:rgba(255,255,255,.12);--d2c-sunk:#1a1a1d;--d2c-sw-off:#2c2c31;--d2c-sw-edge:#77777f;--d2c-btn:var(--d2c-ink);--d2c-edge:rgba(255,255,255,.4);'
+      : '--d2c-muted:#55595f;--d2c-line:#e4e6ea;--d2c-sunk:#f4f5f7;--d2c-sw-off:#e3e6ea;--d2c-sw-edge:#868d97;--d2c-btn:' + (light ? 'var(--d2c-ink)' : 'var(--d2c-accent)') + ';--d2c-edge:var(--d2c-btn);') +
     'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,16,.55);' +
-    'font:400 15px/1.55 system-ui;font-family:' + look('font', 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif') + ';color:var(--d2c-ink);-webkit-font-smoothing:antialiased}' +
+    'font:400 15px/1.55 system-ui;font-family:' + look('font', 'font-family', 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif') + ';color:var(--d2c-ink);-webkit-font-smoothing:antialiased}' +
     '.d2c[hidden]{display:none!important}.d2c *{box-sizing:border-box}' +
     '.d2c h2,.d2c p,.d2c b,.d2c a,.d2c button{all:revert;box-sizing:border-box;font-family:inherit;letter-spacing:normal;text-transform:none}' +
     '.d2c h2,.d2c p{margin:0;padding:0}.d2c button{margin:0}' +
@@ -131,7 +138,7 @@
     '.d2c .d2c__sw[aria-checked="true"]{background:var(--d2c-accent);box-shadow:none}' +
     '.d2c__sw[aria-checked="true"]::after{transform:translateX(22px);content:"\\2713";background:var(--d2c-accent-ink);color:var(--d2c-accent);font:700 14px/22px system-ui,sans-serif;text-align:center}' +
     '.d2c__sw[disabled]{opacity:.5;cursor:not-allowed}' +
-    'html.d2c-wait .d2c{visibility:hidden!important}html.d2c-lock{padding-right:var(--d2c-sb,0)!important}html.d2c-lock,html.d2c-lock body{overflow:hidden!important;overscroll-behavior:none}' +
+    'html.d2c-wait .d2c{visibility:hidden!important}html.d2c-lock{padding-right:var(--d2c-sb,0)!important;scrollbar-gutter:auto!important}html.d2c-lock,html.d2c-lock body{overflow:hidden!important;overscroll-behavior:none}' +
     '.d2c .d2c__back{appearance:none;border:0;background:none;padding:0;margin:0 0 10px;color:var(--d2c-muted);cursor:pointer;font:500 14px/1 inherit}' +
     '@media (max-width:640px){.d2c{align-items:flex-end;padding:10px}.d2c__card{max-height:calc(100dvh - 20px)}' +
     '.d2c__foot{flex-direction:column-reverse}.d2c .d2c__btn{width:100%;min-width:0}.d2c__body{padding:16px 18px}.d2c__head{padding:14px 18px}}' +
@@ -252,8 +259,11 @@
      Szerokość paska z próbki, bo na telefonie okno bywa szersze od strony z innego powodu (za szeroka treść), a pasek nie zajmuje miejsca. */
   function barWidth() {
     var p = document.createElement('div'); p.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll;visibility:hidden';
-    document.body.appendChild(p); var has = p.offsetWidth > p.clientWidth; p.remove();
-    return has ? Math.max(0, window.innerWidth - H.clientWidth) : 0;
+    document.body.appendChild(p); var bar = p.offsetWidth - p.clientWidth; p.remove();
+    var free = window.innerWidth - H.clientWidth;
+    /* krótka strona z własnym scrollbar-gutter:stable: miejsce jest zarezerwowane, choć paska nie ma i różnica wynosi 0 */
+    if (free <= 0 && /stable/.test(getComputedStyle(H).scrollbarGutter || '')) free = bar;
+    return bar ? Math.max(0, free) : 0;
   }
   function lock() {
     var on = !!(LOCK && root && !root.hidden && !H.classList.contains('d2c-wait'));

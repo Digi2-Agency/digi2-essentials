@@ -274,6 +274,16 @@ test.describe('consent banner: look from the page', () => {
     const s = await look(browser, baseURL, 'data-radius="5px;}body{display:none}" data-accent="#0a0a0a;color:red"');
     expect(s.ink).toBe(DARK_INK); expect(s.bg).toBe(WHITE);
   });
+
+  test('a wrong or empty value gives the default, not an invisible button', async ({ browser, baseURL }) => {
+    const std = { main: 'rgb(29, 78, 216)', mainInk: WHITE, second: 'rgb(29, 78, 216)', bg: WHITE, r: '14px', btnR: '8px', ink: DARK_INK };
+    for (const v of ['#12', 'niebieski', ' ', '"', '/*', 'rgb(1,2,3', 'red}', '\\']) {
+      const q = v.includes('"') ? "'" : '"';
+      expect(await look(browser, baseURL, ['accent', 'accent-ink', 'font', 'radius', 'btn-radius'].map((k) => `data-${k}=${q}${k === 'font' && /^[#n]/.test(v) ? '1' : v}${q}`).join(' ')), v).toMatchObject(std);
+    }
+    for (const v of ['', ' niebieski', '#12']) expect(await look(browser, baseURL, '', `:root{--d2-cookies-accent:${v};--d2-cookies-accent-ink:${v};--d2-cookies-bg:${v};--d2-cookies-ink:${v}}`), 'variable: ' + v).toMatchObject(std);
+    expect(await look(browser, baseURL, 'data-theme="dark"', ':root{--d2-cookies-bg:;--d2-cookies-ink:}')).toMatchObject({ bg: 'rgb(17, 17, 19)', ink: WHITE });
+  });
 });
 
 // 0.1.14: 0.1.7 to 0.1.13 left a bright strip of the scrollbar's width next to the dim.
@@ -293,6 +303,17 @@ test.describe('consent banner: scroll lock', () => {
     await x.page.evaluate(() => d2Cookies.open()); await x.page.evaluate(() => d2Cookies.open());
     const c = await size(x.page); expect(c.dim).toBe(c.win); expect(c.main, 'opened twice').toBe(b.main);
     await x.koniec(); await browser.close();
+  });
+
+  test('a page with its own scrollbar-gutter: no strip, no jump', async ({ playwright, launchOptions, baseURL }) => {
+    const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+    for (const main of ['', 'main{height:10px}']) {
+      const x = await start(browser, baseURL, {}); x.page.__html = long('', '::-webkit-scrollbar{width:12px}html{scrollbar-gutter:stable}' + main); await x.wejdz();
+      const a = await size(x.page); await x.page.click('[data-d2c=all]'); const b = await size(x.page);
+      expect(b.main).toBeLessThan(b.win); expect(a.dim).toBe(a.win); expect(a.main).toBe(b.main);
+      await x.koniec();
+    }
+    await browser.close();
   });
 
   test('short page: no place kept; data-scroll-lock="0": nothing touched', async ({ browser, baseURL }) => {

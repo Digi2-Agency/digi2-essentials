@@ -4,7 +4,7 @@
   "current": "0.1.14",
   "versions": {
     "0.1.14": {
-      "sri": "sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z",
+      "sri": "sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb",
       "source": "this repo; look from the page (Filip, webflow PR 225), no bright strip next to the dim"
     },
     "0.1.13": {

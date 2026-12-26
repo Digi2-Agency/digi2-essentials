@@ -399,14 +399,13 @@ page's head before the change, whatever the list says.
 **2. GTM. 3. Banner:**
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.18.0/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z" crossorigin="anonymous"
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"
+  integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
-- This SRI is banner 0.1.14, shipped **from library v1.18.0** (until that release
-  the address gives 404). v1.17.0 ships banner 0.1.13 with another SRI, listed in
-  `versions.json`. Change the tag and the SRI together: with a
+- This SRI is banner 0.1.13, shipped **from library v1.17.0**. Banner 0.1.14 is
+  not released yet; its SRI is in `versions.json` and goes here with the release. Change the tag and the SRI together: with a
   mismatch the browser blocks the file and the page has no consent banner.
 - Always a pinned library version with `integrity`. Never `@latest`, `@main`
   or a commit: a banner that changes under a page changes what visitors agreed to.
@@ -472,9 +471,14 @@ the window looks like 0.1.13. Design by Filip (webflow PR 225).
 - CSS reads the variables, not JS, so a stylesheet loaded after the banner works.
 - `data-font="inherit"` = the font of `<body>`. In the variable give the font
   name: `--d2-cookies-font: inherit` means "no value" in CSS, so the system font.
-- A light accent given as a CSS variable or not in hex is not recognised: set the
-  accent ink yourself, and check the outlined button, whose text is the accent.
-- `; { } < > \` are removed from attribute values.
+- **A light accent given as a CSS variable or not in hex is not recognised**: white
+  text on it is not readable. Set `--d2-cookies-accent-ink` too, or give the accent
+  as `data-accent` in hex; that also fixes the outlined button, whose text is the
+  accent.
+- A value the browser does not accept (a typo, a number without a unit, an open
+  quote) is skipped: the CSS variable or the default is used. An empty or wrong
+  colour in the variable gives the default too (`@property`; Safari before 16.4 and
+  Firefox before 128 do not know it).
 
 Re-open: `#consentsIcon`, `.open-consent-trigger`, `[data-d2-cookies="open"]`,
 `window.d2Cookies.open()`.

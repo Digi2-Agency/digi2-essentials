@@ -24,10 +24,12 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   Nowe ustawienia: `data-accent-ink`, `data-font`, `data-radius`,
   `data-btn-radius`, `data-theme="dark"`, a zamiast atrybutów zmienne CSS strony
   `--d2-cookies-*`. Przy otwartym banerze na komputerze nie ma już po prawej
-  jasnego paska 15 px. SRI banera 0.1.14 `sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z`.
+  jasnego paska 15 px. SRI banera 0.1.14 `sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb`.
   **Przy podbijaniu wersji:** bez nowych ustawień okno wygląda jak w 0.1.13, a na
   komputerze stoi na środku całego ekranu, czyli do 8 px dalej w prawo. Jasny
   `data-accent` (żadna strona dziś takiego nie ma) dostaje ciemne napisy.
+  Jasny akcent w zmiennej CSS wymaga też `--d2-cookies-accent-ink`, inaczej biały
+  napis jest nieczytelny. Adres i SRI w dokumentacji zmieniają się przy wydaniu.
   Elementy strony z `position: fixed` są przy otwartym banerze szersze o pasek
   przewijania. Zapis zgody bez zmian.
 

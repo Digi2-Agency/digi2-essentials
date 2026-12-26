@@ -15,7 +15,7 @@ const VERSIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'webflow-scripts', '
 // Written here on purpose, not read from versions.json only: a changed file
 // must fail until someone updates both on purpose (new SRI = every page that
 // pins the banner has to change its tag).
-const EXPECTED = { version: '0.1.14', sri: 'sha384-fPjhmC7173W8LFoJNFsZlUPUefodquI9yJ57abWfuW8p7KOpURLKcNwNk5pP8M8z' };
+const EXPECTED = { version: '0.1.14', sri: 'sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb' };
 
 const sri = (file) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
 
@@ -30,18 +30,31 @@ test('the served file has the SRI recorded in the repo', () => {
   assert.equal(VERSIONS.versions[VERSIONS.current].sri, EXPECTED.sri);
 });
 
-// The install tag in the docs is copied to client pages: with an old hash the
-// browser refuses the file and the page has no banner.
+// The install tag in the docs is copied to client pages: with a wrong hash the
+// browser refuses the file, with a tag that does not exist it gets 404, and the
+// page has no banner either way. While the current banner waits under
+// "Niewydane", the docs keep the last released one; moving the entry under a
+// version (first step of a release) makes this fail until the docs follow.
+const CHANGELOG = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const waiting = CHANGELOG.split(/^## /m).find((s) => s.startsWith('Niewydane')) || '';
+const isWaiting = waiting.includes('Baner zgód ' + EXPECTED.version);
 for (const [doc, version] of [
   ['README.md', /the current version is \*\*([\d.]+)\*\*/],
   ['docs.html', /Current version: (\d+\.\d+\.\d+)/],
   ['docs/data2.js', /Obecna wersja: (\d+\.\d+\.\d+)/],
 ]) {
-  test('the install tag and the version in ' + doc + ' are the served ones', () => {
+  test('the install tag in ' + doc + ' is a released one with its own SRI, the version is the current one', () => {
     const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
     const hashes = text.match(/sha384-[A-Za-z0-9+/]{64}/g) || [];
     assert.ok(hashes.length > 0, 'no SRI in ' + doc);
-    hashes.forEach((h) => assert.equal(h, EXPECTED.sri));
+    const [shown] = Object.entries(VERSIONS.versions).find(([, v]) => v.sri === hashes[0]) || [];
+    assert.ok(shown, 'unknown SRI in ' + doc);
+    hashes.forEach((h) => assert.equal(h, hashes[0]));
+    assert.equal(shown === EXPECTED.version, !isWaiting, doc + ' shows banner ' + shown);
+    assert.match(text, new RegExp('(This SRI is banner|Ta suma to baner) ' + shown.replace(/\./g, '\\.') + ','));
+    const tags = [...text.matchAll(/digi2-essentials@(v[\d.]+)\/dist\/consent/g)].map((m) => m[1]);
+    assert.ok(tags.length > 0, 'no install tag in ' + doc);
+    tags.forEach((t) => assert.ok(CHANGELOG.includes('\n## ' + t + ' '), t + ' is not a released version'));
     assert.equal((text.match(version) || [])[1], EXPECTED.version);
   });
 }
