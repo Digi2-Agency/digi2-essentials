@@ -16,7 +16,16 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## v1.17.0 — wersja stabilna (`@latest`), wydanie po „AKCEPTUJĘ” właściciela; baner zgód 0.1.13 („Alle ablehnen” w oknie po niemiecku, niepełny zapis to nie decyzja, data z przyszłości), `d2-gtm` odwołuje wygasłą zgodę; strony bez `d2-gtm` i bez banera z biblioteki działają jak dotąd
+## Niewydane
+
+- **Wydanie cofające złą wersję czyści CDN** (uwaga z recenzji PR 124; tylko
+  `scripts/release.sh`, na stronach nic się nie zmienia). Skrypt porównuje
+  `dist/` z najwyższym stabilnym tagiem na origin, czyli z tym, co podawał
+  `@latest`. Dotąd brał najbliższy tag w historii gałęzi, więc wydanie z
+  `release/vX.Y.Z` od ostatniej dobrej wersji nie czyściło nic i zły plik
+  zostawał na CDN do 12 godzin.
+
+## v1.17.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.17.0, Piotr” 2026-12-26; baner zgód 0.1.13 („Alle ablehnen” w oknie po niemiecku, niepełny zapis to nie decyzja, data z przyszłości), `d2-gtm` odwołuje wygasłą zgodę; strony bez `d2-gtm` i bez banera z biblioteki działają jak dotąd
 
 **Baner 0.1.13 jest w bibliotece od v1.17.0.** v1.16.0 ma baner 0.1.10 z inną
 sumą, więc numer wersji i `integrity` zmienia się na stronie razem: przy
@@ -27,7 +36,9 @@ Wersje 0.1.11 i 0.1.12 nie mają własnego wydania.
   (Piotr 2026-12-25, czat wordpress: tylko niemiecka wersja okna; angielskie
   bez zmian potwierdził w czacie digi2-essentials). Przycisk jest na pierwszym
   ekranie i wygląda jak „Alle akzeptieren”. Jedno kliknięcie zamyka okno i
-  zapisuje odmowę: zostają tylko niezbędne cookies. Okno po polsku i angielsku
+  zapisuje odmowę: zostają tylko niezbędne cookies. Tekst niemieckiego okna
+  wspomina o odmowie, a powyżej 640 px trzy przyciski stoją w jednym rzędzie.
+  Okno po polsku i angielsku
   działa jak dotąd.
   **Przy podbijaniu wersji:** baner jest osobnym plikiem z przypiętą wersją i
   `integrity`, więc na żadnej stronie nie zmieni się sam. Strona z niemieckim

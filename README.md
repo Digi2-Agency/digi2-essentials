@@ -6509,7 +6509,13 @@ their cache says. Instead:
 2. `@latest`: release a fix forward. Branch `release/vX.Y.(Z+1)` from the last
    good tag (or revert the bad commits on `main`), add a CHANGELOG entry
    ("wycofanie vX.Y.Z: …"), and run `scripts/release.sh vX.Y.(Z+1) "…"` — it
-   runs the gate, tags, pushes and purges the changed `dist/` files.
+   runs the gate, tags, pushes and purges the `dist/` files that differ from
+   the version `@latest` served until then (the highest stable tag on origin).
+   Up to v1.17.0 the script compared with the nearest tag in the branch history:
+   on a branch cut from the last good tag it saw no difference and purged
+   nothing. A release branch cut from an older tag carries the old script, so
+   take the current one first:
+   `git checkout origin/main -- scripts/release.sh`, and commit it.
 3. Returning visitors may keep the bad file for up to 7 days
    (`max-age=604800`): a site that cannot wait pins the good version (step 1).
 
