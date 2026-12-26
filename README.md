@@ -341,11 +341,14 @@ In `<head>`, synchronous (no `async`, no `defer`), in this order:
 `consent default` script, GTM, banner.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@vX.Y.Z/dist/consent/d2-cookies-banner.js"
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.17.0/dist/consent/d2-cookies-banner.js"
   integrity="sha384-h+/wdFofIUkK5FAqZxHxIZtEcZm45gCiEqBhpo5rKj4BY8zKGMPAXCe4sFvD7+Ef" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
+- This SRI is banner 0.1.13, shipped **from library v1.17.0**. v1.16.0 ships
+  banner 0.1.10 with another SRI. Change the tag and the SRI together: with a
+  mismatch the browser blocks the file and the page has no consent banner.
 - Always a pinned library version with `integrity`. Never `@latest`, `@main`
   or a commit: a banner that changes under a page changes what visitors agreed to.
 - The banner version and its SRI live in `webflow-scripts/consent/versions.json`;
