@@ -880,6 +880,9 @@
       { g: 'Zachowanie', a: 'data-scroll-lock', v: '0', el: 'tag script banera', d: 'Bez blokady przewijania.' },
       { g: 'Zachowanie', a: 'data-preview', v: 'd2cookies', el: 'tag script banera', d: 'Tylko z ?d2cookies=1.' },
       { g: 'Zachowanie', a: 'data-d2-cookies', v: 'open', el: 'link lub przycisk', d: 'Otwiera ustawienia (też #consentsIcon, .open-consent-trigger, window.d2Cookies.open()).' }
+    ],
+    examples: [
+      { title: 'Consent default w head, przed GTM (1.0.0)', desc: 'Wklejany wprost, nie z CDN: zablokowany plik zostawiłby GTM bez ustawień, a tagi Google działają wtedy jak po zgodzie. Tylko czyta zapis. Zgoda starsza niż 365 dni, zapis uszkodzony, niepełny albo zablokowana pamięć = wszystko <code>denied</code>. Starego klucza <code>consentMode</code> nie czyta. Wymaga banera 0.1.13 na tej samej stronie.', code: "<!-- d2-consent-default 1.0.0: Consent Mode v2 PRZED GTM. Źródło: digi2-essentials, webflow-scripts/consent/head-consent-default.html -->\n<script>\nwindow.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\n(function(){var s=null,r,d;try{r=localStorage.getItem('consentModeV2');s=JSON.parse(r);}catch(e){}\ntry{d=JSON.parse(localStorage.getItem('consentModeV2:savedAt'));if(d&&d.h===r&&Number(d.t)&&Date.now()-Number(d.t)>365*86400000)s=null;}catch(e){}\nif(!s||['analytics_storage','ad_storage'].some(function(k){return s[k]!=='granted'&&s[k]!=='denied';}))s=null;\nvar m={'ad_personalization':'denied','ad_storage':'denied','ad_user_data':'denied','analytics_storage':'denied','personalization_storage':'denied','functionality_storage':'denied','security_storage':'denied'};\nfor(var k in m)if(s&&s[k]==='granted')m[k]='granted';\ngtag('consent','default',m);})();\n<\/script>" }
     ]
   };
 

@@ -226,6 +226,31 @@ test.describe('consent banner: "Alle ablehnen"', () => {
   });
 });
 
+// The consent default script from the docs, then gtm.js, then the banner.
+test.describe('consent default in the head + banner', () => {
+  const SNIPPET = require('fs').readFileSync(require('path').join(__dirname, '../../webflow-scripts/consent/head-consent-default.html'), 'utf8');
+  const page = () => html('banner').replace(`<script>${HEAD}</script>`, () => SNIPPET + "<script>dataLayer.push({event:'gtm.js'})</script>");
+  const def = (s) => s.dl[0][2];
+
+  test('366 days: denied before gtm.js, the banner clears the record and asks', async ({ browser, baseURL }) => {
+    const x = await start(browser, baseURL, { [V2]: TAK, [AT]: data(366, TAK), consentMode: TAK });
+    x.page.__html = page(); const s = await x.wejdz();
+    expect(s.dl[0].slice(0, 2)).toEqual(['consent', 'default']); expect(s.dl[1].event).toBe('gtm.js');
+    expect(Object.values(def(s))).toEqual(Array(7).fill('denied'));
+    expect(s.baner).toBe(true); expect(s.ls).toEqual({}); expect(ev(s).length).toBe(1);
+    await x.koniec();
+  });
+
+  test('valid choice: granted before gtm.js, no banner; broken or incomplete: denied and the banner', async ({ browser, baseURL }) => {
+    for (const [raw, ok] of [[TAK, true], ['{zepsute', false], ['{"analytics_storage":"granted"}', false]]) {
+      const x = await start(browser, baseURL, { [V2]: raw, [AT]: data(10, raw) });
+      x.page.__html = page(); const s = await x.wejdz();
+      expect(def(s).analytics_storage, raw).toBe(ok ? 'granted' : 'denied'); expect(s.baner, raw).toBe(!ok);
+      await x.koniec();
+    }
+  });
+});
+
 // consentModeV2:savedAt = { t, h } in both codes: a date written by one is
 // honoured by the other (same expiry, no reset of a fresh date).
 test.describe('consent banner and d2-gtm: one savedAt format', () => {

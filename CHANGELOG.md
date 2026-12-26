@@ -18,6 +18,14 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Niewydane
 
+- **Wspólny skrypt `consent default` do head, przed GTM (1.0.0)**: propozycja
+  z CRM 7dc5a212, punkt 2. Zgoda starsza niż rok, uszkodzony albo niepełny
+  zapis i zablokowana pamięć to odmowa, zanim ruszy GTM. Treść w README i
+  `docs.html`, baner zgód → Install.
+  **Przy podbijaniu wersji:** nic nie zmienia się samo, skrypt wkleja się w head
+  strony razem z banerem 0.1.13. Strona, która czytała stary klucz
+  `consentMode`, przestaje to robić: baner i tak pyta takiego gościa.
+
 - **Wydanie cofające złą wersję czyści CDN** (uwaga z recenzji PR 124; tylko
   `scripts/release.sh`, na stronach nic się nie zmienia). Skrypt porównuje
   `dist/` z najwyższym stabilnym tagiem na origin, czyli z tym, co podawał
