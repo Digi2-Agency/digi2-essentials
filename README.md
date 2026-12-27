@@ -3191,6 +3191,43 @@ What else to know:
   of the keyboard), Chrome address autofill, 1Password, Bitwarden, LastPass and a
   screen reader.
 
+### Consent text in the submission (v1.21)
+
+On by default, for every form on a page with `d2-forms`, no `create()` needed.
+A ticked consent box `X` adds a hidden field `X_text` with the sentence the
+visitor sees next to it, so the lead carries what was agreed to, not only `true`:
+
+```
+ZGODA_TELEFON       true
+ZGODA_TELEFON_text  I agree to be called about the offer.
+```
+
+- **Consent box:** `d2-consent-item`, or a `name` / `data-name` starting with
+  `consent` or `zgod` (any case). Never `d2-consent-master` and never a name
+  ending in `_ALL` or `WSZYSTKIE` (a "tick all" box).
+- **Name:** `name` + `_text`, and `data-name` + `_text` when the box has a
+  `data-name` (that is the one Webflow sends).
+- **In the text:** the visible words of the label exactly as written in the page,
+  with whitespace collapsed; the asterisk, when it is a character in the text;
+  the text of links, without the address; text cut off only by CSS
+  (`line-clamp`, `text-overflow`). `text-transform` is not applied.
+- **Not in the text:** parts hidden by `display: none`, `visibility: hidden`,
+  `opacity: 0` or a 1 px box (error messages, a folded rest of the sentence),
+  buttons, an element that only says "Rozwiń", "Zwiń", "Więcej", "Read more"…,
+  and anything drawn by CSS (`::before`).
+- **A sentence folded with `display: none` is sent the way it looks at the
+  moment of sending:** folded = the short version, unfolded = the whole.
+- **Webflow's own label with just the field name, the sentence in a separate
+  element:** taken from the closest wrapper (up to 3 levels) that holds this one
+  field and no other. Nothing readable there = no `X_text`, never a guess
+  (`digi2.log` says which field).
+- Written on submit before any handler of the form, and after every change of a
+  checkbox. Unticked, disabled or reset = the field is gone.
+- A field `X_text` the site already has is left alone.
+- Validation and sending are untouched; an error in this code never stops a submit.
+- **Off:** `d2-form-consent-text="false"` on the form, its wrapper or `<body>`.
+- Notification e-mails that list all fields get one more line per ticked consent.
+
 ### Auto-Injected Hidden Inputs
 
 Names are **uppercase** — this table used to list them lowercase with a

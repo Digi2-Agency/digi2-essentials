@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sandbox: bramka wydania — treść zgody w zgłoszeniu (d2-forms)</title>
+<!--
+  Strona kontroli przed wydaniem (tests/browser/gate.spec.js). Formularze są
+  fikcyjne i niczego nie wysyłają: atrapa na dole czyta pola w fazie bubble,
+  jak webflow.js, i zapisuje je w window.wyslane.
+-->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 Arial, sans-serif; }
+  label { display: block; margin: 8px 0; }
+  .ukryte { display: none; }
+  .niewidoczne { visibility: hidden; }
+  .tylko-czytnik { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .duze { text-transform: uppercase; }
+  .zwiniete { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; width: 160px; }
+</style>
+<script src="../dist/digi2-loader.min.js" d2-forms></script>
+</head>
+<body>
+
+<form id="glowny">
+  <label><input type="checkbox" name="CONSENT_MASTER" d2-consent-master="k" id="master"> <span>Zaznacz wszystkie</span></label>
+  <label><input type="checkbox" name="CONSENT_GDPR" d2-consent-item="k" id="gdpr"><span>*Zgoda   na
+    kontakt. <a href="#p">Polityka prywatności</a></span><span class="ukryte">To pole jest wymagane</span></label>
+  <label><input type="checkbox" name="CONSENT_PHONE" d2-consent-item="k" id="phone"><span>Zgoda na telefon<span class="ukryte" id="reszta"> od firmy Przykład</span>.
+    <span id="rozwin">Rozwiń</span></span></label>
+  <label><input type="checkbox" name="ZGODY_WSZYSTKIE" id="zbiorczy"><span>Zgadzam się na wszystkie poniższe</span></label>
+  <label><input type="checkbox" name="NEWSLETTER" id="obce"><span>Zapisz mnie</span></label>
+  <label><input type="checkbox" name="ZGODA_EMAIL" id="email"><span class="duze zwiniete">Zgoda na e-mail z ofertą, która nie mieści się w jednej linii</span><i class="niewidoczne">x1</i><i class="tylko-czytnik">x2</i></label>
+  <button type="submit">Wyślij</button>
+</form>
+
+<!-- Etykieta Webflow z samą nazwą pola, zdanie obok; inna nazwa w data-name. -->
+<form id="obok">
+  <div><label class="w-checkbox"><input type="checkbox" name="checkbox" data-name="Zgoda marketing" id="mk"><span class="w-form-label">Checkbox</span></label><p>Zgoda na oferty.</p></div>
+  <div><label class="w-checkbox"><input type="checkbox" name="ZGODA_X" data-name="ZGODA_X" id="bez"><span>ZGODA_X</span></label></div>
+  <div><input name="INNE"><label class="w-checkbox"><input type="checkbox" name="ZGODA_Y" id="inne"><span>ZGODA_Y</span></label><p>Opis innego pola.</p></div>
+  <p>Tekst formularza, który nie jest zgodą.</p>
+  <button type="submit">Wyślij</button>
+</form>
+
+<form id="wlasne">
+  <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zdanie ze strony</span></label>
+  <input type="hidden" name="CONSENT_GDPR_text" value="tekst wpisany przez stronę">
+  <button type="submit">Wyślij</button>
+</form>
+
+<div d2-form-consent-text="false">
+  <form id="wylaczony">
+    <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zdanie</span></label>
+    <button type="submit">Wyślij</button>
+  </form>
+</div>
+
+<div class="ukryte"><form id="zamkniety">
+  <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zgoda w zamkniętym oknie</span><span class="ukryte">Błąd</span></label>
+</form></div>
+
+<script>
+  window.wyslane = [];
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    window.wyslane.push(Object.fromEntries(new FormData(e.target)));
+  });
+</script>
+</body>
+</html>

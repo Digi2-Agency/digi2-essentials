@@ -83,6 +83,13 @@
  * create(): honeypot, minTime, spamMessage, waitMessage. Event: form:spam
  * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
  *
+ * Consent wording (v1.21), on by default: a ticked consent box X sends a hidden
+ * field X_text with the sentence the visitor sees next to it. Consent boxes:
+ * d2-consent-item, or a name / data-name starting with "consent" or "zgod".
+ * Never for d2-consent-master or a name ending in _ALL / WSZYSTKIE. A field
+ * X_text of your own is left alone. No sentence found = no field, never a guess.
+ *   d2-form-consent-text="false"   switch off (form, its wrapper or <body>)
+ *
  * With d2-phone (v1.16) the `phone` rule of its fields is the module's: errors
  * phoneShort / phoneLong / phoneCode / phoneZero, texts from d2-phone-message-*
  * or errorMessages. Without d2-phone nothing changes.
@@ -2852,6 +2859,137 @@
     return n;
   }
 
+  // ---------------------------------------------------------------------------
+  // Consent wording (v1.21): X_text next to every ticked consent box X
+  // ---------------------------------------------------------------------------
+  var CONSENT_NAME = /^(consent|zgod)/i;
+  var CONSENT_ALL_NAME = /(_all|wszystkie)$/i;
+  var CONTROLS = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea';
+  var NOT_WORDING = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|SVG|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/i;
+  // The whole text of an element that only opens or closes the rest.
+  var EXPANDER = /^[\s\W]*(rozwiń|zwiń|więcej|mniej|(czytaj|pokaż|zobacz) (więcej|mniej|całość)|(show|read|see|view) (more|less)|more|less|expand|collapse)[\s\W]*$/i;
+  var CONSENT_FIELD = 'd2-consent-text-field';
+
+  function _oneLine(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function _isConsentBox(box) {
+    if (box.type !== 'checkbox') return false;
+    if (box.hasAttribute('d2-consent-master') || box.hasAttribute('data-d2-consent-master')) return false;
+    var names = [box.name || '', box.getAttribute('data-name') || ''];
+    if (!names[0] && !names[1]) return false;
+    if (names.some(function (n) { return CONSENT_ALL_NAME.test(n); })) return false;
+    return box.hasAttribute('d2-consent-item') || box.hasAttribute('data-d2-consent-item')
+      || names.some(function (n) { return CONSENT_NAME.test(n); });
+  }
+
+  // Hidden on its own account. A form that is hidden as a whole (closed popup,
+  // earlier step) does not count: only elements inside the wording are asked.
+  function _isHiddenPart(el, style, rootHidden) {
+    if (style.display === 'none') return true;
+    if (style.visibility === 'hidden' && !rootHidden) return true;
+    if (style.opacity === '0') return true;
+    if (style.overflow === 'visible' || style.display === 'inline') return false;
+    return el.getClientRects().length > 0 && (el.offsetWidth <= 1 || el.offsetHeight <= 1);
+  }
+
+  // What can be read inside root, in order. Not innerText: that one returns the
+  // hidden parts too when the form is not displayed, and applies text-transform.
+  function _seenText(root, skip) {
+    var out = '';
+    var rootHidden = window.getComputedStyle(root).visibility === 'hidden';
+    (function walk(node) {
+      for (var n = node.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { out += n.nodeValue; continue; }
+        if (n.nodeType !== 1 || n === skip) continue;
+        if (n.tagName === 'BR') { out += ' '; continue; }
+        if (NOT_WORDING.test(n.tagName) || n.hasAttribute('d2-form-error-text')) continue;
+        var style = window.getComputedStyle(n);
+        if (_isHiddenPart(n, style, rootHidden) || EXPANDER.test(n.textContent)) continue;
+        var apart = !/^(inline|contents)$/.test(style.display);
+        if (apart) out += ' ';
+        walk(n);
+        if (apart) out += ' ';
+      }
+    })(root);
+    return _oneLine(out);
+  }
+
+  // The label; when it shows nothing but the field's name (Webflow's own label,
+  // with the sentence put next to it), the closest wrapper of this box alone.
+  function _consentWording(box) {
+    var junk = [box.name, box.getAttribute('data-name'), 'checkbox'].map(function (n) { return _oneLine(n).toLowerCase(); });
+    var usable = function (t) { return /[^\s\W\d_]/.test(t) && junk.indexOf(t.toLowerCase()) === -1; };
+    var labels = Array.prototype.slice.call(box.labels || []);
+    var own = box.closest('label');
+    if (own && labels.indexOf(own) === -1) labels.unshift(own);
+    for (var i = 0; i < labels.length; i++) {
+      var t = _seenText(labels[i]);
+      if (usable(t)) return t;
+    }
+    var from = own || box;
+    for (var el = from.parentElement, up = 0; el && el.tagName !== 'FORM' && up < 3; el = el.parentElement, up++) {
+      if (el.querySelectorAll(CONTROLS).length > 1) break;
+      var near = _seenText(el, own);
+      if (usable(near)) return near;
+    }
+    return '';
+  }
+
+  function syncConsentTexts(formEl) {
+    if (!formEl || formEl.tagName !== 'FORM') return 0;
+    var ours = Array.prototype.slice.call(formEl.querySelectorAll('input[' + CONSENT_FIELD + ']'));
+    var keep = [];
+    if (_spamAttr(formEl, 'd2-form-consent-text') !== 'false') {
+      var inputs = Array.prototype.slice.call(formEl.querySelectorAll('input'));
+      inputs.forEach(function (box) {
+        if (!box.checked || box.disabled || !_isConsentBox(box)) return;
+        var name = (box.name || box.getAttribute('data-name')) + '_text';
+        var shown = box.getAttribute('data-name');       // the name Webflow sends
+        var same = function (f) { return f.name === name; };
+        if (keep.some(same)) return;
+        if (inputs.some(function (f) { return ours.indexOf(f) === -1 && (same(f) || (shown && f.getAttribute('data-name') === shown + '_text')); })) return;
+        var text = _consentWording(box);
+        if (!text) { _log('consent text not found → ' + box.name); return; }
+        var field = ours.filter(same)[0];
+        if (!field) {
+          field = document.createElement('input');
+          field.type = 'hidden';
+          field.name = name;
+          if (shown) field.setAttribute('data-name', shown + '_text');
+          field.setAttribute(CONSENT_FIELD, '');
+          formEl.appendChild(field);
+        }
+        field.value = text;
+        keep.push(field);
+      });
+    }
+    ours.forEach(function (f) { if (keep.indexOf(f) === -1) f.parentNode.removeChild(f); });
+    return keep.length;
+  }
+
+  function _syncConsentsSafely(formEl) {
+    // The wording is an extra: whatever goes wrong here, the form is sent.
+    try { return syncConsentTexts(formEl); }
+    catch (err) { console.warn('[digi2.forms] consent text skipped:', err); return 0; }
+  }
+
+  // On the document, capture phase: before any handler of the form reads it,
+  // and for forms added later. change: for a script that sends without submit.
+  function setupConsentTexts() {
+    if (!document.addEventListener) return;
+    document.addEventListener('submit', function (e) { _syncConsentsSafely(e.target); }, true);
+    document.addEventListener('change', function (e) {
+      var form = e.target && e.target.type === 'checkbox' && e.target.form;
+      if (form) _defer(function () { _syncConsentsSafely(form); });
+    }, true);
+    document.addEventListener('reset', function (e) {
+      var form = e.target;
+      _defer(function () { _syncConsentsSafely(form); });
+    }, true);
+  }
+
   function bootConsentMasters() {
     if (window.digi2 && window.digi2.forms) {
       window.digi2.forms.initConsentMasters();
@@ -2875,4 +3013,5 @@
   }
 
   setupFormDataCapture();
+  setupConsentTexts();
 })();

@@ -16,6 +16,18 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Niewydane — treść zaznaczonej zgody w zgłoszeniu
+
+- **`d2-forms`: zaznaczona zgoda `X` dokłada do zgłoszenia ukryte pole `X_text`**
+  ze zdaniem, które gość widzi obok, np. `ZGODA_TELEFON_text`. Działa **od razu
+  na każdym formularzu strony z `d2-forms`**, bez zmian na stronie. Dotyczy pól
+  z `d2-consent-item` i o nazwie od `consent` albo `zgod`; checkbox „zaznacz
+  wszystkie” treści nie daje. Walidacja i wysyłka bez zmian.
+  **Przy podbijaniu wersji:** w Webflow i w powiadomieniach mailowych dojdzie
+  jedno pole na każdą zaznaczoną zgodę. Zdanie zwinięte pod „Rozwiń” idzie
+  w wersji, którą widać w chwili wysłania. Wyłącznik:
+  `d2-form-consent-text="false"` na formularzu, wrapperze albo `<body>`.
+
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
 
 - **`d2-phone`: polski numer z zerem na początku ma własny komunikat**
