@@ -3213,7 +3213,7 @@ ZGODA_TELEFON_text_mode  full
 
 | `X_text_mode` | Meaning |
 |---|---|
-| `short` | the page has a folded part that is not in `X_text` |
+| `short` | something is not in `X_text`: a folded part, hidden words nothing recognised unfolds (an icon, an unusual link text), or a `d2-consent-text-skip` element |
 | `full` | the whole wording, all of it on the screen |
 | `full_folded` | the whole wording, but a part was still folded or cut off by CSS (`line-clamp`, ellipsis) |
 | `both` | two texts: what was on the screen and the whole wording |
@@ -3238,6 +3238,9 @@ ZGODA_TELEFON_text_mode  full
 - **Not in the text:** parts hidden by `display: none`, `visibility: hidden`,
   `opacity: 0` or a 1 px box, buttons, an element that only says "Rozwiń",
   "Read more"…, an element with `d2-consent-text-skip`, and anything drawn by CSS.
+- **The mode is there to be trusted:** in doubt it says `short`, never `full`. It sees
+  only the label or the marked element; a rest kept elsewhere on the page needs
+  `d2-consent-text` on an element that holds all of it.
 - **`full` and `both`** add the hidden parts only when the text has such a "Rozwiń"
   element, without error messages (class with `error` / `invalid`,
   `role="alert"`) and without the short ending shown only while folded (class

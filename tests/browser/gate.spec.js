@@ -1263,6 +1263,31 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
     expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'short', CONSENT_EMAIL_text_mode: 'full' });
   });
 
+  test('the mode never says "full" when a hidden or skipped part stayed out', async ({ page }) => {
+    await open(page);
+    const set = (v) => page.evaluate((m) => document.getElementById('uczciwe').setAttribute('d2-form-consent-text', m), v);
+    const got = async () => {
+      const s = await send(page, 'uczciwe');
+      return Object.fromEntries(Object.keys(texts(s)).map((k) => [k.slice(8, -5), s[k] + ' | ' + s[k + '_mode']]));
+    };
+    const short = { NAPIS: 'Zgoda. Pełna treść | short', IKONA: 'Zgoda. + | short', SKIP: 'Zgoda. | short', DETAILS: 'Zgoda. Szczegóły | short', CALA: 'Zgoda. | full' };
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. Reszta. | short', DETAILS_OK: 'Zgoda. Reszta. Koniec. | full_folded' });
+    await set('both');
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. | short', DETAILS_OK: 'Zgoda. Pełna treść pod „Rozwiń”: Zgoda. Reszta. Koniec. | both' });
+    await set('visible');
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. | short', DETAILS_OK: 'Zgoda. | short' });
+    // Everything unfolded: nothing is missing any more.
+    await page.evaluate(() => {
+      document.querySelectorAll('#uczciwe .ukryte').forEach((x) => { if (x.textContent === 'Reszta.') x.classList.remove('ukryte'); });
+      document.querySelectorAll('#uczciwe details').forEach((x) => { x.open = true; });
+    });
+    const all = await got();
+    expect(all.IKONA).toBe('Zgoda. +Reszta. | full');
+    expect(all.DETAILS).toBe('Zgoda. Szczegóły Reszta. | full');
+    expect(all.DETAILS_OK).toBe('Zgoda. Reszta. Koniec. | full');
+    expect(all.SKIP_FOLD).toBe('Zgoda. Reszta. | short');
+  });
+
   test('"both": two texts while folded, only the whole one when unfolded; the limit counts them together', async ({ page }) => {
     const warns = await open(page);
     await page.evaluate(() => document.getElementById('pelny').setAttribute('d2-form-consent-text', 'both'));

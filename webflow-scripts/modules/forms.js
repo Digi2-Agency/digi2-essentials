@@ -98,7 +98,7 @@
  *   d2-consent-text="X"             the element with the sentence of box X, when
  *                                   its label does not hold it
  *   d2-consent-text-skip            inside the wording: leave this element out
- * X_text_mode: "short" = a folded part is not in X_text, "full" = the whole
+ * X_text_mode: "short" = a hidden or skipped part is not in X_text, "full" = the whole
  * wording and all of it was on the screen, "full_folded" = the whole wording,
  * a part of it still folded or cut off by CSS, "both" = the two texts.
  *
@@ -2882,7 +2882,9 @@
   var CONSENT_FIELD = 'd2-consent-text-field';
   // "full": never part of the whole wording. hide-text, …short: the ending
   // shown only while the sentence is folded.
-  var FOLD_NOISE = /error|invalid|hide-text|short/i;
+  var FIELD_STATE = [d2sel('d2-form-error'), d2sel('d2-form-error-text'), d2sel('d2-form-success')].join(', ');
+  var FORM_ERROR = /error|invalid/i;
+  var FOLD_NOISE = /hide-text|short/i;
   // \p{L} as a string: a literal would break the whole file in an old browser.
   // Without it every character above ASCII counts as a letter.
   var LETTER = (function () {
@@ -2922,23 +2924,34 @@
   // What can be read inside root, in order. Not innerText: that one returns the
   // hidden parts too when the form is not displayed, and applies text-transform.
   // full: hidden parts count too, but only where something unfolds them.
-  function _seenText(root, full, junk) {
+  // left: gets .out = true when words that may belong to the wording were not
+  // taken, so nobody calls the result the whole of it.
+  function _seenText(root, full, junk, left) {
     var unfolds = full && Array.prototype.some.call(root.querySelectorAll('*'), function (n) { return EXPANDER.test(n.textContent); });
     var out = '';
     var rootHidden = window.getComputedStyle(root).visibility === 'hidden';
+    var leave = function (n) { if (left && HAS_WORDS.test(n.textContent)) left.out = true; };
     (function walk(node) {
+      // The content of a closed <details> has no style that says it is hidden.
+      var closed = node.tagName === 'DETAILS' && !node.open;
       for (var n = node.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 3) { out += n.nodeValue; continue; }
+        if (n.nodeType === 3) {
+          if (!closed || unfolds) out += n.nodeValue;
+          else leave(n);
+          continue;
+        }
         if (n.nodeType !== 1) continue;
         if (n.tagName === 'BR') { out += ' '; continue; }
-        if (NOT_WORDING.test(n.tagName) || n.hasAttribute('d2-form-error-text') || n.hasAttribute('d2-consent-text-skip')) continue;
+        if (NOT_WORDING.test(n.tagName) || n.matches(FIELD_STATE)) continue;
+        if (n.hasAttribute('d2-consent-text-skip')) { leave(n); continue; }
         var style = window.getComputedStyle(n);
         if (EXPANDER.test(n.textContent)) continue;
-        if (unfolds && (n.getAttribute('role') === 'alert' || FOLD_NOISE.test(n.getAttribute('class') || ''))) continue;
-        if (_isHiddenPart(n, style, rootHidden)) {
+        var note = n.getAttribute('role') === 'alert' || FORM_ERROR.test(n.getAttribute('class') || '');
+        if (unfolds && (note || FOLD_NOISE.test(n.getAttribute('class') || ''))) continue;
+        if ((closed && n.tagName !== 'SUMMARY') || _isHiddenPart(n, style, rootHidden)) {
           // A hidden asterisk or field name is not the folded rest.
-          var folded = _oneLine(n.textContent).toLowerCase();
-          if (!unfolds || !HAS_WORDS.test(folded) || junk.indexOf(folded) !== -1) continue;
+          if (note || junk.indexOf(_oneLine(n.textContent).toLowerCase()) !== -1 || !HAS_WORDS.test(n.textContent)) continue;
+          if (!unfolds) { leave(n); continue; }
         }
         var apart = !/^(inline|contents)$/.test(style.display);
         if (apart) out += ' ';
@@ -2990,13 +3003,14 @@
     var best = { text: '', mode: '' };
     _consentSources(formEl, box).forEach(function (el) {
       var seen = _seenText(el, false, junk);
-      var whole = _seenText(el, true, junk);
-      var two = mode === 'both' && seen !== whole;
-      var text = two ? seen + CONSENT_FOLDED + whole : mode === 'visible' ? seen : whole;
+      var left = {};
+      var whole = _seenText(el, true, junk, left);
+      var two = mode === 'both' && seen !== whole && !left.out;
+      var text = two ? seen + CONSENT_FOLDED + whole : mode === 'visible' || (mode === 'both' && left.out) ? seen : whole;
       if (!HAS_WORDS.test(text) || junk.indexOf(text.toLowerCase()) !== -1) return;
       // Two labels: "Consent" and the sentence. The longer one is the sentence.
       if (text.length <= best.text.length) return;
-      best = { text: text, mode: two ? 'both' : text !== whole ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full') };
+      best = { text: text, mode: two ? 'both' : text !== whole || left.out ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full') };
     });
     return best;
   }

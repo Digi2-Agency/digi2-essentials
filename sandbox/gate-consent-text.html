@@ -26,12 +26,12 @@
 <form id="glowny" d2-form-consent-text="visible">
   <label><input type="checkbox" name="CONSENT_MASTER" d2-consent-master="k" id="master"> <span>Zaznacz wszystkie</span></label>
   <label><input type="checkbox" name="CONSENT_GDPR" d2-consent-item="k" id="gdpr"><span>*Zgoda   na
-    kontakt. <a href="#p">Polityka prywatności</a></span><span class="ukryte">To pole jest wymagane</span></label>
+    kontakt. <a href="#p">Polityka prywatności</a></span><span class="ukryte pole-error">To pole jest wymagane</span></label>
   <label><input type="checkbox" name="CONSENT_PHONE" d2-consent-item="k" id="phone"><span>Zgoda na telefon<span class="ukryte" id="reszta"> od firmy Przykład</span>.
     <span id="rozwin">Rozwiń</span></span></label>
   <label><input type="checkbox" name="ZGODY_WSZYSTKIE" id="zbiorczy"><span>Zgadzam się na wszystkie poniższe</span></label>
   <label><input type="checkbox" name="NEWSLETTER" id="obce"><span>Zapisz mnie</span></label>
-  <label><input type="checkbox" name="ZGODA_EMAIL" id="email"><span class="duze zwiniete">Zgoda na e-mail z ofertą, która nie mieści się w jednej linii</span><i class="niewidoczne">x1</i><i class="tylko-czytnik">x2</i></label>
+  <label><input type="checkbox" name="ZGODA_EMAIL" id="email"><span class="duze zwiniete">Zgoda na e-mail z ofertą, która nie mieści się w jednej linii</span><i class="niewidoczne pole-error">x1</i><i class="tylko-czytnik pole-error">x2</i></label>
   <button type="submit">Wyślij</button>
 </form>
 
@@ -63,14 +63,24 @@
 </div>
 
 <div d2-form-consent-text="full"><form id="pelny">
-  <label><input type="checkbox" name="CONSENT_GDPR" checked><span class="ukryte">CONSENT_GDPR</span><span>Zgoda <span class="zg__short">na telefon.</span> <a href="#">Rozwiń</a><span class="ukryte">firmie Przykład na telefon.</span><b class="ukryte">*</b></span><span class="ukryte pole-error">Zaznacz zgodę</span><i d2-consent-text-skip>pomiń</i></label>
-  <label><input type="checkbox" name="CONSENT_EMAIL" checked><span>Zgoda na e-mail</span><span class="ukryte">Wymagane</span></label>
+  <label><input type="checkbox" name="CONSENT_GDPR" checked><span class="ukryte">CONSENT_GDPR</span><span>Zgoda <span class="zg__short">na telefon.</span> <a href="#">Rozwiń</a><span class="ukryte">firmie Przykład na telefon.</span><b class="ukryte">*</b></span><span class="ukryte pole-error">Zaznacz zgodę</span></label>
+  <label><input type="checkbox" name="CONSENT_EMAIL" checked><span>Zgoda na e-mail</span><span class="ukryte pole-error">Wymagane</span></label>
   <button type="submit">Wyślij</button>
 </form></div>
 
 <div class="ukryte" data-d2-form-consent-text="visible"><form id="zamkniety">
   <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zgoda w zamkniętym oknie</span><span class="ukryte">Błąd</span></label>
 </form></div>
+
+<form id="uczciwe" d2-form-consent-text="full">
+  <label><input type="checkbox" name="CONSENT_NAPIS" checked><span>Zgoda.</span> <a href="#">Pełna treść</a><span class="ukryte">Reszta.</span></label>
+  <label><input type="checkbox" name="CONSENT_IKONA" checked><span>Zgoda.</span> <a href="#">+</a><span class="ukryte">Reszta.</span></label>
+  <label><input type="checkbox" name="CONSENT_SKIP" checked><span>Zgoda.</span> <i d2-consent-text-skip>pomiń</i></label>
+  <label><input type="checkbox" name="CONSENT_SKIP_FOLD" checked><span>Zgoda.</span> <a href="#">Rozwiń</a><span class="ukryte">Reszta.</span><i d2-consent-text-skip>pomiń</i></label>
+  <label><input type="checkbox" name="CONSENT_DETAILS" checked><span>Zgoda.</span><details><summary>Szczegóły</summary>Reszta.</details></label>
+  <label><input type="checkbox" name="CONSENT_DETAILS_OK" checked><span>Zgoda.</span><details><summary>Rozwiń</summary>Reszta. <b>Koniec.</b></details></label>
+  <label><input type="checkbox" name="CONSENT_CALA" checked><span>Zgoda.</span><span class="ukryte">CONSENT_CALA</span><b class="ukryte">*</b><i role="alert" class="ukryte">Zaznacz</i><i data-d2-form-error>Wymagana</i><i d2-form-success>ok</i></label>
+</form>
 
 <form id="nazwy" d2-form-consent-text="visible">
   <label><input type="checkbox" name="checkbox" data-name="Zgoda A" checked><span>Zdanie A</span></label>
