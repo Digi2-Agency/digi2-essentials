@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane
+## v1.19.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.19.0, Piotr” 2026-12-27; dane lokalu w standardzie GA4 (domyślnie wyłączone), baner zgód 0.1.15 bez wewnętrznych zapisów w kodzie
 
 - **Dane lokalu w standardzie GA4 (`d2-datalayer-ecommerce`), domyślnie
   wyłączone** (CRM 2353d65b; wzór: repo silnika,
