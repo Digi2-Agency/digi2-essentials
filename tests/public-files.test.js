@@ -11,14 +11,15 @@ const ROOT = path.join(__dirname, '..');
 const L = '(?<![\\p{L}\\d_])'; // left and right edge of a word, Polish letters included
 const R = '(?![\\p{L}\\d_])';
 const ACTS = 'akceptacj[aięeą]|decyzj[aięeą]|poleceni[ea]m?|zleceni[ea]m?|prośb[aęy]';
-const CLIENTS = ['wielka-?16', 'wielka-?27', 'mapeciaki', 'rajska-?77', 'nightwave', 'magiczny-?lukecin', 'osiedlebo', 'osiedle-tu',
-  'osiedlelatawcow', 'villebo', 'newglasses', 'bernardynska', 'toscom', 'nowytarg', 'packprofil', 'herse', 'realco',
-  'apartamentyburano', 'nowapabianicka', 'art-biura'];
+// This repo is public: only sites it already names. The webflow repo checks the
+// published pages against the full list.
+const CLIENTS = ['wielka-?16', 'mapeciaki', 'rajska-?77', 'nightwave', 'magiczny-?lukecin', 'osiedlebo', 'osiedle-tu', 'osiedlelatawcow',
+  'bernardynska', 'toscom', 'nowytarg'];
 
 // "iu" ignores the case; a rule that needs a capital letter ("Decyzja Jana",
 // but not "czeka na decyzję obiektu") is "u" and spells both cases out.
 const RULES = {
-  person: new RegExp(L + '(Filip|Piotr|Grzegorz|Grzesiek|Grześ)(a|owi|em|ie|ka|kiem)?' + R, 'iu'),
+  person: new RegExp(L + '(Filip(a|owi|em|ie)?|Piotr(a|owi|em|ze)?|Grzegorz(a|owi|em|u)?|Grzesi(ek|a|em|owi|u)|Grześ(k(a|owi|iem|u))?)' + R, 'iu'),
   'PR number': /(?<![\p{L}\d_])PR[ -]?#?\d+|(pull|merge|issues?)(\/| #|\/#)\d+/u,
   'CRM or task number': new RegExp(L + 'CRM' + R + '|' + L + '[Zz][Aa][Dd][Aa][Nn][Ii][EeAaUu] [0-9a-f]{8}' + R, 'u'),
   approval: new RegExp('AKCEPTUJ[ĘE]' + R + '|' + L + 'AKCEPTACJ[AIĘEĄ]' + R, 'u'),
@@ -44,7 +45,7 @@ test('files that reach client pages carry no internal notes', () => {
 });
 
 const CAUGHT = {
-  person: ['projekt Filipa', 'FILIP: tak', 'PIOTR: tak', 'piotr:', 'dla Grześka'],
+  person: ['projekt Filipa', 'FILIP: tak', 'PIOTR: tak', 'piotr:', 'dla Grześka', 'Grześ', 'z Grześkiem', 'Grzesiowi', 'o Piotrze', 'Piotrowi', 'z Filipem', 'o Filipie', 'Grzegorzu', 'GRZEGORZA'],
   'PR number': ['webflow PR 225', 'PR #225', 'PR-225', 'PR225', 'github.com/x/y/pull/225', 'merge #225'],
   'CRM or task number': ['CRM 7dc5a212', 'zadanie 7dc5a212', 'Zadanie 5b620115', 'ZADANIE 5b620115'],
   approval: ['AKCEPTUJĘ demo', 'AKCEPTACJA: X', 'AKCEPTACJA KLIENTA'],
@@ -52,7 +53,7 @@ const CAUGHT = {
     'Decyzja z 27.12', 'Prośba klienta', 'Polecenie klienta', 'Zlecenie z 3.12', 'Zaakceptował klient', 'zaakceptowane przez X', 'zaakceptowana 3.12'],
   'approval or decision of a named person': ['po akceptacji Jana', 'Decyzja Jana', 'decyzja Jana', 'Polecenie Jana', 'na prośbę Anny'],
   'chat or session': ['Z czatu webflow', 'z czatu', 'W czacie', 'czat wlasciciel', 'https://claude.ai/code', 'session_01T7DQq5b2HiiY'],
-  'client site': ['wzór: wielka16.com', 'Wielka16', 'jak na mapeciaki.pl', 'Rajska77', 'magiczny-lukecin.webflow.io', 'herse.com', 'realco.pl', 'www.toscom.pl'],
+  'client site': ['wzór: wielka16.com', 'Wielka16', 'jak na mapeciaki.pl', 'Rajska77', 'magiczny-lukecin.webflow.io', 'www.toscom.pl', 'bernardynska.com'],
 };
 for (const [rule, texts] of Object.entries(CAUGHT)) {
   test('internal notes are caught: ' + rule, () => {
