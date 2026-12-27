@@ -66,7 +66,14 @@ test('the file says the version it is', () => {
 // Everyone can read these files on a client page: no names of people, PR or
 // CRM numbers, no other client's site (Piotr 2026-12-27, webflow chat).
 test('files that reach client pages carry no internal notes', () => {
-  const NOTES = /(?<!\p{L})(Filip(a|owi|em)?|Piotr(a|owi|em)?|Grzegorz(a|owi|em)?|CRM|AKCEPTUJĘ)(?!\p{L})|\bPR ?#?\d+|wielka16/u;
+  const NOTES = new RegExp([
+    '(?<!\\p{L})(Filip|Piotr|Grzegorz|Grzesiek|Grześ)(a|owi|em|ie|ka|kiem)?(?!\\p{L})',
+    '\\bPR ?#?\\d+', '(?<!\\p{L})CRM(?!\\p{L})', '(?<!\\p{L})zadani[ea] [0-9a-f]{8}\\b',
+    'AKCEPTUJ[ĘE](?!\\p{L})', '(?<!\\p{L})[Aa]kceptacj[aięeą] ?(:|\\p{Lu}\\p{Ll}|z \\d|z dnia)', 'zaakceptowa(ł|n[aey] (\\d|przez))',
+    '(?<!\\p{L})(decyzj[aięeą]|poleceni[ea]m?|zleceni[ea]m?|prośb[aęy]) (\\p{Lu}\\p{Ll}|klient|z \\d)',
+    '(?<!\\p{L})(z czatu|w czacie|czat (architekt|wlasciciel|webflow))', 'claude\\.ai/', 'Claude Code', 'session_[0-9A-Za-z]{10,}',
+    'wielka16',
+  ].join('|'), 'u');
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
     e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
   const files = walk(path.join(ROOT, 'dist')).concat(path.join(ROOT, 'webflow-scripts', 'consent', 'head-consent-default.html'));
