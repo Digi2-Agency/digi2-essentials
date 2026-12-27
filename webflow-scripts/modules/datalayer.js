@@ -45,6 +45,21 @@
  *   generate_lead fires on form_submit by default — see leadOn below.
  *   A/B variant shown   → experiment_impression
  *   A/B variant clicked → select_promotion
+ *
+ * Unit data as a GA4 item (v1.19, off by default):
+ *   <script src=".../digi2-loader.min.js" d2-cms d2-tabs d2-datalayer
+ *           d2-datalayer-ecommerce d2-datalayer-brand="Osiedle X"></script>
+ *   <div d2-cms-list="lokale" d2-datalayer-list-name="Mieszkania"
+ *        d2-datalayer-category="apartment"> … </div>
+ *
+ *   An expanded [d2-cms-item] then pushes, in this order:
+ *     { event: 'select_item', …flat item_* as always, ecommerce_follows: true }
+ *     { ecommerce: null, ecommerce_follows: null }
+ *     { event: 'd2_view_item', …the same flat item_*,
+ *       ecommerce: { currency: 'PLN', items: [{ item_id, item_name, price, … }] } }
+ *   The reset is also sent before the next select_item once a unit went out.
+ *   Without the attribute nothing changes. ecommerce_follows lets a GTM trigger
+ *   on select_item stand down, so one opening is one view_flat.
  */
 (function () {
   'use strict';
@@ -116,6 +131,23 @@
       return 'submit';
     }
     return raw || 'submit';
+  })();
+
+  // ---- unit data as ecommerce.items[0] (opt-in) ----------------------------
+
+  // An option of the page: the loader tag first, any element second.
+  function pageOption(name) {
+    var el = document.querySelector('script[' + name + ']')
+      || document.querySelector('[' + name + ']')
+      || document.querySelector('[data-' + name + ']');
+    if (!el) return null;
+    var v = el.getAttribute(name);
+    return v != null ? v : el.getAttribute('data-' + name);
+  }
+
+  var ecommerceOn = (function () {
+    var raw = pageOption('d2-datalayer-ecommerce');
+    return raw != null && !/^\s*(false|off|0|no)\s*$/i.test(raw);
   })();
 
   // ---- push ----------------------------------------------------------------
@@ -241,6 +273,140 @@
     return out;
   }
 
+  // The names and values are the agency's standard for unit data (engine repo,
+  // docs/measurement-standards/events.md, "Dane lokalu w pushu strony"). A key
+  // outside this list never reaches items[0]: it stays a flat item_* only.
+  var CATEGORIES = ['apartment', 'commercial', 'storage_unit', 'garage_parking_space',
+    'bicycle_storage', 'motorcycle_parking_space', 'office'];
+  var AVAILABILITY = {
+    'dostępne': 'available', 'wolne': 'available', 'promocja': 'available', 'available': 'available',
+    'zarezerwowane': 'reserved', 'rezerwacja': 'reserved', 'reserved': 'reserved',
+    'sprzedane': 'sold', 'sold': 'sold'
+  };
+  var warnedCategory = false;
+  var YES = { 'true': 1, '1': 1, 'yes': 1, 'tak': 1 };
+  var NO = { 'false': 1, '0': 1, 'no': 1, 'nie': 1 };
+
+  function lower(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
+
+  // One number out of a formatted text, or null. Text holding two numbers
+  // ("500 000 – 600 000", "2+1") is null rather than a glued-together figure.
+  // money: "450.000" is 450 thousand; elsewhere a lone separator is a decimal.
+  function readNumber(raw, money) {
+    var s = String(raw == null ? '' : raw).replace(/\s/g, '').replace(/\u2212/g, '-')
+      .replace(/m(?:2|²|\^2)/gi, '');
+    var found = s.match(/\d[\d.,]*/g);
+    if (!found || found.length !== 1) return null;
+    var n = found[0].replace(/[.,]+$/, '');
+    var negative = s.charAt(s.indexOf(n) - 1) === '-';
+    var seps = n.replace(/\d/g, '');
+    var last = seps.charAt(seps.length - 1);
+    var tail = last ? n.length - n.lastIndexOf(last) - 1 : 0;
+    var mixed = seps.indexOf('.') !== -1 && seps.indexOf(',') !== -1;
+    // The last separator is a decimal one unless it only repeats, or splits
+    // off exactly three digits of a price.
+    var decimal = !!last && (mixed || seps.length === 1) && !(money && tail === 3);
+    var whole = decimal ? n.slice(0, n.lastIndexOf(last)) : n;
+    var v = parseFloat(whole.replace(/[.,]/g, '') + (decimal ? '.' + n.slice(n.lastIndexOf(last) + 1) : ''));
+    return isNaN(v) ? null : (negative ? -v : v);
+  }
+
+  // A price in zł, or null. "1,2 mln", "850 tys.", another currency and "od
+  // 500 000" would all read as a wrong amount; 0 means there is no price.
+  var NOT_A_PRICE = /mln|mld|milion|tys|\dk(?![a-z])|[€$£]|eur|usd|gbp|chf|czk|(^|[^a-ząćęłńóśźż])(od|do|from|ok|około)(?![a-ząćęłńóśźż])/;
+  function readPrice(raw) {
+    if (NOT_A_PRICE.test(lower(raw))) return null;
+    var v = readNumber(raw, true);
+    return v > 0 ? v : null;
+  }
+
+  // Webflow hides a conditionally invisible element but leaves its text in the
+  // page, so a "true" under a switched-off condition means no.
+  function promoFlag(item, fields, status) {
+    var el = item.querySelectorAll ? item.querySelectorAll('[d2-cms-field]') : [];
+    for (var i = 0; i < el.length; i++) {
+      if (lower(el[i].getAttribute('d2-cms-field')) !== 'promo-active') continue;
+      if (/(^|\s)w-condition-invisible(\s|$)/.test(el[i].getAttribute('class') || '')) return false;
+      break;
+    }
+    var v = lower(fields['promo-active']);
+    if (YES[v]) return true;
+    if (NO[v]) return false;
+    return status === 'promocja' ? true : undefined;
+  }
+
+  // null = a unit that is not published: no object for it at all.
+  function ecommerceItem(item, f, flat) {
+    var status = lower(f.status);
+    var type = lower(f.type);
+    if (type === 'hidden' || status === 'hidden') return null;
+
+    function inherited(name) {
+      var el = closestWith(item, name);
+      return String((el ? getA(el, name) : null) || '').trim();
+    }
+
+    if (CATEGORIES.indexOf(type) === -1) {
+      type = lower(inherited('d2-datalayer-category') || pageOption('d2-datalayer-category'));
+      if (type && CATEGORIES.indexOf(type) === -1) {
+        if (!warnedCategory) {
+          warnedCategory = true;
+          console.warn('[digi2.datalayer] d2-datalayer-category="' + type + '" is not in the list: '
+            + CATEGORIES.join(', ') + '. item_category left out.');
+        }
+        type = '';
+      }
+    }
+
+    var rooms = readNumber(f.rooms);
+    var whole = rooms !== null && rooms >= 1 && rooms % 1 === 0;
+    return clean({
+      item_id: flat.item_id,
+      item_name: flat.item_name,
+      item_brand: f.investment || inherited('d2-datalayer-brand')
+        || String(pageOption('d2-datalayer-brand') || '').trim(),
+      item_category: type,
+      item_list_name: inherited('d2-datalayer-list-name') || flat.item_list_name,
+      price: readPrice(f.price),
+      price_net: readPrice(f['price-net']),
+      price_m2: readPrice(f['price-m2']),
+      price_m2_net: readPrice(f['price-net-m2']),
+      area: readNumber(f.area || f.sqm),
+      floor: readNumber(f.floor),
+      rooms: rooms,
+      rooms_group: whole ? (rooms >= 5 ? '5+' : String(rooms)) : undefined,
+      is_promo: promoFlag(item, f, status),
+      availability: AVAILABILITY[status]
+    });
+  }
+
+  // GTM keeps every key it has seen, so a unit would stay in its data model for
+  // the events that follow. This push carries no event, it only clears.
+  function resetUnit() {
+    try {
+      window.dataLayer.push({ ecommerce: null, ecommerce_follows: null });
+      unitSent = false;
+    } catch (e) { /* analytics must not stop the other tabs:change listeners */ }
+  }
+  var unitSent = false;
+
+  // The flat keys travel again next to the object: a GTM variable that reads
+  // the current push can then fall back from items[0] to item_*.
+  function pushProduct(item, d) {
+    var flat = clean(productPayload(item, d));
+    var unit = ecommerceOn ? ecommerceItem(item, readFields(item).fields, flat) : null;
+    if (unitSent) resetUnit();
+    if (!unit) { push(flat); return; }
+
+    var full = clean(flat);
+    full.event = 'd2_view_item';
+    full.ecommerce = { currency: 'PLN', items: [unit] };
+    flat.ecommerce_follows = true;
+    push(flat);
+    resetUnit();
+    unitSent = push(full);
+  }
+
   // ---- bridge --------------------------------------------------------------
 
   function listen(name, group, map) {
@@ -333,8 +499,10 @@
       if (item) {
         // The default-open on page load is not a visitor expanding anything.
         if (d.initial) return null;
-        return productPayload(item, d);
+        pushProduct(item, d);
+        return null;
       }
+      if (unitSent) resetUnit();
       return {
         event: 'select_item',
         item_list_id: d.group,

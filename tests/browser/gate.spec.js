@@ -100,6 +100,68 @@ async function ready(page, mod) {
   await page.waitForFunction((m) => !!(window.digi2 && window.digi2[m] && window.digi2.datalayer), mod, { timeout: 10000 });
 }
 
+// ---- unit data (d2-datalayer-ecommerce) -----------------------------------
+
+test.describe('datalayer: unit data', () => {
+  const pushes = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.dataLayer || []))
+    .filter((e) => 'ecommerce' in e || e.event === 'select_item' || e.event === 'd2_view_item'));
+
+  test('opening a row sends select_item, a reset and d2_view_item with items[0]; closing sends nothing', async ({ page }) => {
+    await page.goto('/sandbox/gate-datalayer-units.html');
+    await ready(page, 'tabs');
+    expect(await pushes(page)).toEqual([]);
+
+    await page.click('#lokal-1');
+    const flat = {
+      item_floor: 4, item_rooms: 3, item_area: '52,30 m2', item_price: 1150000, item_status: 'Dostępne',
+      item_promo_active: 'true', item_list_id: 'lokale', item_list_name: 'lokale',
+      item_id: 'B/4/06', item_name: 'B/4/06', interaction: 'expand',
+    };
+    await expect.poll(() => pushes(page)).toEqual([
+      { event: 'select_item', ...flat, ecommerce_follows: true },
+      { ecommerce: null, ecommerce_follows: null },
+      {
+        event: 'd2_view_item', ...flat,
+        ecommerce: {
+          currency: 'PLN',
+          items: [{
+            item_id: 'B/4/06', item_name: 'B/4/06', item_brand: 'Osiedle Testowe', item_category: 'apartment',
+            item_list_name: 'Mieszkania', price: 1150000, area: 52.3, floor: 4, rooms: 3, rooms_group: '3',
+            is_promo: false, availability: 'available',
+          }],
+        },
+      },
+    ]);
+
+    await page.click('#lokal-1');
+    await page.waitForTimeout(300);
+    expect(await pushes(page), 'closing the row').toHaveLength(3);
+
+    await page.click('#lokal-2');
+    await expect.poll(async () => (await pushes(page)).length).toBe(7);
+    const after = await pushes(page);
+    expect(after[3], 'the first unit is cleared before the next select_item').toEqual({ ecommerce: null, ecommerce_follows: null });
+    const second = after[6];
+    expect(second.item_floor).toBe('Parter');
+    expect(second.ecommerce.items).toEqual([{
+      item_id: 'U/0/01', item_name: 'U/0/01', item_brand: 'Osiedle Testowe', item_category: 'apartment',
+      item_list_name: 'Mieszkania', availability: 'sold',
+    }]);
+  });
+
+  test('without the attribute the same row sends the flat select_item only', async ({ page }) => {
+    await page.goto('/sandbox/gate-datalayer-units.html?bez');
+    await ready(page, 'tabs');
+    await page.click('#lokal-1');
+    await expect.poll(async () => (await pushes(page)).length).toBe(1);
+    await page.waitForTimeout(300);
+    const all = await pushes(page);
+    expect(all).toHaveLength(1);
+    expect(all[0].event).toBe('select_item');
+    expect(all[0]).not.toHaveProperty('ecommerce_follows');
+  });
+});
+
 // ---- forms ----------------------------------------------------------------
 
 test.describe('forms + datalayer', () => {

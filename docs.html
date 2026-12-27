@@ -789,6 +789,7 @@
     <div class="sidebar-group-items">
       <a href="#datalayer">Overview</a>
       <a href="#datalayer-products">Product Expands</a>
+    <a href="#datalayer-ecommerce">Unit Data (items[0])</a>
       <a href="#datalayer-forms">Form Events &amp; Leads</a>
     </div>
   </div>
@@ -3295,6 +3296,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td><code>d2-datalayer-disable="forms-detail"</code></td><td>Drop the form funnel, keep the conversions</td></tr>
       <tr><td><code>d2-datalayer-only="a b"</code></td><td><strong>Only</strong> those groups</td></tr>
       <tr><td><code>d2-datalayer-lead="submit|success"</code></td><td>When <code>generate_lead</code> fires — see <a href="#datalayer-forms">Form Events</a></td></tr>
+      <tr><td><code>d2-datalayer-ecommerce</code></td><td>Also send an expanded product as <code>ecommerce.items[0]</code> — see <a href="#datalayer-ecommerce">Unit Data</a>. Off by default</td></tr>
     </table>
     <p class="muted">Groups: <code>popups</code>, <code>cms</code>, <code>tabs</code>, <code>forms</code>, <code>forms-detail</code>, <code>lightbox</code>, <code>ab</code>.</p>
 
@@ -3348,6 +3350,57 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td>Tab outside any <code>[d2-cms-item]</code></td><td>Unchanged: <code>item_list_name</code> = group, <code>item_id</code> = tab id</td></tr>
     </table>
     <p class="muted">The payload is industry-neutral on purpose: GTM maps it to a vertical event (e.g. <code>view_flat</code> for real estate) and to Meta <code>ViewContent</code>. Text values are cut at 100 characters, GA4's limit; GA4 also keeps only 25 params per event, so keep long descriptions out of <code>d2-cms-field-*</code> on rows you want reported. The page needs <code>d2-datalayer</code> on the loader tag — <code>d2-tabs</code> alone pushes nothing.</p>
+  </section>
+
+  <section id="datalayer-ecommerce">
+    <h2>Unit Data (items[0])</h2>
+    <p>Opt-in. With <code>d2-datalayer-ecommerce</code> on the loader tag an expanded <code>[d2-cms-item]</code> is also described as a GA4 item: one set of names and value types for every development. Without the attribute nothing changes.</p>
+    <pre><code>&lt;script src="…/digi2-loader.min.js" <span class="attr">d2-cms</span> <span class="attr">d2-tabs</span> <span class="attr">d2-datalayer</span>
+        <span class="attr">d2-datalayer-ecommerce</span> <span class="attr">d2-datalayer-brand</span>=<span class="string">"Osiedle X"</span>&gt;&lt;/script&gt;
+
+&lt;div <span class="attr">d2-cms-list</span>=<span class="string">"lokale"</span> <span class="attr">d2-datalayer-list-name</span>=<span class="string">"Mieszkania"</span>
+     <span class="attr">d2-datalayer-category</span>=<span class="string">"apartment"</span>&gt;…&lt;/div&gt;</code></pre>
+    <pre><code><span class="comment">// one opening = three pushes, in this order</span>
+{ <span class="prop">event</span>: <span class="string">'select_item'</span>, <span class="comment">/* flat item_* as always */</span> <span class="prop">ecommerce_follows</span>: <span class="keyword">true</span> }
+{ <span class="prop">ecommerce</span>: <span class="keyword">null</span>, <span class="prop">ecommerce_follows</span>: <span class="keyword">null</span> }
+{ <span class="prop">event</span>: <span class="string">'d2_view_item'</span>, <span class="comment">/* the same flat item_* */</span>
+  <span class="prop">ecommerce</span>: { <span class="prop">currency</span>: <span class="string">'PLN'</span>, <span class="prop">items</span>: [{
+    <span class="prop">item_id</span>: <span class="string">'B/4/06'</span>, <span class="prop">item_name</span>: <span class="string">'B/4/06'</span>, <span class="prop">item_brand</span>: <span class="string">'Osiedle X'</span>,
+    <span class="prop">item_category</span>: <span class="string">'apartment'</span>, <span class="prop">item_list_name</span>: <span class="string">'Mieszkania'</span>,
+    <span class="prop">price</span>: <span class="num">1150000</span>, <span class="prop">area</span>: <span class="num">52.3</span>, <span class="prop">floor</span>: <span class="num">4</span>, <span class="prop">rooms</span>: <span class="num">3</span>, <span class="prop">rooms_group</span>: <span class="string">'3'</span>,
+    <span class="prop">is_promo</span>: <span class="keyword">false</span>, <span class="prop">availability</span>: <span class="string">'available'</span> }] } }</code></pre>
+
+    <table>
+      <tr><th>Attribute</th><th>Where</th><th>Effect</th></tr>
+      <tr><td><code>d2-datalayer-ecommerce</code></td><td>Loader tag</td><td>Turns the object on (<code>"false"</code> = off)</td></tr>
+      <tr><td><code>d2-datalayer-brand</code></td><td>List or loader tag</td><td><code>item_brand</code>; the row's <code>investment</code> field wins</td></tr>
+      <tr><td><code>d2-datalayer-category</code></td><td>List or loader tag</td><td><code>item_category</code> for rows without a valid <code>type</code> field</td></tr>
+      <tr><td><code>d2-datalayer-list-name</code></td><td>List</td><td><code>item_list_name</code> in the object; without it the <code>d2-cms-list</code> value</td></tr>
+    </table>
+
+    <table>
+      <tr><th>Key in <code>items[0]</code></th><th>Field (<code>d2-cms-field</code>)</th></tr>
+      <tr><td><code>item_id</code> / <code>item_name</code></td><td>As in the flat push</td></tr>
+      <tr><td><code>item_category</code></td><td><code>type</code>: <code>apartment</code>, <code>commercial</code>, <code>storage_unit</code>, <code>garage_parking_space</code>, <code>bicycle_storage</code>, <code>motorcycle_parking_space</code>, <code>office</code>. Other text is ignored</td></tr>
+      <tr><td><code>price</code> / <code>price_net</code></td><td><code>price</code> (gross) / <code>price-net</code></td></tr>
+      <tr><td><code>price_m2</code> / <code>price_m2_net</code></td><td><code>price-m2</code> / <code>price-net-m2</code> — never calculated</td></tr>
+      <tr><td><code>area</code>, <code>floor</code>, <code>rooms</code></td><td>Same names (<code>sqm</code> stands in for <code>area</code>)</td></tr>
+      <tr><td><code>rooms_group</code></td><td>Counted from <code>rooms</code>: <code>'1'</code>–<code>'4'</code>, <code>'5+'</code></td></tr>
+      <tr><td><code>is_promo</code></td><td><code>promo-active</code>: <code>true/1/yes/tak</code> or <code>false/0/no/nie</code>. Hidden by a Webflow condition = <code>false</code></td></tr>
+      <tr><td><code>availability</code></td><td><code>status</code>: Dostępne, Wolne → <code>available</code>; Zarezerwowane, Rezerwacja → <code>reserved</code>; Sprzedane → <code>sold</code>; PROMOCJA → <code>available</code> plus <code>is_promo: true</code></td></tr>
+    </table>
+
+    <table>
+      <tr><th>Case</th><th>Behaviour</th></tr>
+      <tr><td>Empty field, or a value outside the table</td><td>The key is left out</td></tr>
+      <tr><td><code>"1.250.000 zł"</code>, <code>"52 m2"</code>, <code>"3 pokoje"</code></td><td>Read as numbers, no field type needed. The flat keys keep their own, stricter rule</td></tr>
+      <tr><td><code>"od 500 000 do 600 000"</code>, <code>"Parter"</code></td><td>Left out of the object; the flat key still carries the text</td></tr>
+      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, in another currency, or <code>0</code></td><td>Left out of the object</td></tr>
+      <tr><td>Next <code>select_item</code> after a unit was sent</td><td>The reset push goes first, so GTM doesn't see the previous unit</td></tr>
+      <tr><td>Any other field (<code>building</code>…)</td><td>Flat <code>item_*</code> only</td></tr>
+      <tr><td><code>type</code> or <code>status</code> = <code>hidden</code></td><td>Plain <code>select_item</code>, no object</td></tr>
+    </table>
+    <p class="muted"><strong>GTM first, attribute second.</strong> Use two triggers: <code>select_item</code> where <code>ecommerce_follows</code> is not <code>true</code>, and <code>d2_view_item</code>. The same container then works before and after the switch, and one opening stays one <code>view_flat</code>. Don't add the attribute to a page whose own script already pushes <code>d2_view_item</code>.</p>
   </section>
 
   <section id="datalayer-forms">

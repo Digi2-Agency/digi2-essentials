@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sandbox: bramka wydania — dane lokalu w dataLayer</title>
+
+<!--
+  Strona kontroli przed wydaniem (tests/browser/gate.spec.js): lista lokali
+  z akordeonem i d2-datalayer-ecommerce. ?bez = ta sama strona bez atrybutu.
+
+  Ręcznie: npm run sandbox  ->  http://localhost:5179/sandbox/gate-datalayer-units.html
+-->
+
+<style>
+  body { margin: 0; font: 16px/1.5 "DejaVu Sans", Arial, sans-serif; }
+  .strona { max-width: 520px; margin: 0 auto; padding: 24px 16px; }
+  .w-condition-invisible { display: none !important; }
+</style>
+
+<script>
+  (function () {
+    var s = document.createElement('script');
+    s.src = '../dist/digi2-loader.min.js';
+    s.async = false;
+    s.setAttribute('d2-tabs', '');
+    s.setAttribute('d2-datalayer', '');
+    s.setAttribute('d2-datalayer-brand', 'Osiedle Testowe');
+    if (location.search !== '?bez') s.setAttribute('d2-datalayer-ecommerce', '');
+    document.head.appendChild(s);
+  })();
+</script>
+</head>
+<body>
+<div class="strona">
+  <div d2-accordion d2-cms-list="lokale" d2-datalayer-list-name="Mieszkania" d2-datalayer-category="apartment">
+    <div d2-accordion-item d2-cms-item>
+      <button id="lokal-1" d2-accordion-trigger><span d2-cms-field="name">B/4/06</span></button>
+      <div d2-accordion-body>
+        <p>Piętro <span d2-cms-field="floor">4</span>, pokoje <span d2-cms-field="rooms">3</span></p>
+        <p><span d2-cms-field="area">52,30 m2</span>, <span d2-cms-field="price">1&nbsp;150&nbsp;000 zł</span></p>
+        <p d2-cms-field="status">Dostępne</p>
+        <p d2-cms-field="promo-active" class="w-condition-invisible">true</p>
+      </div>
+    </div>
+    <div d2-accordion-item d2-cms-item>
+      <button id="lokal-2" d2-accordion-trigger><span d2-cms-field="name">U/0/01</span></button>
+      <div d2-accordion-body>
+        <p>Piętro <span d2-cms-field="floor">Parter</span></p>
+        <p d2-cms-field="status">Sprzedane</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

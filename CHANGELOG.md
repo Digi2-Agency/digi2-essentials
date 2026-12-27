@@ -16,6 +16,21 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Niewydane
+
+- **Dane lokalu w standardzie GA4 (`d2-datalayer-ecommerce`), domyślnie
+  wyłączone** (CRM 2353d65b; wzór: repo silnika,
+  `docs/measurement-standards/events.md`; Piotr 2026-12-27, czat analityka:
+  „AKCEPTUJĘ na wdrożenie na stronach dziś w nocy”). Z atrybutem na tagu loadera
+  rozwinięcie wiersza `[d2-cms-item]` wysyła po `select_item` zdarzenie
+  `d2_view_item` z `ecommerce.items[0]`: nazwa, inwestycja, typ, ceny, metraż,
+  piętro, pokoje, promocja, dostępność. Dodatkowe atrybuty: `d2-datalayer-brand`,
+  `d2-datalayer-category`, `d2-datalayer-list-name`.
+  **Przy podbijaniu wersji:** bez atrybutu strona wysyła dokładnie to co dotąd.
+  Przed włączeniem atrybutu najpierw pakiet GTM projektu (dwa wyzwalacze, opis w
+  README), inaczej otwarcie lokalu może policzyć się dwa razy. Nie włączać na
+  stronach z własnym skryptem `d2_view_item` (wielka16, bernardynska).
+
 ## v1.18.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.18.0, Piotr” 2026-12-26; baner zgód 0.1.14 (wygląd ze strony, bez białego paska), wspólny skrypt `consent default` do head; w `dist/` zmienia się tylko plik banera, więc strony na `@latest` działają jak dotąd
 
 - **Baner zgód 0.1.14: wygląd ze strony i bez białego paska** (CRM 7dc5a212,
