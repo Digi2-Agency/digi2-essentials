@@ -16,7 +16,10 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane — treść zaznaczonej zgody w zgłoszeniu (domyślnie wyłączone)
+## v1.21.0 — wersja stabilna (`@latest`); formularze: treść zaznaczonej zgody i znacznik podejrzanego zgłoszenia (oba domyślnie wyłączone), dane lokalu: pewniejsze czytanie ceny
+
+**Przy podbijaniu wersji:** strona, która niczego nie włączy, działa jak dotąd.
+Wyjątki to strony z `d2-form-min-time` i z `d2-datalayer-ecommerce`, niżej.
 
 - **`d2-forms`: `d2-form-consent-text` na formularzu, wrapperze albo `<body>`**
   dokłada do zgłoszenia treść każdej zaznaczonej zgody `X`: pole `X_text` ze
@@ -28,6 +31,23 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   porównaj zapisane zdanie ze zgodą na ekranie (każda zgoda, formularz i wersja
   językowa), sprawdź, co z tymi polami robi odbiorca zgłoszeń, i wyślij jedno
   zgłoszenie testowe z każdego formularza.
+- **Formularze: znacznik podejrzanego zgłoszenia (`d2-form-spam-mark`),
+  domyślnie wyłączony.** Gdy na stronie z `d2-form-honeypot` zgłoszenie wychodzi mimo ponownie wypełnionej
+  pułapki, dostaje ukryte pole `SPAM_SUSPECT` = `yes`, które można odfiltrować
+  w skrzynce albo w Make. Żadne zgłoszenie nie ginie.
+  Bez `d2-form-honeypot` znacznik nie działa i mówi o tym konsola.
+- **Formularze: `aria-busy` w czasie czekania jest na przycisku, nie na całym
+  formularzu**, żeby czytnik ekranu nie pominął „Wysyłanie…”.
+  **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-form-min-time`; styl
+  oparty na `form[aria-busy]` przenieś na `form[d2-form-waiting]`. Strona bez
+  ochrony przed botami działa jak dotąd.
+- **Dane lokalu: skróty kwot i inne waluty nie dają już błędnej ceny.** Zaraz po
+  kwocie może stać tylko `zł`, `PLN` albo znany dopisek (`/ m²`, `brutto`,
+  `miesięcznie`…). `850 k`, `1.2M`, `1,2 mil.`, `Kč`, `UAH`, `Ft`, `kr` i każda
+  nieznana jednostka to brak ceny, tak jak dotąd `1,2 mln` i `€`. Wcześniej
+  `850 k` dawało cenę 850 zł.
+  **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-datalayer-ecommerce`;
+  zwykłe kwoty w złotych czytają się jak dotąd.
 
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
 

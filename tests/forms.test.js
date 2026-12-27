@@ -117,6 +117,7 @@ function matches(node, selector) {
   if (selector === '[d2-form-reset]') return node.hasAttribute('d2-form-reset');
   if (selector === '[data-d2-form-reset]') return node.hasAttribute('data-d2-form-reset');
   if (selector === 'form') return node.tagName === 'FORM';
+  if (selector === 'button[type="submit"]') return node.tagName === 'BUTTON' && node.getAttribute('type') === 'submit';
   if (selector === 'label') return node.tagName === 'LABEL';
   if (selector === '[d2-form]') return node.hasAttribute('d2-form');
   if (selector === '[data-d2-form]') return node.hasAttribute('data-d2-form');
@@ -1704,7 +1705,7 @@ test('v1.14 min-time: a fast submit waits, then is sent by itself, once, however
   assert.equal(x.submit(), false);
   x.pass(500);
   assert.equal(x.submit(), false);
-  assert.equal(x.form.getAttribute('aria-busy'), 'true');
+  assert.equal(x.form.getAttribute('aria-busy'), null, 'the waiting text sits in the form: a busy form could silence it');
   assert.equal(x.form.hasAttribute('d2-form-waiting'), true);
   assert.deepEqual(x.spam().map((e) => [e.reason, e.action]), [['min-time', 'delayed']]);
   assert.equal(x.text().style.display, 'block', 'the visitor sees that it is being sent');
@@ -1776,7 +1777,7 @@ test('v1.14 the site\'s own element: its Designer text for a filled trap comes b
 
 test('v1.14 min-time: the press keeps its button; without requestSubmit the button is clicked', () => {
   const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1' } } });
-  const btn = {};
+  const btn = createElement('button', { type: 'submit' });
   let got = null;
   x.form.requestSubmit = (b) => { got = b; return x.submit(b); };
   x.submit(btn);
@@ -1786,7 +1787,8 @@ test('v1.14 min-time: the press keeps its button; without requestSubmit the butt
 
   const y = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1' } } });
   delete y.form.requestSubmit;
-  const old = { click() { y.submit(old); } };
+  const old = createElement('button', { type: 'submit' });
+  old.click = () => { y.submit(old); };
   y.submit(old);
   y.pass(1000);
   assert.equal(y.sent.length, 1);
@@ -1912,6 +1914,128 @@ test('v1.14 funnel: the trap is no form:field and the re-send is no second press
   x.pass(3000);
   assert.equal(x.sent.length, 1);
   assert.equal(x.events.filter((e) => e[0] === 'form:submitclick').length, 1);
+});
+
+test('min-time: aria-busy sits on the pressed button, or on the submit button, only while waiting', () => {
+  const x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1' } } });
+  const first = createElement('button', { type: 'submit' });
+  const second = createElement('button', { type: 'submit' });
+  x.form.appendChild(first);
+  x.form.appendChild(second);
+  x.submit(second);
+  assert.deepEqual([first, second].map((b) => b.getAttribute('aria-busy')), [null, 'true']);
+  x.pass(1000);
+  assert.equal(second.getAttribute('aria-busy'), null);
+
+  const y = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1' } } });
+  const only = createElement('button', { type: 'submit' });
+  y.form.appendChild(only);
+  y.submit();                                    // Enter in an old browser: no submitter
+  assert.equal(only.getAttribute('aria-busy'), 'true');
+  y.pass(1000);
+  assert.equal(only.getAttribute('aria-busy'), null);
+});
+
+const markOf = (x, name) => x.form.querySelectorAll('input').filter((i) => i.name === (name || 'SPAM_SUSPECT'));
+const TRAP = { 'd2-form-honeypot': '' };
+const MARK = { 'd2-form-honeypot': '', 'd2-form-spam-mark': '' };
+const twice = (x) => {
+  x.trap().value = 'x';
+  assert.equal(x.submit(), false);
+  x.trap().value = 'http://spam.example';
+  assert.equal(x.submit(), true);
+};
+
+test('spam-mark: a submit that passes on a filled trap carries the hidden field and an event', () => {
+  const x = spamEnvironment({ attrs: { wrapper: MARK } });
+  assert.equal(markOf(x).length, 0, 'nothing before');
+  twice(x);
+  assert.equal(x.sent.length, 1);
+  assert.equal(x.sent[0].includes('SPAM_SUSPECT'), true, 'in the form when Webflow reads it');
+  assert.equal(x.sent[0].includes('website_confirm'), false);
+  const m = markOf(x)[0];
+  assert.deepEqual([m.type || m.getAttribute('type'), m.value, m.hasAttribute('d2-ma-ignore')], ['hidden', 'yes', true]);
+  assert.deepEqual(x.spam().map((e) => e.action), ['blocked', 'marked']);
+  assert.equal(JSON.stringify([x.events, x.warnings]).includes('spam.example'), false, 'never the typed value');
+  x.submit();
+  assert.equal(markOf(x).length, 1, 'a retry after a Webflow error keeps one mark');
+});
+
+test('spam-mark: off by default, off with "false", and never on an ordinary lead', () => {
+  let x = spamEnvironment({ attrs: { wrapper: TRAP } });
+  twice(x);
+  assert.equal(markOf(x).length, 0);
+  assert.deepEqual(x.spam().map((e) => e.action), ['blocked']);
+
+  x = spamEnvironment({ attrs: { body: MARK, form: { 'd2-form-spam-mark': 'false' } } });
+  twice(x);
+  assert.equal(markOf(x).length, 0);
+
+  x = spamEnvironment({ attrs: { wrapper: MARK } });
+  assert.equal(x.submit(), true);
+  assert.equal(markOf(x).length, 0, 'trap empty');
+
+  x = spamEnvironment({ attrs: { wrapper: MARK } });
+  x.trap().value = 'x';
+  x.submit();
+  assert.equal(x.submit(), true);
+  assert.equal(markOf(x).length, 0, 'filled once, empty at the second press: a person');
+
+  x = spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1', 'd2-form-spam-mark': '' } } });
+  x.submit();
+  x.pass(1000);
+  assert.equal(x.sent.length, 1);
+  assert.equal(markOf(x).length, 0, 'no trap, no mark');
+});
+
+test('spam-mark: without a trap it says so once, and stays quiet when off or complete', () => {
+  const said = (y) => y.warnings.filter((w) => w.includes('without d2-form-honeypot')).length;
+  let x = spamEnvironment({ attrs: { wrapper: { 'd2-form-spam-mark': '' } } });
+  assert.equal(said(x), 1, 'the mark alone on the page');
+  x.create({});
+  assert.equal(said(x), 1, 'once per form');
+  assert.equal(x.submit(), true);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1', 'd2-form-spam-mark': '' } } })), 1);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: { 'd2-form-spam-mark': 'false' } } })), 0);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: MARK } })), 0);
+});
+
+test('spam-mark: own name, option over attribute, a name the form already uses', () => {
+  let x = spamEnvironment({ attrs: { wrapper: Object.assign({}, TRAP, { 'data-d2-form-spam-mark': 'PODEJRZANE' }) } });
+  twice(x);
+  assert.equal(markOf(x, 'PODEJRZANE').length, 1);
+
+  x = spamEnvironment({ attrs: { wrapper: MARK } });
+  x.create({ spamMark: 'Z_OPCJI' });
+  twice(x);
+  assert.deepEqual([markOf(x).length, markOf(x, 'Z_OPCJI').length], [0, 1]);
+
+  x = spamEnvironment({ attrs: { wrapper: Object.assign({}, TRAP, { 'd2-form-spam-mark': 'EMAIL' }) } });
+  twice(x);
+  assert.deepEqual([x.email.value, markOf(x, 'd2_EMAIL').length], ['a@b.pl', 1]);
+  assert.equal(x.warnings.some((w) => w.includes('spam-mark')), true);
+});
+
+test('spam-mark: survives the min-time wait, leaves with a restore and with destroy()', () => {
+  const x = spamEnvironment({ webflow: true, attrs: { wrapper: Object.assign({ 'd2-form-min-time': '2' }, MARK) } });
+  x.trap().value = 'x';
+  x.submit();
+  x.trap().value = 'x';
+  assert.equal(x.submit(), false);
+  assert.equal(markOf(x).length, 0, 'not before it goes out');
+  x.pass(2000);
+  assert.equal(x.sent[0].includes('SPAM_SUSPECT'), true);
+  x.forms.restore(x.form);
+  assert.equal(markOf(x).length, 0, 'the next lead starts clean');
+  x.pass(2000);
+  assert.equal(x.submit(), true);
+  assert.equal(x.sent[1].includes('SPAM_SUSPECT'), false);
+
+  const y = spamEnvironment();
+  y.create({ honeypot: true, spamMark: true });
+  twice(y);
+  y.forms.destroy('contact');
+  assert.equal(markOf(y).length, 0);
 });
 
 // ---------------------------------------------------------------------------

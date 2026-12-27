@@ -1938,11 +1938,12 @@ digi2.forms.<span class="fn">restore</span>(<span class="string">'#contact-form'
   <span class="prop">minTime</span>: <span class="num">3</span>,          <span class="comment">// seconds, at most 10</span>
   <span class="prop">spamMessage</span>: <span class="string">'Please press the button again.'</span>,
   <span class="prop">waitMessage</span>: <span class="string">'Sending…'</span>,
+  <span class="prop">spamMark</span>: <span class="keyword">true</span>,      <span class="comment">// or 'FIELD_NAME'; hidden field on a lead sent with a filled trap</span>
 })
 
 digi2.forms.<span class="fn">refreshSpamGuards</span>(root)   <span class="comment">// after injecting a form</span>
 digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span class="keyword">function</span> (e) {
-  <span class="comment">// { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }</span>
+  <span class="comment">// { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' | 'marked' }</span>
 })</code></pre>
       </div>
 
@@ -1962,6 +1963,12 @@ digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span 
             <span class="chip chip--attr"><span class="k">Value</span> 3</span>
           </div>
           <div class="wf-el">
+            <span class="wf-elname">Form Block (optional)</span>
+            <span class="wf-arrow">→</span>
+            <span class="chip chip--attr"><span class="k">Name</span> d2-form-spam-mark</span>
+            <span class="chip chip--attr"><span class="k">Value</span> (empty, or a field name)</span>
+          </div>
+          <div class="wf-el">
             <span class="wf-elname">Div inside the form (optional)</span>
             <span class="wf-arrow">→</span>
             <span class="chip chip--attr"><span class="k">Name</span> d2-form-spam-text</span>
@@ -1977,13 +1984,15 @@ digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span 
       <tr><td><code>d2-form-min-time</code></td><td><code>minTime</code></td><td>off</td><td>Seconds since the form was ready. Bare = 3, cut to 10, not a number = off with a console warning</td></tr>
       <tr><td><code>d2-form-wait-message</code></td><td><code>waitMessage</code></td><td>built in</td><td>Text while a submit waits. Built in: „Wysyłanie…” on <code>lang="pl"</code>, „Sending…” elsewhere</td></tr>
       <tr><td><code>d2-form-spam-message</code></td><td><code>spamMessage</code></td><td>built in</td><td>Text for a filled trap. Built in: Polish on <code>&lt;html lang="pl"&gt;</code>, English elsewhere</td></tr>
+      <tr><td><code>d2-form-spam-mark</code></td><td><code>spamMark</code></td><td>off</td><td>v1.21. Needs <code>d2-form-honeypot</code>, otherwise a console warning and no mark. Name of a hidden field, value <code>yes</code>, added to a lead that goes out although the trap was filled in again. Bare = <code>SPAM_SUSPECT</code>. Needs <code>d2-form-honeypot</code></td></tr>
     </table>
 
     <h3>What happens</h3>
     <table>
       <tr><th>Case</th><th>Result</th></tr>
       <tr><td>The trap is filled in</td><td>Refused <strong>once</strong>, the message shows, the trap is emptied. The next press goes out whatever the trap holds, so a browser or password manager that fills it again cannot lock a visitor out. Typed values stay. A restored form is checked again</td></tr>
-      <tr><td>Submitted too fast (autofill, prefilled form)</td><td>Held, then sent by the module when the time is up. Meanwhile the visitor sees „Sending…” in the message element and the form has <code>d2-form-waiting</code> and <code>aria-busy="true"</code>. Leaving the page in those seconds loses the submit, so the value is capped at 10 s: keep it at 2–3 s</td></tr>
+      <tr><td>Submitted too fast (autofill, prefilled form)</td><td>Held, then sent by the module when the time is up. Meanwhile the visitor sees „Sending…” in the message element, the form has <code>d2-form-waiting</code> and the button <code>aria-busy="true"</code>. Leaving the page in those seconds loses the submit, so the value is capped at 10 s: keep it at 2–3 s</td></tr>
+      <tr><td>The trap is filled in again, with <code>d2-form-spam-mark</code></td><td>The lead goes out with the hidden field, visible in Webflow, the notification e-mail and Make. It is a hint, not proof: a password manager can fill the trap for a real person, so sort such leads, never delete them</td></tr>
       <tr><td>Invalid fields</td><td>Validation runs first and shows its errors at once</td></tr>
       <tr><td>Retry after a Webflow error</td><td>Not checked again. A form brought back by <a href="#forms-reset">Reset After Success</a> is</td></tr>
       <tr><td>Screen reader, keyboard</td><td>The trap is <code>aria-hidden</code> and outside the Tab order; <code>d2-ma-ignore</code> keeps it out of d2-ma</td></tr>
@@ -3453,7 +3462,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td>Empty field, or a value outside the table</td><td>The key is left out</td></tr>
       <tr><td><code>"1.250.000 zł"</code>, <code>"52 m2"</code>, <code>"3 pokoje"</code></td><td>Read as numbers, no field type needed. The flat keys keep their own, stricter rule</td></tr>
       <tr><td><code>"od 500 000 do 600 000"</code>, <code>"Parter"</code></td><td>Left out of the object; the flat key still carries the text</td></tr>
-      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, in another currency, or <code>0</code></td><td>Left out of the object</td></tr>
+      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, <code>"850 k"</code>, <code>"1.2M"</code>, in another currency, with an unknown unit after the amount, or <code>0</code></td><td>Left out of the object</td></tr>
       <tr><td>Next <code>select_item</code> after a unit was sent</td><td>The reset push goes first, so GTM doesn't see the previous unit</td></tr>
       <tr><td>Any other field (<code>building</code>…)</td><td>Flat <code>item_*</code> only</td></tr>
       <tr><td><code>type</code> or <code>status</code> = <code>hidden</code></td><td>Plain <code>select_item</code>, no object</td></tr>

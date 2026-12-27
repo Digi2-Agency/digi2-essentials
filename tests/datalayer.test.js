@@ -539,6 +539,19 @@ test('ecommerce: prices and measures are read from formatted text, ambiguous tex
   ['od 500 000 do 600 000 zł', '500 000 - 600 000', 'Zapytaj o cenę', '-', 'od 500 000 zł', 'Od\u00a0500 000 zł',
     '1,2 mln zł', '850 tys. zł', '850k', '120 000 €', '120 000 EUR', '$ 120 000', '0', '0 zł', '-5'].forEach((v) =>
     assert.equal(price(v), undefined, v));
+  ['850 k', '850\u00a0k zł', '850 K', '1.2M', '1,2 M zł', '1.2m', '1.2 bn', '1,2 mil.', '1.2 million', '2 miliony zł',
+    '4 500 000 Kč', '4 500 000 kc', '120 000 UAH', '120 000 ₴', '120 000 грн', '120 000 SEK', '120 000 RON'].forEach((v) =>
+    assert.equal(price(v), undefined, v));
+  ['120 000 Ft', '120 000 kr', '120 000 kr.', '120 000 lei', '120 000 лв', '120 000 BGN', '120 000 TRY', '120 000 AED',
+    '120 000 CAD', '120 000 AUD', 'CAD 120 000', 'kr 120 000', '₺120 000', '120 000 XYZ', '120 000 ₿ abc', '1.2 m.', '850 m',
+    '1,2mln', '850tys.', '1,2 mio', '2 miliardy zł'].forEach((v) => assert.equal(price(v), undefined, v));
+  ['Dom Familijny: 12 500 zł', 'Widok 12 500 zł', 'Eldorado 12 500 zł', 'Oferta premiowa 12 500 zł', 'Lokal artystyczny 12 500 zł', 'Europejska: 12 500 PLN',
+    '12 500 zł m. Gdynia', '12500zł', '12 500 PLN brutto', '12 500 /m²', '12 500 zł*'].forEach((v) =>
+    assert.equal(price(v), 12500, v));
+  assert.equal(price('689 000 zł, 3 piętro'), undefined, 'two numbers');
+  ['12 500 zł/m2', '12 500 zł / m²', '12 500 zł/mkw', '12 500 PLN/m2', '12 500 zł miesięcznie', '12 500 za metr',
+    'Strona A: 12 500 zł', '12 500 brutto', '12 500 złotych', '12500 koszt całkowity'].forEach((v) =>
+    assert.equal(price(v), 12500, v));
   ['price-net', 'price-m2', 'price-net-m2'].forEach((k) => {
     const u = unit({ [k]: '1,2 mln' });
     assert.deepEqual(Object.keys(u), ['item_id', 'item_name', 'item_list_name'], k);

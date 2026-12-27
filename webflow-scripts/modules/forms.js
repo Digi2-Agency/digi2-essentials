@@ -80,8 +80,11 @@
  *   d2-form-spam-message="…"       text of that message
  *   d2-form-wait-message="…"       text while a submit waits
  *   [d2-form-spam-text]            your own element for it (optional)
- * create(): honeypot, minTime, spamMessage, waitMessage. Event: form:spam
- * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' }.
+ *   d2-form-spam-mark              a submit that goes out with the trap filled
+ *                                  in again carries a hidden field; value = its
+ *                                  name (default "SPAM_SUSPECT"), sent as "yes"
+ * create(): honeypot, minTime, spamMessage, waitMessage, spamMark. Event: form:spam
+ * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' | 'marked' }.
  *
  * Consent wording (v1.21), off unless asked for. A ticked consent box X sends
  * two hidden fields: X_text, the sentence next to it, and X_text_mode. Consent
@@ -597,6 +600,7 @@
         minTime: null,                // v1.14: seconds — a faster submit waits and then sends itself
         spamMessage: null,            // v1.14: text shown when the trap field was filled in
         waitMessage: null,            // v1.14: text shown while a too-fast submit waits
+        spamMark: null,               // true | 'fieldName' — hidden field on a submit that passed with a filled trap
         cookieDurationDays: 365,
         customFields: {},
         ipApiUrl: 'https://api.ipify.org?format=json',
@@ -2596,10 +2600,14 @@
   // fields (webflow.js also sends fields without a name), and the form is not
   // checked again until restoreWebflowForm() brings it back blank.
   //
+  // With d2-form-spam-mark a submit that goes out on a filled trap says so in a
+  // hidden field, so the inbox or a Make scenario can filter it.
+  //
   // This stops simple bots that run the page. It cannot stop a request sent
   // straight to the form's endpoint.
   // ---------------------------------------------------------------------------
   var SPAM_TRAP_NAME = 'website_confirm';
+  var SPAM_MARK_NAME = 'SPAM_SUSPECT';
   var SPAM_MIN_SECONDS = 3;
   var SPAM_MAX_SECONDS = 10;
   var SPAM_TEXT = {
@@ -2621,16 +2629,16 @@
     return v == null ? '' : String(v).trim();
   }
 
-  function _spamTrapName(raw, formEl) {
+  function _spamFieldName(raw, formEl, fallback, what) {
     if (raw == null || raw === false || raw === 'false') return '';
-    var name = raw === true || raw === '' || raw === 'true' ? SPAM_TRAP_NAME : String(raw);
+    var name = raw === true || raw === '' || raw === 'true' ? fallback : String(raw);
     // Never take over a real field of the form.
     var taken = false;
     Array.prototype.forEach.call(formEl.querySelectorAll('input, textarea, select'), function (el) {
       if (el.name === name) taken = true;
     });
     if (taken) {
-      console.warn('[digi2.forms] honeypot: the form already has a field "' + name + '" — using "d2_' + name + '".');
+      console.warn('[digi2.forms] ' + what + ': the form already has a field "' + name + '" — using "d2_' + name + '".');
       name = 'd2_' + name;
     }
     return name;
@@ -2680,6 +2688,22 @@
     guard.trap = null;
   }
 
+  // A plain hidden input: webflow.js sends it like the UTM fields.
+  function _insertMark(formEl, guard) {
+    var input = document.createElement('input');
+    input.setAttribute('type', 'hidden');
+    input.setAttribute('name', guard.markName);
+    input.setAttribute('d2-ma-ignore', '');
+    input.value = 'yes';
+    formEl.appendChild(input);
+    guard.mark = input;
+  }
+
+  function _removeMark(guard) {
+    if (guard.mark && guard.mark.parentNode) guard.mark.parentNode.removeChild(guard.mark);
+    guard.mark = null;
+  }
+
   // A form whose instance validates on submit calls holdSpamSubmit() itself,
   // after the validation.
   function _instanceChecksSpam(formEl) {
@@ -2701,11 +2725,17 @@
     if (old) {
       // Armed from the attributes at start; create() only changes something
       // when it brings its own options.
-      if (!options || (o.honeypot == null && o.minTime == null && o.spamMessage == null && o.waitMessage == null)) return true;
+      if (!options || (o.honeypot == null && o.minTime == null && o.spamMessage == null && o.waitMessage == null
+        && o.spamMark == null)) return true;
       disarmSpamGuard(formEl);
     }
-    var trapName = _spamTrapName(honeypot, formEl);
+    var trapName = _spamFieldName(honeypot, formEl, SPAM_TRAP_NAME, 'honeypot');
     var minMs = _spamMinMs(minTime);
+    var mark = pick(o.spamMark, 'd2-form-spam-mark');
+    if (!trapName && mark != null && mark !== false && String(mark).trim().toLowerCase() !== 'false' && !formEl._d2MarkWarned) {
+      formEl._d2MarkWarned = true;
+      console.warn('[digi2.forms] d2-form-spam-mark does nothing without d2-form-honeypot on the same form.');
+    }
     if (!trapName && !minMs) return false;
 
     var guard = {
@@ -2719,7 +2749,12 @@
       timer: null,
       trap: trapName ? _insertTrap(formEl, trapName) : null,
       text: null,
+      busy: null,
+      markName: '',
+      mark: null,
     };
+    // After the trap: the two never share a name.
+    guard.markName = _spamFieldName(mark, formEl, SPAM_MARK_NAME, 'spam-mark');
     guard.onSubmit = function (e) {
       if (!_instanceChecksSpam(formEl)) holdSpamSubmit(formEl, e);
     };
@@ -2736,6 +2771,7 @@
     _hideSpamText(guard);
     if (guard.text && guard.text.own) guard.text.el.parentNode.removeChild(guard.text.el);
     _removeTrap(guard);
+    _removeMark(guard);
     formEl.removeEventListener('submit', guard.onSubmit, true);
     formEl._d2SpamGuard = null;
   }
@@ -2748,6 +2784,7 @@
     guard.passed = false;
     guard.refused = false;
     guard.since = Date.now();
+    _removeMark(guard);
     if (guard.trapName && !guard.trap) guard.trap = _insertTrap(formEl, guard.trapName);
   }
 
@@ -2755,7 +2792,8 @@
     if (guard.timer !== null) clearTimeout(guard.timer);
     guard.timer = null;
     formEl.removeAttribute('d2-form-waiting');
-    formEl.removeAttribute('aria-busy');
+    if (guard.busy) guard.busy.removeAttribute('aria-busy');
+    guard.busy = null;
   }
 
   function _showSpamText(formEl, guard, waiting) {
@@ -2823,7 +2861,10 @@
       if (guard.timer === null) {
         var submitter = e.submitter || null;
         formEl.setAttribute('d2-form-waiting', '');
-        formEl.setAttribute('aria-busy', 'true');
+        // On the button, not the form: a screen reader may keep quiet about
+        // changes inside a busy element, and "Sending…" is shown in the form.
+        guard.busy = submitter || formEl.querySelector('button[type="submit"], input[type="submit"]');
+        if (guard.busy) guard.busy.setAttribute('aria-busy', 'true');
         guard.timer = setTimeout(function () {
           _stopWaiting(formEl, guard);
           _hideSpamText(guard);
@@ -2837,6 +2878,10 @@
     }
 
     guard.passed = true;
+    if (guard.markName && guard.trap && guard.trap.input.value) {
+      _insertMark(formEl, guard);
+      _reportSpam(formEl, 'honeypot', 'marked');
+    }
     _stopWaiting(formEl, guard);
     _hideSpamText(guard);
     _removeTrap(guard);
@@ -2863,7 +2908,7 @@
 
   function bootSpamGuards(root) {
     var scope = root || document;
-    if (!document.querySelector(d2sel('d2-form-honeypot') + ', ' + d2sel('d2-form-min-time'))) return 0;
+    if (!document.querySelector(d2sel('d2-form-honeypot') + ', ' + d2sel('d2-form-min-time') + ', ' + d2sel('d2-form-spam-mark'))) return 0;
     var forms = Array.prototype.slice.call(scope.querySelectorAll('form'));
     if (scope.tagName === 'FORM') forms.unshift(scope);
     var n = 0;

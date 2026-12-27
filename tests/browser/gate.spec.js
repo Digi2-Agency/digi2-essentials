@@ -286,14 +286,31 @@ test.describe('forms: bot protection (v1.14)', () => {
       form._d2SpamGuard.since = Date.now() - 8500;
       document.getElementById('wyslij').click();
       document.getElementById('wyslij').click();
-      return { sent: window.sent.length, busy: form.getAttribute('aria-busy') };
+      return { sent: window.sent.length, form: form.getAttribute('aria-busy'),
+        button: document.getElementById('wyslij').getAttribute('aria-busy') };
     });
-    expect(held).toEqual({ sent: 0, busy: 'true' });
+    expect(held).toEqual({ sent: 0, form: null, button: 'true' });
     await expect(page.locator('[d2-form-spam-text]')).toHaveText('Wysyłanie…');
     await expect(page.locator('.w-form-done')).toBeVisible({ timeout: 10000 });
     expect(await page.evaluate(() => window.sent.length)).toBe(1);
     expect(await page.evaluate(() => window.spam)).toEqual(['min-time:delayed']);
     expect(names(await events(page)).filter((n) => n === 'form_submit')).toHaveLength(1);
+  });
+
+  test('spam-mark: a trap filled again sends the lead with the hidden field', async ({ page }) => {
+    await guard(page, { 'd2-form-honeypot': '', 'd2-form-spam-mark': '' });
+    const trap = page.locator('input[name=website_confirm]');
+    await trap.evaluate((el) => { el.value = 'http://bot.example'; });
+    await page.click('#wyslij');
+    await trap.evaluate((el) => { el.value = 'http://bot.example'; });
+    await page.click('#wyslij');
+    await expect(page.locator('.w-form-done')).toBeVisible();
+    const sent = await page.evaluate(() => window.sent);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('SPAM_SUSPECT');
+    expect(sent[0]).not.toContain('website_confirm');
+    expect(await page.evaluate(() => window.spam)).toEqual(['honeypot:blocked', 'honeypot:marked']);
+    expect(JSON.stringify(await events(page))).not.toContain('SPAM_SUSPECT');
   });
 });
 
