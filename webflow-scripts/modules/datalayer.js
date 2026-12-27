@@ -311,9 +311,15 @@
     return isNaN(v) ? null : (negative ? -v : v);
   }
 
-  // A price in zł, or null. "1,2 mln", "850 tys.", another currency and "od
-  // 500 000" would all read as a wrong amount; 0 means there is no price.
-  var NOT_A_PRICE = /mln|mld|milion|tys|\dk(?![a-z])|[€$£]|eur|usd|gbp|chf|czk|(^|[^a-ząćęłńóśźż])(od|do|from|ok|około)(?![a-ząćęłńóśźż])/;
+  // A price in zł, or null. "1,2 mln", "850 k", "1.2M", another currency and
+  // "od 500 000" would all read as a wrong amount; 0 means there is no price.
+  // The letters in the classes are Polish and Czech: \b knows only a-z.
+  var NOT_A_PRICE = new RegExp([
+    'mln|mld|mrd|mio|mili|milli|bilion|billion|tys|thousand',
+    '\\d\\s*(?:k|m|bn|mil)(?![a-z0-9²ąćęłńóśźżč])',
+    '[€$£₴¥₽₣]|eur|usd|gbp|chf|czk|kč|uah|грн',
+    '(?:^|[^a-ząćęłńóśźż])(?:od|do|from|ok|około|sek|nok|dkk|huf|ron|rub|kc)(?![a-ząćęłńóśźż])'
+  ].join('|'));
   function readPrice(raw) {
     if (NOT_A_PRICE.test(lower(raw))) return null;
     var v = readNumber(raw, true);

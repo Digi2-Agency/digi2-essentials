@@ -16,6 +16,15 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Niewydane — po v1.19.0
+
+- **Dane lokalu: skróty kwot i kolejne waluty nie dają już błędnej ceny**
+  (CRM 2353d65b, uwaga z recenzji PR 129). Ceny zapisane jako `850 k`, `1.2M`,
+  `1,2 mil.` albo w walucie innej niż złoty (`Kč`, `UAH`, `SEK`…) moduł pomija,
+  tak jak dotąd `1,2 mln` i `€`. Wcześniej `850 k` dawało cenę 850 zł.
+  **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-datalayer-ecommerce`;
+  zwykłe kwoty w złotych czytają się jak dotąd.
+
 ## Niewydane
 
 - **Dane lokalu w standardzie GA4 (`d2-datalayer-ecommerce`), domyślnie
