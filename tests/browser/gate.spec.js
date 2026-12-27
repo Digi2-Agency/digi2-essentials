@@ -138,8 +138,10 @@ test.describe('datalayer: unit data', () => {
     expect(await pushes(page), 'closing the row').toHaveLength(3);
 
     await page.click('#lokal-2');
-    await expect.poll(async () => (await pushes(page)).length).toBe(6);
-    const second = (await pushes(page))[5];
+    await expect.poll(async () => (await pushes(page)).length).toBe(7);
+    const after = await pushes(page);
+    expect(after[3], 'the first unit is cleared before the next select_item').toEqual({ ecommerce: null, ecommerce_follows: null });
+    const second = after[6];
     expect(second.item_floor).toBe('Parter');
     expect(second.ecommerce.items).toEqual([{
       item_id: 'U/0/01', item_name: 'U/0/01', item_brand: 'Osiedle Testowe', item_category: 'apartment',

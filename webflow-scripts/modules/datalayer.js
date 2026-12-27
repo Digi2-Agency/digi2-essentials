@@ -57,6 +57,7 @@
  *     { ecommerce: null, ecommerce_follows: null }
  *     { event: 'd2_view_item', …the same flat item_*,
  *       ecommerce: { currency: 'PLN', items: [{ item_id, item_name, price, … }] } }
+ *   The reset is also sent before the next select_item once a unit went out.
  *   Without the attribute nothing changes. ecommerce_follows lets a GTM trigger
  *   on select_item stand down, so one opening is one view_flat.
  */
@@ -310,6 +311,15 @@
     return isNaN(v) ? null : (negative ? -v : v);
   }
 
+  // A price in zł, or null. "1,2 mln", "850 tys.", another currency and "od
+  // 500 000" would all read as a wrong amount; 0 means there is no price.
+  var NOT_A_PRICE = /mln|mld|milion|tys|\dk(?![a-z])|[€$£]|eur|usd|gbp|chf|czk|(^|[^a-ząćęłńóśźż])(od|do|from|ok|około)(?![a-ząćęłńóśźż])/;
+  function readPrice(raw) {
+    if (NOT_A_PRICE.test(lower(raw))) return null;
+    var v = readNumber(raw, true);
+    return v > 0 ? v : null;
+  }
+
   // Webflow hides a conditionally invisible element but leaves its text in the
   // page, so a "true" under a switched-off condition means no.
   function promoFlag(item, fields, status) {
@@ -357,10 +367,10 @@
         || String(pageOption('d2-datalayer-brand') || '').trim(),
       item_category: type,
       item_list_name: inherited('d2-datalayer-list-name') || flat.item_list_name,
-      price: readNumber(f.price, true),
-      price_net: readNumber(f['price-net'], true),
-      price_m2: readNumber(f['price-m2'], true),
-      price_m2_net: readNumber(f['price-net-m2'], true),
+      price: readPrice(f.price),
+      price_net: readPrice(f['price-net']),
+      price_m2: readPrice(f['price-m2']),
+      price_m2_net: readPrice(f['price-net-m2']),
       area: readNumber(f.area || f.sqm),
       floor: readNumber(f.floor),
       rooms: rooms,
@@ -370,11 +380,22 @@
     });
   }
 
+  // GTM keeps every key it has seen, so a unit would stay in its data model for
+  // the events that follow. This push carries no event, it only clears.
+  function resetUnit() {
+    try {
+      window.dataLayer.push({ ecommerce: null, ecommerce_follows: null });
+      unitSent = false;
+    } catch (e) { /* analytics must not stop the other tabs:change listeners */ }
+  }
+  var unitSent = false;
+
   // The flat keys travel again next to the object: a GTM variable that reads
   // the current push can then fall back from items[0] to item_*.
   function pushProduct(item, d) {
     var flat = clean(productPayload(item, d));
     var unit = ecommerceOn ? ecommerceItem(item, readFields(item).fields, flat) : null;
+    if (unitSent) resetUnit();
     if (!unit) { push(flat); return; }
 
     var full = clean(flat);
@@ -382,10 +403,8 @@
     full.ecommerce = { currency: 'PLN', items: [unit] };
     flat.ecommerce_follows = true;
     push(flat);
-    // GTM keeps every key it has seen. This push, without an event, drops the
-    // previous unit and the marker, so the next select_item starts clean.
-    window.dataLayer.push({ ecommerce: null, ecommerce_follows: null });
-    push(full);
+    resetUnit();
+    unitSent = push(full);
   }
 
   // ---- bridge --------------------------------------------------------------
@@ -483,6 +502,7 @@
         pushProduct(item, d);
         return null;
       }
+      if (unitSent) resetUnit();
       return {
         event: 'select_item',
         item_list_id: d.group,

@@ -4231,11 +4231,16 @@ Edge cases, and why:
   push can fall back from `items[0]` to `item_*`; across two pushes it could not.
 - **`ecommerce_follows`** tells a `select_item` trigger to stand down because
   `d2_view_item` is next. One container works before and after the switch, with
-  no double `view_flat`. The reset push clears it from GTM's data model.
+  no double `view_flat`.
+- **Resets.** GTM keeps every key it has seen. Once a unit was sent, the same
+  `{ ecommerce: null, ecommerce_follows: null }` also goes out before the next
+  `select_item`, so that event never sees the previous unit.
 - **Numbers are read more loosely than in the flat keys** (`"1.250.000 zł"`,
   `"52 m2"`), because the field's meaning is known: in a price `450.000` is 450
   thousand, in an area `52.300` is 52.3. Two numbers in one text (a range,
   `2+1`) are left out, not glued together.
+- **A price has to be a plain amount in zł.** `od 500 000 zł`, `1,2 mln`,
+  `850 tys.`, another currency and `0` are left out.
 - **`promo-active` under a Webflow condition**: Webflow only hides the element
   (`w-condition-invisible`) and leaves its text, so hidden means `false`.
 - **Unknown values are left out** of the object; the flat key keeps the text.

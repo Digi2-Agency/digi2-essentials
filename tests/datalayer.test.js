@@ -487,6 +487,35 @@ test('ecommerce: a plain tab, the default-open and a disabled group send no obje
   assert.deepEqual(openRow({ ecommerce: '', disable: 'tabs' }, FULL).dl(), []);
 });
 
+test('ecommerce: a sent unit is cleared before the next select_item, of a row, a plain tab or a hidden unit', () => {
+  const RESET = { ecommerce: null, ecommerce_follows: null };
+  const env = createEnvironment(ON);
+  const open = (f) => {
+    const item = f && node(Object.assign({ 'd2-cms-item': '' }, f));
+    env.emit('tabs:change', { group: 'g', tab: 't', panel: node({}, item), initial: false });
+  };
+  const names = () => env.dl().map((e) => e.event || 'reset');
+  open(null);
+  assert.deepEqual(names(), ['select_item'], 'nothing to clear yet');
+  open({ 'd2-cms-field-name': 'A1' });
+  open({ 'd2-cms-field-name': 'A2' });
+  open(null);
+  open(null);
+  open({ 'd2-cms-field-name': 'A3' });
+  open({ 'd2-cms-field-name': 'A4', 'd2-cms-field-type': 'hidden' });
+  const unitPushes = ['select_item', 'reset', 'd2_view_item'];
+  assert.deepEqual(names(), ['select_item', ...unitPushes, 'reset', ...unitPushes, 'reset', 'select_item',
+    'select_item', ...unitPushes, 'reset', 'select_item']);
+  env.dl().filter((e) => !e.event).forEach((e) => assert.deepEqual(e, RESET));
+});
+
+test('ecommerce: a dataLayer that throws does not stop the other listeners', () => {
+  const env = createEnvironment(ON);
+  env.window.dataLayer.push = () => { throw new Error('page script'); };
+  const item = node({ 'd2-cms-item': '', 'd2-cms-field-name': 'A1' });
+  assert.doesNotThrow(() => env.emit('tabs:change', { group: 'g', tab: 't', panel: node({}, item), initial: false }));
+});
+
 test('ecommerce: empty and unknown fields stay out of the object, unknown ones stay flat', () => {
   const env = openRow(ON, { name: 'A1', price: '', status: 'W budowie', building: 'B', balcony_area: '8 m²' });
   assert.deepEqual(unitOf(env), { item_id: 'A1', item_name: 'A1', item_list_name: 'lokale' });
@@ -504,8 +533,16 @@ test('ecommerce: prices and measures are read from formatted text, ambiguous tex
   assert.equal(price('4 500,50 zł'), 4500.5);
   assert.equal(price('1250000,-'), 1250000);
   assert.equal(price('Cena: 689 000 zł'), 689000);
-  ['od 500 000 do 600 000 zł', '500 000 - 600 000', 'Zapytaj o cenę', '-'].forEach((v) =>
+  assert.equal(price('8 552 zł / miesiąc netto'), 8552);
+  assert.equal(price('12 500 zł/m² do negocjacji'), undefined, 'when in doubt, no price');
+  assert.equal(price('Lokal dodatkowy 45 000 zł'), 45000, '"do" inside a word is not a range');
+  ['od 500 000 do 600 000 zł', '500 000 - 600 000', 'Zapytaj o cenę', '-', 'od 500 000 zł', 'Od\u00a0500 000 zł',
+    '1,2 mln zł', '850 tys. zł', '850k', '120 000 €', '120 000 EUR', '$ 120 000', '0', '0 zł', '-5'].forEach((v) =>
     assert.equal(price(v), undefined, v));
+  ['price-net', 'price-m2', 'price-net-m2'].forEach((k) => {
+    const u = unit({ [k]: '1,2 mln' });
+    assert.deepEqual(Object.keys(u), ['item_id', 'item_name', 'item_list_name'], k);
+  });
 
   assert.equal(unit({ area: '52.300 m²' }).area, 52.3, 'a lone dot in an area is a decimal');
   assert.equal(unit({ area: '52 m2' }).area, 52, 'the 2 of m2 is not a digit of the area');
