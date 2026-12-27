@@ -16,7 +16,7 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane — po v1.19.0
+## Niewydane
 
 - **`d2-phone`: polski numer z zerem na początku ma własny komunikat**
   (`phoneZero`, `d2-phone-message-zero`). Dotąd `0671234567` dawało „za długi,
