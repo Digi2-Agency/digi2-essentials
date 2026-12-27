@@ -3147,6 +3147,7 @@ digi2.forms.refreshSpamGuards(root)   // after injecting a form
 | `d2-form-spam-message="…"` | `spamMessage` | text shown when the trap was filled in. Without it: Polish on `<html lang="pl">`, English elsewhere |
 | `d2-form-wait-message="…"` | `waitMessage` | text while a submit waits. Without it: „Wysyłanie…” on `lang="pl"`, „Sending…” elsewhere |
 | `[d2-form-spam-text]` | — | your own element for that text; without one the module adds a plain `<div role="alert">` at the end of the form |
+| `d2-form-spam-mark` | `spamMark` | after v1.19.0: a submit that goes out although the trap was filled in **again** carries a hidden field with this name, value `yes`. Bare = `SPAM_SUSPECT`. Needs `d2-form-honeypot` |
 
 An option other than `null` beats the attribute; every attribute has the
 `data-d2-*` alias and takes a responsive value.
@@ -3163,10 +3164,19 @@ An option other than `null` beats the attribute; every attribute has the
   is up (`requestSubmit()` with the same button). Autofill, a prefilled form and
   quick hands only wait. The time runs from the form being ready, not from the
   first keystroke, so most people never meet it. While it waits the visitor sees
-  „Wysyłanie…” / „Sending…” in the message element, and the form has
-  `d2-form-waiting` and `aria-busy="true"` to style the button. Somebody who
+  „Wysyłanie…” / „Sending…” in the message element, the form has
+  `d2-form-waiting` and the button `aria-busy="true"`, both usable in CSS. The
+  form itself is not `aria-busy`: a screen reader may stay quiet about changes
+  inside a busy element, and the message is in the form. Somebody who
   leaves the page within those seconds does lose the submit, so the value is
   capped at 10 s — keep it at 2–3 s.
+
+**Marking a doubtful lead.** `d2-form-spam-mark` drops nothing either. The mark
+goes out with the lead to the Webflow inbox, the notification e-mail and Make,
+where a filter can use it. It does **not** prove a bot: a password manager that
+keeps filling the trap marks a real person too, so sort such leads, never delete
+them. A trap filled once and empty at the second press is not marked. The mark is
+not in `getData()` or the dataLayer, and a restored form starts without it.
 
 What else to know:
 
@@ -3180,7 +3190,7 @@ What else to know:
 - A form that passed is not checked again (a retry after a Webflow error goes
   straight out) until a [restore](#coming-back-from-thank-you) brings it back.
 - Every catch is on the bus: `form:spam` `{ name, formId, reason: 'honeypot' |
-  'min-time', action: 'blocked' | 'delayed' }`, never a typed value. It is in
+  'min-time', action: 'blocked' | 'delayed' | 'marked' }`, never a typed value. It is in
   the `d2-debug-mode` log, a filled trap also in `console.warn`. It is **not**
   pushed to the dataLayer.
 - It stops simple bots that run the page. A request sent straight to the form's

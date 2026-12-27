@@ -18,6 +18,16 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Niewydane — po v1.19.0
 
+- **Formularze: znacznik podejrzanego zgłoszenia (`d2-form-spam-mark`),
+  domyślnie wyłączony** (CRM 048e36dc, propozycja z recenzji PR 109). Gdy na
+  stronie z `d2-form-honeypot` zgłoszenie wychodzi mimo ponownie wypełnionej
+  pułapki, dostaje ukryte pole `SPAM_SUSPECT` = `yes`, które można odfiltrować
+  w skrzynce albo w Make. Żadne zgłoszenie nie ginie.
+- **Formularze: `aria-busy` w czasie czekania jest na przycisku, nie na całym
+  formularzu**, żeby czytnik ekranu nie pominął „Wysyłanie…”.
+  **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-form-min-time`; styl
+  oparty na `form[aria-busy]` przenieś na `form[d2-form-waiting]`. Strona bez
+  ochrony przed botami działa jak dotąd.
 - **Dane lokalu: skróty kwot i kolejne waluty nie dają już błędnej ceny**
   (CRM 2353d65b, uwaga z recenzji PR 129). Ceny zapisane jako `850 k`, `1.2M`,
   `1,2 mil.` albo w walucie innej niż złoty (`Kč`, `UAH`, `SEK`…) moduł pomija,
