@@ -1,4 +1,4 @@
-/* d2-cookies 0.1.14 — baner zgód digi2 (Webflow i WordPress). Standard digi2 od 9.11.2026 (wzór: wielka16.com).
+/* d2-cookies 0.1.15 — baner zgód digi2 (Webflow i WordPress).
    Układ: okno na środku na przyciemnionym tle; na telefonie przy dole ekranu).
    Ekran 1: tekst + [Ustawienia] [Akceptuję wszystkie]; w oknie po niemiecku także [Alle ablehnen] (0.1.11). Ekran 2 (Ustawienia): kategorie z przełącznikami
    (Niezbędne zawsze włączone; Preferencje, Statystyka, Marketing domyślnie wyłączone) + [Zapisz wybór] [Akceptuję wszystkie].
@@ -12,7 +12,7 @@
                                 Zamiast atrybutu: window.d2CookiesLogo = 'URL' (Webflow nie przyjmuje URL w atrybutach skryptów witryny)
      data-logo-svg="a.brand svg"  0.1.7: logo z inline <svg> strony pod tym selektorem (kopia z kolorami, przycięta do kształtu)
      data-policy="/polityka-prywatnosci"   link do polityki
-     Wygląd ze strony (0.1.14, projekt Filipa z webflow PR 225): atrybut, a bez niego zmienna CSS strony (np. w :root), a bez niej wartość domyślna
+     Wygląd ze strony (0.1.14): atrybut, a bez niego zmienna CSS strony (np. w :root), a bez niej wartość domyślna
      data-accent      / --d2-cookies-accent       kolor przycisku głównego (#1d4ed8)
      data-accent-ink  / --d2-cookies-accent-ink   kolor napisu na nim (#fff; przy jasnym data-accent w hex sam ciemny)
      data-font        / --d2-cookies-font         krój (systemowy); data-font="inherit" = krój strony z <body>, w zmiennej podaj nazwę kroju
@@ -391,6 +391,6 @@
   (function () { var st = document.createElement('style'); st.id = 'd2-cookies-css'; st.textContent = css; (document.head || document.documentElement).appendChild(st); })();
 
   checkAge();
-  window.d2Cookies = { open: function () { open(2); }, version: '0.1.14' };
+  window.d2Cookies = { open: function () { open(2); }, version: '0.1.15' };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
