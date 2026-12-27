@@ -468,6 +468,8 @@ the window looks like 0.1.13. Design by Filip (webflow PR 225).
 <script src="…" data-theme="dark" data-accent="#3ecf6a" data-font="inherit" data-btn-radius="999px"></script>
 ```
 
+- **Webflow takes at most 5 attributes per site script** (a sixth is a 400 from its
+  API; rajska77.com, 2026-12-27). Give the rest as CSS variables of the page.
 - CSS reads the variables, not JS, so a stylesheet loaded after the banner works.
 - `data-font="inherit"` = the font of `<body>`. In the variable give the font
   name: `--d2-cookies-font: inherit` means "no value" in CSS, so the system font.

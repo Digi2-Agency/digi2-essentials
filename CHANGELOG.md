@@ -30,6 +30,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   Przed włączeniem atrybutu najpierw pakiet GTM projektu (dwa wyzwalacze, opis w
   README), inaczej otwarcie lokalu może policzyć się dwa razy. Nie włączać na
   stronach z własnym skryptem `d2_view_item` (wielka16, bernardynska).
+- **Dokumentacja banera zgód:** Webflow przyjmuje najwyżej 5 atrybutów na skrypt
+  witryny, resztę wyglądu podaje się zmiennymi CSS. Plik banera bez zmian (0.1.14).
 
 ## v1.18.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.18.0, Piotr” 2026-12-26; baner zgód 0.1.14 (wygląd ze strony, bez białego paska), wspólny skrypt `consent default` do head; w `dist/` zmienia się tylko plik banera, więc strony na `@latest` działają jak dotąd
 

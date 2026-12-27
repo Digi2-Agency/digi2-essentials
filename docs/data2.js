@@ -873,7 +873,7 @@
       { g: 'Wygląd', a: 'data-accent', v: '#hex', el: 'tag script banera', d: 'Kolor przycisków i paska z logo. Domyślnie #1d4ed8.', n: 'albo zmienna CSS strony --d2-cookies-accent; atrybut wygrywa (tak samo niżej, od 0.1.14). Jasny kolor w zmiennej wymaga też --d2-cookies-accent-ink. Błędna wartość = domyślna' },
       { g: 'Wygląd', a: 'data-accent-ink', v: 'kolor', el: 'tag script banera', d: 'Kolor napisu na przycisku głównym. Domyślnie #fff, a przy jasnym data-accent w hex sam ciemny.', n: '--d2-cookies-accent-ink' },
       { g: 'Wygląd', a: 'data-font', v: 'inherit | nazwy krojów', el: 'tag script banera', d: 'Krój; inherit = krój strony z body. Domyślnie systemowy.', n: '--d2-cookies-font, w zmiennej podaj nazwę kroju, nie inherit' },
-      { g: 'Wygląd', a: 'data-radius / data-btn-radius', v: 'np. 0px, 999px', el: 'tag script banera', d: 'Zaokrąglenie okna (14px) i przycisków (8px).', n: '--d2-cookies-radius, --d2-cookies-btn-radius' },
+      { g: 'Wygląd', a: 'data-radius / data-btn-radius', v: 'np. 0px, 999px', el: 'tag script banera', d: 'Zaokrąglenie okna (14px) i przycisków (8px).', n: '--d2-cookies-radius, --d2-cookies-btn-radius; Webflow przyjmuje najwyżej 5 atrybutów na skrypt witryny, resztę wyglądu podaj zmiennymi CSS' },
       { g: 'Wygląd', a: 'data-theme', v: 'dark', el: 'tag script banera', d: 'Ciemne okno.', n: 'tło i tekst okna, też jasnego: --d2-cookies-bg, --d2-cookies-ink' },
       { g: 'Wygląd', a: 'data-logo', v: 'URL', el: 'tag script banera', d: 'Logo; bez niego z nagłówka strony (data-logo-auto="0" wyłącza). Zamiennik: window.d2CookiesLogo.' },
       { g: 'Wygląd', a: 'data-logo-svg', v: 'selektor', el: 'tag script banera', d: 'Logo z inline svg strony.' },
