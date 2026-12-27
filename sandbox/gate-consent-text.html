@@ -23,7 +23,7 @@
 </head>
 <body>
 
-<form id="glowny">
+<form id="glowny" d2-form-consent-text="visible">
   <label><input type="checkbox" name="CONSENT_MASTER" d2-consent-master="k" id="master"> <span>Zaznacz wszystkie</span></label>
   <label><input type="checkbox" name="CONSENT_GDPR" d2-consent-item="k" id="gdpr"><span>*Zgoda   na
     kontakt. <a href="#p">Polityka prywatności</a></span><span class="ukryte">To pole jest wymagane</span></label>
@@ -36,22 +36,27 @@
 </form>
 
 <!-- Etykieta Webflow z samą nazwą pola, zdanie obok; inna nazwa w data-name. -->
-<form id="obok">
-  <div><label class="w-checkbox"><input type="checkbox" name="checkbox" data-name="Zgoda marketing" id="mk"><span class="w-form-label">Checkbox</span></label><p>Zgoda na oferty.</p></div>
-  <div><label class="w-checkbox"><input type="checkbox" name="ZGODA_X" data-name="ZGODA_X" id="bez"><span>ZGODA_X</span></label></div>
-  <div><input name="INNE"><label class="w-checkbox"><input type="checkbox" name="ZGODA_Y" id="inne"><span>ZGODA_Y</span></label><p>Opis innego pola.</p></div>
+<form id="obok" d2-form-consent-text>
+  <div><h3>Masz pytania? Zadzwoń</h3><label class="w-checkbox"><input type="checkbox" name="checkbox" data-name="Zgoda marketing" id="mk"><span class="w-form-label">Checkbox</span></label><p d2-consent-text="Zgoda marketing">Zgoda na oferty.</p></div>
+  <div><h3>Nagłówek nad polem</h3><label class="w-checkbox"><input type="checkbox" name="ZGODA_X" data-name="ZGODA_X" id="bez"><span>ZGODA_X</span></label><p>Tekst obok, niewskazany.</p></div>
   <p>Tekst formularza, który nie jest zgodą.</p>
   <button type="submit">Wyślij</button>
 </form>
 
-<form id="wlasne">
+<form id="wlasne" d2-form-consent-text="visible">
   <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zdanie ze strony</span></label>
   <input type="hidden" name="CONSENT_GDPR_text" value="tekst wpisany przez stronę">
+  <label><input type="checkbox" name="CONSENT_SMS" checked><span>Zdanie o SMS</span></label>
+  <textarea name="CONSENT_SMS_text">pole strony</textarea>
   <button type="submit">Wyślij</button>
 </form>
 
-<div d2-form-consent-text="false">
-  <form id="wylaczony">
+<form id="bez-atrybutu">
+  <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zdanie</span></label>
+</form>
+
+<div d2-form-consent-text="visible">
+  <form id="wylaczony" d2-form-consent-text="false">
     <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zdanie</span></label>
     <button type="submit">Wyślij</button>
   </form>
@@ -63,9 +68,20 @@
   <button type="submit">Wyślij</button>
 </form></div>
 
-<div class="ukryte"><form id="zamkniety">
+<div class="ukryte" data-d2-form-consent-text="visible"><form id="zamkniety">
   <label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zgoda w zamkniętym oknie</span><span class="ukryte">Błąd</span></label>
 </form></div>
+
+<form id="nazwy" d2-form-consent-text="visible">
+  <label><input type="checkbox" name="checkbox" data-name="Zgoda A" checked><span>Zdanie A</span></label>
+  <label><input type="checkbox" name="checkbox" data-name="Zgoda B" checked><span>Zdanie B</span></label>
+  <label><input type="checkbox" name="CONSENT_X" checked><span>Pierwsze zdanie</span></label>
+  <label><input type="checkbox" name="CONSENT_X" checked><span>Drugie zdanie</span></label>
+  <label><input type="checkbox" name="CONSENT_UA" checked><span>Я погоджуюся на обробку даних more</span> <a href="#">Докладніше</a></label>
+  <label for="dwie">Zgoda</label><input type="checkbox" name="CONSENT_TWO" id="dwie" checked><label for="dwie">Pełne zdanie zgody</label>
+  <label><input type="checkbox" name="CONSENT_LONG" checked><span id="dlugie"></span></label>
+</form>
+<script>document.getElementById('dlugie').textContent = 'słowo '.repeat(400);</script>
 
 <script>
   window.wyslane = [];

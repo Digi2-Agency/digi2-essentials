@@ -16,18 +16,17 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
-## Niewydane — treść zaznaczonej zgody w zgłoszeniu
+## Niewydane — treść zaznaczonej zgody w zgłoszeniu (domyślnie wyłączone)
 
-- **`d2-forms`: zaznaczona zgoda `X` dokłada do zgłoszenia ukryte pole `X_text`**
-  ze zdaniem, które gość widzi obok, np. `ZGODA_TELEFON_text`. Działa **od razu
-  na każdym formularzu strony z `d2-forms`**, bez zmian na stronie. Dotyczy pól
-  z `d2-consent-item` i o nazwie od `consent` albo `zgod`; checkbox „zaznacz
-  wszystkie” treści nie daje. Walidacja i wysyłka bez zmian.
-  **Przy podbijaniu wersji:** w Webflow i w powiadomieniach mailowych dojdzie
-  jedno pole na każdą zaznaczoną zgodę. Zdanie zwinięte pod „Rozwiń” idzie
-  w wersji, którą widać w chwili wysłania; `d2-form-consent-text="full"` wysyła
-  całe, razem ze zwiniętą częścią. Wyłącznik:
-  `d2-form-consent-text="false"` na formularzu, wrapperze albo `<body>`.
+- **`d2-forms`: `d2-form-consent-text` na formularzu, wrapperze albo `<body>`**
+  dokłada do zgłoszenia treść każdej zaznaczonej zgody `X`: pole `X_text` ze
+  zdaniem i `X_text_mode` (`short`, `full`, `full_folded`). `visible` wysyła
+  zdanie takie, jakie widać w chwili wysłania, `full` całe, razem z częścią
+  zwiniętą pod „Rozwiń”. Gdy etykieta pola ma samą nazwę, zdanie wskazuje
+  `d2-consent-text="X"`. Moduł nie zgaduje treści z otoczenia pola.
+  **Przy podbijaniu wersji:** bez atrybutu nic się nie zmienia. Przed włączeniem
+  sprawdź, co z tymi polami robi odbiorca zgłoszeń, i wyślij jedno zgłoszenie
+  testowe z każdego formularza.
 
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
 
