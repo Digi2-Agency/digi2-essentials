@@ -31,7 +31,14 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   README), inaczej otwarcie lokalu może policzyć się dwa razy. Nie włączać na
   stronach z własnym skryptem `d2_view_item` (wielka16, bernardynska).
 - **Dokumentacja banera zgód:** Webflow przyjmuje najwyżej 5 atrybutów na skrypt
-  witryny, resztę wyglądu podaje się zmiennymi CSS. Plik banera bez zmian (0.1.14).
+  witryny, resztę wyglądu podaje się zmiennymi CSS.
+
+- **Baner zgód 0.1.15: bez wewnętrznych zapisów w kodzie** (Piotr 2026-12-27,
+  czat webflow). Z komentarza na początku pliku znikły imię, numer PR i nazwa
+  strony innego klienta. Test pilnuje tego we wszystkich plikach `dist/`
+  i we fragmencie do head. SRI banera 0.1.15 `sha384-cOMME2xZe0qiC+WjjrZtClxepW6qCNStncsk2ObINapEL9QlAenAPHbKp+r7iMol`.
+  **Przy podbijaniu wersji:** działanie i wygląd jak w 0.1.14, zmienia się tylko
+  komentarz i numer. Tag i SRI zmienia się razem.
 
 ## v1.18.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.18.0, Piotr” 2026-12-26; baner zgód 0.1.14 (wygląd ze strony, bez białego paska), wspólny skrypt `consent default` do head; w `dist/` zmienia się tylko plik banera, więc strony na `@latest` działają jak dotąd
 

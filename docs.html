@@ -2336,7 +2336,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
   <!-- ── GOOGLE ── -->
   <section id="consent-banner">
     <h2>Consent Banner (d2-cookies)</h2>
-    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.14, never minified.</p>
+    <p>The digi2 consent window, a <strong>separate file</strong>, not a loader module: <code>dist/consent/d2-cookies-banner.js</code>. The loader adds modules asynchronously, so the banner would come after GTM, and <code>d2-cookies</code> on the loader means the cookie helpers. Current version: 0.1.15, never minified.</p>
     <h3>Install</h3>
     <p>In <code>&lt;head&gt;</code>, synchronous, in this order: the <code>consent default</code> script, GTM, the banner.</p>
     <p><strong>1. Consent default</strong> (1.0.0), pasted inline, never loaded from the CDN: a blocked file would leave GTM without any default, and Google tags then run as if consent was given.</p>

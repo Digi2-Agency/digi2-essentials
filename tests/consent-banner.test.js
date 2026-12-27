@@ -15,7 +15,7 @@ const VERSIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'webflow-scripts', '
 // Written here on purpose, not read from versions.json only: a changed file
 // must fail until someone updates both on purpose (new SRI = every page that
 // pins the banner has to change its tag).
-const EXPECTED = { version: '0.1.14', sri: 'sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb' };
+const EXPECTED = { version: '0.1.15', sri: 'sha384-cOMME2xZe0qiC+WjjrZtClxepW6qCNStncsk2ObINapEL9QlAenAPHbKp+r7iMol' };
 
 const sri = (file) => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
 
@@ -61,6 +61,20 @@ for (const [doc, version] of [
 
 test('the file says the version it is', () => {
   assert.match(fs.readFileSync(DIST, 'utf8'), new RegExp("version: '" + EXPECTED.version.replace(/\./g, '\\.') + "'"));
+});
+
+// Everyone can read these files on a client page: no names of people, PR or
+// CRM numbers, no other client's site (Piotr 2026-12-27, webflow chat).
+test('files that reach client pages carry no internal notes', () => {
+  const NOTES = /(?<!\p{L})(Filip(a|owi|em)?|Piotr(a|owi|em)?|Grzegorz(a|owi|em)?|CRM|AKCEPTUJĘ)(?!\p{L})|\bPR ?#?\d+|wielka16/u;
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
+    e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  const files = walk(path.join(ROOT, 'dist')).concat(path.join(ROOT, 'webflow-scripts', 'consent', 'head-consent-default.html'));
+  assert.ok(files.includes(DIST));
+  // The phone module lists number lengths by country ("PR1:10"), not PR numbers.
+  const found = files.map((f) => [path.relative(ROOT, f), (fs.readFileSync(f, 'utf8').replace(/\|PR1:10\|/g, '|').match(NOTES) || [])[0]])
+    .filter(([, note]) => note);
+  assert.deepEqual(found, []);
 });
 
 test('the banner is not a loader module (loaded async, and d2-cookies is modules/cookies.js)', () => {

@@ -327,7 +327,7 @@ The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
 loader module**: `dist/consent/d2-cookies-banner.js` (source
 `webflow-scripts/consent/`). It moved here from the webflow repo
 (`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy was
-banner 0.1.10 byte for byte, the current version is **0.1.14**.
+banner 0.1.10 byte for byte, the current version is **0.1.15**.
 
 Why not a module: the loader adds modules asynchronously, so the banner would
 come after GTM, and the name `d2-cookies` is the cookie helpers
