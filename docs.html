@@ -2170,7 +2170,7 @@ digi2.<span class="fn">on</span>(<span class="string">'country-picker:open'</spa
       <tr><th>Layout</th><th>What you get</th></tr>
       <tr><td><code>inside</code> (default)</td><td>Flag inside the field, intl-tel-input style. The module measures its button and sets the field’s left padding — drop any left-icon class from the field, the flag becomes the icon</td></tr>
       <tr><td><code>split</code></td><td>Flag + caret as its own box on the left. The module wraps the field in a flex row, puts the button <strong>before</strong> it in the DOM (Tab reaches the country first) and matches heights. The field’s padding is not touched</td></tr>
-      <tr><td>Your own toggle</td><td><code>d2-country-picker-toggle="PHONE"</code> on a Div / Link Block / Button you built. The field is not wrapped, moved or padded; the list is appended inside your element. Div and Link Block get <code>role="button"</code> + <code>tabindex="0"</code>, a real button gets <code>type="button"</code>. Empty value = the phone field in the same <code>&lt;label&gt;</code> or <code>&lt;form&gt;</code>. Only the button itself opens and closes the list; clicks, spaces and Enter inside the list stay there. A <code>&lt;label&gt;</code> around it gets <code>for</code> pointing at the phone field, so a click on the label text puts the cursor there (a real <code>&lt;button&gt;</code> owns the label itself: the click opens the list). Prefer a Div or Link Block: HTML does not allow a search box inside a <code>&lt;button&gt;</code></td></tr>
+      <tr><td>Your own toggle</td><td><code>d2-country-picker-toggle="PHONE"</code> on a Div / Link Block / Button you built. The field is not wrapped, moved or padded; the list is appended inside your element. Div and Link Block get <code>role="button"</code> + <code>tabindex="0"</code>, a real button gets <code>type="button"</code>. Empty value = the phone field in the same <code>&lt;label&gt;</code> or <code>&lt;form&gt;</code>. Only the button itself opens and closes the list; clicks, spaces and Enter inside the list stay there. A <code>&lt;label&gt;</code> around it gets <code>for</code> pointing at the phone field, so a click on the label text puts the cursor there, also with a real <code>&lt;button&gt;</code> or when the field's <code>id</code> repeats on the page. Prefer a Div or Link Block: HTML does not allow a search box inside a <code>&lt;button&gt;</code></td></tr>
     </table>
     <div class="wf-map">
       <div class="wf-el">
@@ -2301,7 +2301,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
       <tr><td><code>d2-phone-country</code></td><td><code>country</code></td><td><code>PL</code></td><td>Country of a number without a code when the field has no country picker</td></tr>
       <tr><td><code>d2-phone-detect-code</code></td><td><code>detectCode</code></td><td><code>true</code></td><td><code>false</code> = do not read <code>0048…</code> and <code>48…</code> as <code>+48…</code></td></tr>
       <tr><td><code>d2-phone-output</code></td><td><code>output</code></td><td><code>formatted</code></td><td>What is sent: <code>digits</code>, or the number as shown</td></tr>
-      <tr><td><code>d2-phone-message-short</code><br><code>d2-phone-message-long</code><br><code>d2-phone-message-code</code></td><td><code>messages</code></td><td>built-in (pl / en)</td><td>Error texts; <code>{length}</code> = digits needed</td></tr>
+      <tr><td><code>d2-phone-message-short</code><br><code>d2-phone-message-long</code><br><code>d2-phone-message-code</code><br><code>d2-phone-message-zero</code></td><td><code>messages</code></td><td>built-in (pl / en)</td><td>Error texts; <code>{length}</code> = digits needed. <code>code</code> = no such dialing code, <code>zero</code> = a Polish number with a zero in front</td></tr>
       <tr><td><code>d2-phone-error-text</code></td><td>—</td><td>—</td><td>Your element for the text in a form without <code>d2-forms</code></td></tr>
     </table>
     <p class="muted">The closest setting wins, per country for format and length: <code>create()</code> → field / form / wrapper → <code>init()</code> → loader tag.</p>
@@ -2310,7 +2310,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <table>
       <tr><th>Entered (Poland, <code>PL:600-100-200</code>)</th><th>In the field</th><th>Result</th></tr>
       <tr><td><code>600100200</code>, <code>+48 600 100 200</code>, <code>0048600100200</code>, <code>48600100200</code></td><td><code>600-100-200</code></td><td>Accepted</td></tr>
-      <tr><td><code>0671234567</code> with Poland</td><td><code>0671234567</code></td><td>Refused: nobody dials a zero first in Poland, so this is a Ukrainian number without its code, not <code>+48 671234567</code>. The zero stays in an unfinished number too, and <code>+48 (0) 600 100 200</code> is refused for the same reason. In Germany or Ukraine the zero goes and the number is accepted</td></tr>
+      <tr><td><code>0671234567</code> with Poland</td><td><code>0671234567</code></td><td>Refused: nobody dials a zero first in Poland, so this is a Ukrainian number without its code, not <code>+48 671234567</code>. The message says to choose the country or type the code after <code>+</code>. The zero stays in an unfinished number too, and <code>+48 (0) 600 100 200</code> is refused for the same reason. In Germany or Ukraine the zero goes and the number is accepted</td></tr>
       <tr><td><code>600-10</code></td><td><code>600-10</code></td><td>Refused: too short</td></tr>
       <tr><td><code>6001002003</code></td><td><code>6001002003</code></td><td>Refused: too long. Nothing is cut</td></tr>
       <tr><td><code>380671234567</code></td><td><code>380671234567</code></td><td>Refused: a foreign code needs <code>+</code> or <code>00</code></td></tr>
@@ -2320,7 +2320,7 @@ digi2.<span class="fn">on</span>(<span class="string">'phone:invalid'</span>, <s
     <h3>Good to know</h3>
     <table>
       <tr><th>Situation</th><th>Behaviour</th></tr>
-      <tr><td>With <code>d2-forms</code></td><td>The result is its <code>phone</code> rule. Error names: <code>phoneShort</code>, <code>phoneLong</code>, <code>phoneCode</code> — also keys of <code>errorMessages</code></td></tr>
+      <tr><td>With <code>d2-forms</code></td><td>The result is its <code>phone</code> rule. Error names: <code>phoneShort</code>, <code>phoneLong</code>, <code>phoneCode</code>, <code>phoneZero</code> — also keys of <code>errorMessages</code></td></tr>
       <tr><td>Without <code>d2-forms</code></td><td>The browser blocks the submit and shows the text. With <code>novalidate</code> or a <code>d2-phone-error-text</code> element the module does it itself</td></tr>
       <tr><td>Country changed in the picker</td><td>The number is laid out and checked again for the new country</td></tr>
       <tr><td><code>d2-phone-output="digits"</code></td><td>The digits are in the field during the <code>submit</code> event, then the layout comes back. Code that reads the field later: <code>digi2.phone.get(input).value()</code></td></tr>
@@ -3396,7 +3396,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td>Empty field, or a value outside the table</td><td>The key is left out</td></tr>
       <tr><td><code>"1.250.000 zł"</code>, <code>"52 m2"</code>, <code>"3 pokoje"</code></td><td>Read as numbers, no field type needed. The flat keys keep their own, stricter rule</td></tr>
       <tr><td><code>"od 500 000 do 600 000"</code>, <code>"Parter"</code></td><td>Left out of the object; the flat key still carries the text</td></tr>
-      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, <code>"850 k"</code>, <code>"1.2M"</code>, in another currency, or <code>0</code></td><td>Left out of the object</td></tr>
+      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, <code>"850 k"</code>, <code>"1.2M"</code>, in another currency, with an unknown unit after the amount, or <code>0</code></td><td>Left out of the object</td></tr>
       <tr><td>Next <code>select_item</code> after a unit was sent</td><td>The reset push goes first, so GTM doesn't see the previous unit</td></tr>
       <tr><td>Any other field (<code>building</code>…)</td><td>Flat <code>item_*</code> only</td></tr>
       <tr><td><code>type</code> or <code>status</code> = <code>hidden</code></td><td>Plain <code>select_item</code>, no object</td></tr>

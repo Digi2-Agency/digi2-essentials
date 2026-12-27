@@ -18,12 +18,28 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 ## Niewydane
 
-- **Dane lokalu: skróty kwot i kolejne waluty nie dają już błędnej ceny**
-  (CRM 2353d65b, uwaga z recenzji PR 129). Ceny zapisane jako `850 k`, `1.2M`,
-  `1,2 mil.` albo w walucie innej niż złoty (`Kč`, `UAH`, `SEK`…) moduł pomija,
-  tak jak dotąd `1,2 mln` i `€`. Wcześniej `850 k` dawało cenę 850 zł.
+- **Dane lokalu: skróty kwot i inne waluty nie dają już błędnej ceny.** Zaraz po
+  kwocie może stać tylko `zł`, `PLN` albo znany dopisek (`/ m²`, `brutto`,
+  `miesięcznie`…). `850 k`, `1.2M`, `1,2 mil.`, `Kč`, `UAH`, `Ft`, `kr` i każda
+  nieznana jednostka to brak ceny, tak jak dotąd `1,2 mln` i `€`. Wcześniej
+  `850 k` dawało cenę 850 zł.
   **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-datalayer-ecommerce`;
   zwykłe kwoty w złotych czytają się jak dotąd.
+
+## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
+
+- **`d2-phone`: polski numer z zerem na początku ma własny komunikat**
+  (`phoneZero`, `d2-phone-message-zero`). Dotąd `0671234567` dawało „za długi,
+  wymagane 9 cyfr”, więc odwiedzający kasował zero i wysyłał cudzy numer. Teraz
+  tekst mówi, żeby wybrać kraj albo wpisać kierunkowy po znaku +.
+  **Przy podbijaniu wersji:** strona z własnymi tekstami błędów telefonu dopisuje
+  `d2-phone-message-zero`, inaczej przy zerze pokaże się tekst domyślny.
+- **`d2-country-picker`: klik w napis „Telefon” prowadzi do pola także przy
+  prawdziwym `<button>` jako przycisku kraju** oraz gdy ten sam formularz stoi
+  w sekcji i w oknie z tym samym `id` pola. W v1.16.0–v1.19.0 pierwszy klik
+  otwierał listę krajów, a drugi nic nie robił.
+- **`d2-country-picker`: pole „Szukaj kraju” traci fokus przed usunięciem
+  ze strony**, żeby `d2-ma` nie liczył mu czasu aż do wysyłki.
 
 ## v1.19.0 — wersja stabilna (`@latest`), po „AKCEPTUJĘ wydanie v1.19.0, Piotr” 2026-12-27; dane lokalu w standardzie GA4 (domyślnie wyłączone), baner zgód 0.1.15 bez wewnętrznych zapisów w kodzie
 
