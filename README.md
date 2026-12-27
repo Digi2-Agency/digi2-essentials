@@ -4192,6 +4192,57 @@ Edge cases, and why:
 - Rows outside a `[d2-cms-item]` keep the old payload (`item_list_name` = group,
   `item_id` = tab id).
 
+### Unit data as `ecommerce.items[0]` (`d2-datalayer-ecommerce`, v1.19)
+
+Opt-in: without the attribute the pushes are exactly what they were. With it, an
+expanded `[d2-cms-item]` is also described as a GA4 item, under the agency's
+standard names (engine repo, `docs/measurement-standards/events.md`).
+
+```html
+<script src=".../digi2-loader.min.js" d2-cms d2-tabs d2-datalayer
+        d2-datalayer-ecommerce d2-datalayer-brand="Osiedle X"></script>
+<div d2-cms-list="lokale" d2-datalayer-list-name="Mieszkania"
+     d2-datalayer-category="apartment">…</div>
+```
+
+```js
+{ event: 'select_item', /* flat item_* as always */ ecommerce_follows: true }
+{ ecommerce: null, ecommerce_follows: null }
+{ event: 'd2_view_item', /* the same flat item_* */
+  ecommerce: { currency: 'PLN', items: [{ item_id, item_name, price, … }] } }
+```
+
+| `items[0]` | Source |
+|---|---|
+| `item_id`, `item_name` | as in the flat push |
+| `item_brand` | field `investment` → `d2-datalayer-brand` on the list → on the loader tag |
+| `item_category` | field `type` → `d2-datalayer-category` on the list → on the loader tag; only `apartment`, `commercial`, `storage_unit`, `garage_parking_space`, `bicycle_storage`, `motorcycle_parking_space`, `office` |
+| `item_list_name` | `d2-datalayer-list-name` → the flat `item_list_name` |
+| `price`, `price_net` | fields `price` (gross), `price-net` |
+| `price_m2`, `price_m2_net` | fields `price-m2`, `price-net-m2`; never calculated |
+| `area`, `floor`, `rooms` | fields of the same name (`sqm` stands in for `area`) |
+| `rooms_group` | counted from `rooms`: `'1'`–`'4'`, `'5+'` |
+| `is_promo` | field `promo-active` (`true/1/yes/tak`, `false/0/no/nie`), else `true` for status `PROMOCJA` |
+| `availability` | field `status`: `available`, `reserved`, `sold` |
+
+Edge cases, and why:
+
+- **Flat keys travel in both events.** A GTM variable that reads the current
+  push can fall back from `items[0]` to `item_*`; across two pushes it could not.
+- **`ecommerce_follows`** tells a `select_item` trigger to stand down because
+  `d2_view_item` is next. One container works before and after the switch, with
+  no double `view_flat`. The reset push clears it from GTM's data model.
+- **Numbers are read more loosely than in the flat keys** (`"1.250.000 zł"`,
+  `"52 m2"`), because the field's meaning is known: in a price `450.000` is 450
+  thousand, in an area `52.300` is 52.3. Two numbers in one text (a range,
+  `2+1`) are left out, not glued together.
+- **`promo-active` under a Webflow condition**: Webflow only hides the element
+  (`w-condition-invisible`) and leaves its text, so hidden means `false`.
+- **Unknown values are left out** of the object; the flat key keeps the text.
+- **`hidden`** as `type` or `status` (an unpublished unit) sends no object.
+- **One source per page.** Don't combine it with a page script that already
+  pushes `d2_view_item`.
+
 ### A/B events land twice
 
 The ab-tests module pushes `digi2_ab_assigned` / `digi2_ab_click` itself, and

@@ -24,6 +24,8 @@ function createEnvironment(cfg) {
   };
   const document = {
     querySelector(sel) {
+      const page = sel.match(/^script\[(d2-datalayer-(?:ecommerce|brand|category))\]$/);
+      if (page) return elFor(page[1], attrs[page[1].slice('d2-datalayer-'.length)]);
       const m = sel.match(/\[(d2-datalayer-(?:only|disable|lead))\]/);
       if (!m) return null;
       const key = m[1] === 'd2-datalayer-only' ? 'only'
@@ -414,4 +416,161 @@ test('product row: the default-open on init is not reported, a plain tab still i
 
   env.emit('tabs:change', { group: 'view', tab: 'grid', panel: node({}), initial: false });
   assert.deepEqual(env.dl(), [{ event: 'select_item', item_list_id: 'view', item_list_name: 'view', item_id: 'grid' }]);
+});
+
+// ---------------------------------------------------------------------------
+// Unit data as ecommerce.items[0] — opt-in, d2-datalayer-ecommerce
+// ---------------------------------------------------------------------------
+
+function openRow(cfg, fields, listAttrs, nested) {
+  const env = createEnvironment(cfg);
+  const list = node(Object.assign({ 'd2-cms-list': 'lokale' }, listAttrs));
+  const attrs = { 'd2-cms-item': '' };
+  Object.keys(fields).forEach((k) => { attrs['d2-cms-field-' + k] = fields[k]; });
+  const item = node(attrs, list);
+  (nested || []).forEach((n) => node(n.attrs, item, n.text));
+  const panel = node({}, item);
+  env.emit('tabs:change', { group: 'g', tab: 'g-1', panel, initial: false });
+  return env;
+}
+const ON = { ecommerce: '' };
+const unitOf = (env) => env.dl()[2].ecommerce.items[0];
+const unit = (fields, cfg, listAttrs, nested) =>
+  unitOf(openRow(Object.assign({}, ON, cfg), Object.assign({ name: 'A1' }, fields), listAttrs, nested));
+
+const FULL = {
+  id: '77', name: 'B/4/06', type: 'apartment', price: '1 150 000 zł', 'price-net': '1 064 814,81 zł',
+  'price-m2': '12 500 zł/m2', 'price-net-m2': '11 574,07 zł/m²', area: '92,00 m2', floor: '4', rooms: '3 pokoje',
+  'promo-active': 'true', status: 'Dostępne', building: 'B', atuty: 'balkon',
+};
+
+test('ecommerce: one opening is select_item, a reset, then d2_view_item with the flat keys and the object', () => {
+  const env = openRow({ ecommerce: '', brand: 'Osiedle X' }, FULL, { 'd2-datalayer-list-name': 'Mieszkania' });
+  const [select, reset, view, ...rest] = env.dl();
+  assert.deepEqual(rest, []);
+
+  const { ecommerce_follows: marker, ...flatSelect } = select;
+  assert.equal(marker, true);
+  const before = openRow({}, FULL, { 'd2-datalayer-list-name': 'Mieszkania' }).dl();
+  assert.deepEqual([flatSelect], before, 'the flat push is today\'s push plus the marker');
+
+  assert.deepEqual(reset, { ecommerce: null, ecommerce_follows: null });
+
+  const { ecommerce, ...flatView } = view;
+  assert.deepEqual(flatView, { ...before[0], event: 'd2_view_item' }, 'same flat keys, no marker');
+  assert.deepEqual(ecommerce, {
+    currency: 'PLN',
+    items: [{
+      item_id: '77', item_name: 'B/4/06', item_brand: 'Osiedle X', item_category: 'apartment',
+      item_list_name: 'Mieszkania', price: 1150000, price_net: 1064814.81, price_m2: 12500, price_m2_net: 11574.07,
+      area: 92, floor: 4, rooms: 3, rooms_group: '3', is_promo: true, availability: 'available',
+    }],
+  });
+});
+
+test('ecommerce: without the attribute, or with "false", nothing changes', () => {
+  [{}, { ecommerce: 'false' }, { ecommerce: 'off' }].forEach((cfg) => {
+    const dl = openRow(cfg, FULL).dl();
+    assert.equal(dl.length, 1);
+    assert.equal(dl[0].event, 'select_item');
+    assert.equal('ecommerce_follows' in dl[0], false);
+    assert.equal('ecommerce' in dl[0], false);
+  });
+});
+
+test('ecommerce: a plain tab, the default-open and a disabled group send no object', () => {
+  const env = createEnvironment(ON);
+  const item = node({ 'd2-cms-item': '', 'd2-cms-field-name': 'A1' });
+  env.emit('tabs:change', { group: 'g', tab: 'g-1', panel: node({}, item), initial: true });
+  env.emit('tabs:change', { group: 'view', tab: 'grid', panel: node({}), initial: false });
+  assert.deepEqual(env.dl(), [{ event: 'select_item', item_list_id: 'view', item_list_name: 'view', item_id: 'grid' }]);
+  assert.deepEqual(openRow({ ecommerce: '', disable: 'tabs' }, FULL).dl(), []);
+});
+
+test('ecommerce: empty and unknown fields stay out of the object, unknown ones stay flat', () => {
+  const env = openRow(ON, { name: 'A1', price: '', status: 'W budowie', building: 'B', balcony_area: '8 m²' });
+  assert.deepEqual(unitOf(env), { item_id: 'A1', item_name: 'A1', item_list_name: 'lokale' });
+  assert.equal(env.dl()[2].item_building, 'B');
+  assert.equal(env.dl()[2].item_status, 'W budowie');
+});
+
+test('ecommerce: prices and measures are read from formatted text, ambiguous text is left out', () => {
+  const price = (v) => unit({ price: v }).price;
+  assert.equal(price('1\u00a0150\u202f000 zł'), 1150000);
+  assert.equal(price('1.250.000,00 PLN'), 1250000);
+  assert.equal(price('1.250.000 zł'), 1250000);
+  assert.equal(price('1,250,000.50'), 1250000.5);
+  assert.equal(price('450.000 zł'), 450000);
+  assert.equal(price('4 500,50 zł'), 4500.5);
+  assert.equal(price('1250000,-'), 1250000);
+  assert.equal(price('Cena: 689 000 zł'), 689000);
+  ['od 500 000 do 600 000 zł', '500 000 - 600 000', 'Zapytaj o cenę', '-'].forEach((v) =>
+    assert.equal(price(v), undefined, v));
+
+  assert.equal(unit({ area: '52.300 m²' }).area, 52.3, 'a lone dot in an area is a decimal');
+  assert.equal(unit({ area: '52 m2' }).area, 52, 'the 2 of m2 is not a digit of the area');
+  assert.equal(unit({ sqm: '41,5' }).area, 41.5);
+  assert.equal(unit({ floor: '0' }).floor, 0, 'ground floor is not an empty value');
+  assert.equal(unit({ floor: '-1' }).floor, -1);
+  assert.equal(unit({ floor: '\u22121' }).floor, -1);
+  assert.equal(unit({ floor: 'Parter' }).floor, undefined);
+});
+
+test('ecommerce: rooms_group is counted from rooms', () => {
+  const group = (v) => unit({ rooms: v }).rooms_group;
+  assert.deepEqual(['1', '2', '3', '4', '5', '7', '5+'].map(group), ['1', '2', '3', '4', '5+', '5+', '5+']);
+  ['0', '2,5', '2+1', 'studio', ''].forEach((v) => assert.equal(group(v), undefined, v));
+});
+
+test('ecommerce: status words translate to availability, anything else is left out', () => {
+  const words = {
+    'Dostępne': 'available', wolne: 'available', 'ZAREZERWOWANE': 'reserved', Rezerwacja: 'reserved',
+    Sprzedane: 'sold', available: 'available', PROMOCJA: 'available', 'Wkrótce': undefined,
+  };
+  Object.keys(words).forEach((w) => assert.equal(unit({ status: w }).availability, words[w], w));
+});
+
+test('ecommerce: is_promo comes from promo-active, then from a PROMOCJA status', () => {
+  const promo = (f, nested) => unit(f, {}, {}, nested).is_promo;
+  ['true', '1', 'Tak', 'yes'].forEach((v) => assert.equal(promo({ 'promo-active': v }), true, v));
+  ['false', '0', 'nie', 'No'].forEach((v) => assert.equal(promo({ 'promo-active': v }), false, v));
+  assert.equal(promo({}), undefined, 'not marked up, not claimed');
+  assert.equal(promo({ status: 'PROMOCJA' }), true);
+  assert.equal(promo({ status: 'PROMOCJA', 'promo-active': 'false' }), false, 'the field wins');
+  const badge = (cls) => [{ attrs: { 'd2-cms-field': 'promo-active', class: cls }, text: 'true' }];
+  assert.equal(promo({}, badge('badge')), true);
+  assert.equal(promo({}, badge('badge w-condition-invisible')), false, 'hidden by a Webflow condition');
+});
+
+test('ecommerce: category is a dictionary value from the field, the list, then the page', () => {
+  const cat = (type, listCat, pageCat) => unit(type ? { type } : {}, { category: pageCat },
+    listCat ? { 'd2-datalayer-category': listCat } : {}).item_category;
+  assert.equal(cat('commercial', 'apartment', 'office'), 'commercial');
+  assert.equal(cat('Mieszkanie', 'apartment', 'office'), 'apartment', 'page text is not a dictionary value');
+  assert.equal(cat(null, null, 'office'), 'office');
+  assert.equal(cat('Mieszkanie', null, undefined), undefined);
+
+  const warnings = [];
+  const orig = console.warn;
+  console.warn = (m) => warnings.push(String(m));
+  try { assert.equal(cat(null, 'mieszkania', undefined), undefined); } finally { console.warn = orig; }
+  assert.equal(warnings.length, 1);
+  assert.ok(warnings[0].includes('d2-datalayer-category'));
+});
+
+test('ecommerce: brand is the field, the list, then the page', () => {
+  const brand = (f, l, p) => unit(f, { brand: p }, l).item_brand;
+  assert.equal(brand({ investment: 'Pole' }, { 'd2-datalayer-brand': 'Lista' }, 'Strona'), 'Pole');
+  assert.equal(brand({}, { 'data-d2-datalayer-brand': 'Lista' }, 'Strona'), 'Lista');
+  assert.equal(brand({}, {}, 'Strona'), 'Strona');
+  assert.equal(brand({}, {}, undefined), undefined);
+});
+
+test('ecommerce: an unpublished unit keeps the plain select_item only', () => {
+  [{ name: 'A1', type: 'hidden' }, { name: 'A1', status: 'Hidden' }].forEach((f) => {
+    const dl = openRow(ON, f).dl();
+    assert.equal(dl.length, 1);
+    assert.equal(dl[0].event, 'select_item');
+    assert.equal('ecommerce_follows' in dl[0], false, 'no marker: GTM must not wait for an object');
+  });
 });
