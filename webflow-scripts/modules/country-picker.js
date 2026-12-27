@@ -600,16 +600,31 @@
       this.form.addEventListener('submit', this._onSubmit, true);
     }
 
-    // A <label> without "for" belongs to its first field or button. With the list
-    // inside the label that is the first country: a click on the word "Phone"
-    // would pick it. The label goes back to the phone field.
+    // A <label> without "for" belongs to its first field or button. Here that is
+    // the author's own <button>, or the first country on the list inside a div: a
+    // click on the word "Phone" would pick it. The label goes back to the phone field.
     var label = external && external.closest ? external.closest('label') : null;
-    if (label && label.control && menu.contains(label.control)) {
+    if (label && label.control && (label.control === toggle || menu.contains(label.control))) {
       this._label = label;
       this._ownId = !input.id;
       if (this._ownId) input.id = this.id + '-field';
       label.setAttribute('for', input.id);
-      if (label.control !== input) label.setAttribute('for', '');   // the id repeats on the page: nobody's label
+      if (label.control !== input) {
+        // The id repeats on the page (one form in a section and in a popup) and
+        // "for" finds the other field. The site's CSS may use that id, so it stays;
+        // the click and the name are passed on by hand.
+        label.setAttribute('for', '');
+        this._onLabel = function (e) {
+          if (toggle.contains(e.target) || (e.target.closest && e.target.closest('a, button, input, select, textarea'))) return;
+          input.focus();
+        };
+        label.addEventListener('click', this._onLabel);
+        if (!label.id && !input.getAttribute('aria-label') && !input.getAttribute('aria-labelledby')) {
+          this._ownName = true;
+          label.id = this.id + '-label';
+          input.setAttribute('aria-labelledby', label.id);
+        }
+      }
     }
 
     this._padInput();
@@ -757,7 +772,12 @@
     this.wrap.removeAttribute('d2-cp-open');
     this.toggle.setAttribute('aria-expanded', 'false');
     this._setCursor(null);
-    if (this.search && this.search.parentNode) this.search.parentNode.removeChild(this.search);
+    if (this.search && this.search.parentNode) {
+      // Blur first: not every browser says so when a focused field is removed, and
+      // whoever measures the time in fields (d2-ma) would count on.
+      if (document.activeElement === this.search) this.search.blur();
+      this.search.parentNode.removeChild(this.search);
+    }
   };
 
   /**
@@ -898,6 +918,8 @@
     if (this._label) {
       this._label.removeAttribute('for');
       if (this._ownId) input.removeAttribute('id');
+      if (this._onLabel) this._label.removeEventListener('click', this._onLabel);
+      if (this._ownName) { this._label.removeAttribute('id'); input.removeAttribute('aria-labelledby'); }
     }
     input.style.paddingLeft = '';
     if (this.layout === 'custom') {
