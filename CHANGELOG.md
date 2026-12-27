@@ -20,9 +20,9 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
 - **`d2-forms`: `d2-form-consent-text` na formularzu, wrapperze albo `<body>`**
   dokłada do zgłoszenia treść każdej zaznaczonej zgody `X`: pole `X_text` ze
-  zdaniem i `X_text_mode` (`short`, `full`, `full_folded`). `visible` wysyła
+  zdaniem i `X_text_mode` (`short`, `full`, `full_folded`, `both`). `visible` wysyła
   zdanie takie, jakie widać w chwili wysłania, `full` całe, razem z częścią
-  zwiniętą pod „Rozwiń”. Gdy etykieta pola ma samą nazwę, zdanie wskazuje
+  zwiniętą pod „Rozwiń”, a `both` oba teksty, gdy część jest zwinięta. Gdy etykieta pola ma samą nazwę, zdanie wskazuje
   `d2-consent-text="X"`. Moduł nie zgaduje treści z otoczenia pola.
   **Przy podbijaniu wersji:** bez atrybutu nic się nie zmienia. Przed włączeniem
   sprawdź, co z tymi polami robi odbiorca zgłoszeń, i wyślij jedno zgłoszenie

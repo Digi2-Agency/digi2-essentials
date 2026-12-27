@@ -20,7 +20,7 @@
  *                  v1.14: opt-in bot protection on the form or <body>:
  *                  d2-form-honeypot, d2-form-min-time="3" (create(): honeypot, minTime),
  *                  d2-form-wait-message; at most 10 s
- *                  v1.21: opt-in d2-form-consent-text="visible | full": a ticked
+ *                  v1.21: opt-in d2-form-consent-text="visible | full | both": a ticked
  *                  consent X sends X_text with its sentence
  *   d2-ab-tests →  modules/ab-tests.js  A/B redirects and link rewriting
  *   d2-format   →  modules/format.js    Number and price formatting

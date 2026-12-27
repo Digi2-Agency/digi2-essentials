@@ -3209,12 +3209,14 @@ ZGODA_TELEFON_text_mode  full
 | no attribute, `false` | none |
 | `visible` (or bare) | the sentence as it looks at the moment of sending |
 | `full` | the whole wording, with the part folded under "Rozwiń" / "Read more" |
+| `both` | while a part is folded: the visible sentence, then `Pełna treść pod „Rozwiń”:` and the whole wording. Unfolded or nothing to unfold: as `full` |
 
 | `X_text_mode` | Meaning |
 |---|---|
 | `short` | the page has a folded part that is not in `X_text` |
 | `full` | the whole wording, all of it on the screen |
 | `full_folded` | the whole wording, but a part was still folded or cut off by CSS (`line-clamp`, ellipsis) |
+| `both` | two texts: what was on the screen and the whole wording |
 
 - **Before switching it on:** check what the receiver of the leads does with
   `X_text`, and send one test lead per form. Two more fields per ticked consent
@@ -3236,12 +3238,12 @@ ZGODA_TELEFON_text_mode  full
 - **Not in the text:** parts hidden by `display: none`, `visibility: hidden`,
   `opacity: 0` or a 1 px box, buttons, an element that only says "Rozwiń",
   "Read more"…, an element with `d2-consent-text-skip`, and anything drawn by CSS.
-- **`full`** adds the hidden parts only when the text has such a "Rozwiń"
+- **`full` and `both`** add the hidden parts only when the text has such a "Rozwiń"
   element, without error messages (class with `error` / `invalid`,
   `role="alert"`) and without the short ending shown only while folded (class
   with `hide-text` or `short`).
 - **No field, and a console warning,** when there is no sentence, when it is
-  longer than 2000 characters (never cut), or when two ticked boxes with the same
+  longer than 2000 characters (with `both`: the two texts together; never cut), or when two ticked boxes with the same
   names say different things.
 - Written on submit before any handler of the form, and after every change of a
   checkbox. Unticked, disabled or reset = the fields are gone.

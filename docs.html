@@ -2005,7 +2005,7 @@ ZGODA_TELEFON_text_mode  <span class="string">full</span></code></pre>
         <span class="wf-elname">Form Block, its wrapper or Body</span>
         <span class="wf-arrow">→</span>
         <span class="chip chip--attr"><span class="k">Name</span> d2-form-consent-text</span>
-        <span class="chip chip--attr"><span class="k">Value</span> visible | full | false</span>
+        <span class="chip chip--attr"><span class="k">Value</span> visible | full | both | false</span>
       </div>
       <div class="wf-el">
         <span class="wf-elname">Text with the sentence, when the label shows only the field name</span>
@@ -2020,6 +2020,7 @@ ZGODA_TELEFON_text_mode  <span class="string">full</span></code></pre>
       <tr><th>Attribute</th><th><code>X_text</code></th></tr>
       <tr><td><code>visible</code> (or bare)</td><td>The sentence as it looks at the moment of sending</td></tr>
       <tr><td><code>full</code></td><td>The whole wording, with the part folded under "Read more" / „Rozwiń”</td></tr>
+      <tr><td><code>both</code></td><td>While a part is folded: the visible sentence, then <code>Pełna treść pod „Rozwiń”:</code> and the whole wording. Unfolded or nothing to unfold: as <code>full</code></td></tr>
       <tr><td>none, <code>false</code></td><td>No field. <code>false</code> switches one form off under a <code>&lt;body&gt;</code> that is on</td></tr>
     </table>
     <table>
@@ -2027,6 +2028,7 @@ ZGODA_TELEFON_text_mode  <span class="string">full</span></code></pre>
       <tr><td><code>short</code></td><td>The page has a folded part that is not in <code>X_text</code></td></tr>
       <tr><td><code>full</code></td><td>The whole wording, all of it on the screen</td></tr>
       <tr><td><code>full_folded</code></td><td>The whole wording, but a part was still folded or cut off by CSS (<code>line-clamp</code>, ellipsis)</td></tr>
+      <tr><td><code>both</code></td><td>Two texts: what was on the screen and the whole wording</td></tr>
     </table>
 
     <h3>What counts</h3>
@@ -2037,7 +2039,7 @@ ZGODA_TELEFON_text_mode  <span class="string">full</span></code></pre>
       <tr><td>Asterisk, link</td><td>An asterisk typed in the text and the words of a link are in; the link address and anything drawn by CSS are not</td></tr>
       <tr><td>Hidden parts, error messages, "Read more", buttons, <code>d2-consent-text-skip</code></td><td>Left out</td></tr>
       <tr><td>The label shows only the field name</td><td>No field and a console warning, until <code>d2-consent-text</code> points at the sentence. Text around the field is never guessed</td></tr>
-      <tr><td>Longer than 2000 characters</td><td>No field and a console warning; the sentence is never cut</td></tr>
+      <tr><td>Longer than 2000 characters (<code>both</code>: the two texts together)</td><td>No field and a console warning; the sentence is never cut</td></tr>
       <tr><td>Two boxes, one <code>name</code></td><td>Told apart by <code>data-name</code>. Same names and different sentences, both ticked: no field and a console warning</td></tr>
       <tr><td>Unticked, form reset, second submit</td><td>The fields are removed or rewritten; no old text stays</td></tr>
       <tr><td>The form has its own <code>X_text</code></td><td>Left alone</td></tr>

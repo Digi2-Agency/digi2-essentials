@@ -1263,6 +1263,33 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
     expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'short', CONSENT_EMAIL_text_mode: 'full' });
   });
 
+  test('"both": two texts while folded, only the whole one when unfolded; the limit counts them together', async ({ page }) => {
+    const warns = await open(page);
+    await page.evaluate(() => document.getElementById('pelny').setAttribute('d2-form-consent-text', 'both'));
+    let sent = await send(page, 'pelny');
+    expect(texts(sent)).toEqual({
+      CONSENT_GDPR_text: 'Zgoda na telefon. Pełna treść pod „Rozwiń”: Zgoda firmie Przykład na telefon.',
+      CONSENT_EMAIL_text: 'Zgoda na e-mail',
+    });
+    expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'both', CONSENT_EMAIL_text_mode: 'full' });
+    await page.evaluate(() => {
+      document.querySelector('#pelny .zg__short').style.display = 'none';
+      document.querySelector('#pelny a + .ukryte').style.display = 'inline';
+    });
+    sent = await send(page, 'pelny');
+    expect(texts(sent).CONSENT_GDPR_text).toBe('Zgoda firmie Przykład na telefon.');
+    expect(modes(sent).CONSENT_GDPR_text_mode).toBe('full');
+    // Each text fits in 2000 characters, the two together do not.
+    await page.evaluate(() => {
+      document.querySelector('#pelny .zg__short').style.display = '';
+      document.querySelector('#pelny .zg__short').textContent = 'a '.repeat(600);
+      document.querySelector('#pelny a + .ukryte').style.display = '';
+      document.querySelector('#pelny a + .ukryte').textContent = 'b '.repeat(600);
+    });
+    expect(texts(await send(page, 'pelny'))).toEqual({ CONSENT_EMAIL_text: 'Zgoda na e-mail' });
+    expect(warns).toHaveLength(1);
+  });
+
   test('a form added later, and one stopped by validation then sent', async ({ page }) => {
     await open(page);
     const sent = await page.evaluate(() => {

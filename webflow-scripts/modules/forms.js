@@ -91,6 +91,8 @@
  * console warning, never a guess.
  *   d2-form-consent-text="visible"  the sentence as it looks when sent (bare = same)
  *                       ="full"     with the part folded under "Rozwiń"
+ *                       ="both"     folded: the visible sentence, then the whole
+ *                                   wording after CONSENT_FOLDED; else as "full"
  *                       ="false"    off again on a closer element
  *                                   (form, its wrapper or <body>)
  *   d2-consent-text="X"             the element with the sentence of box X, when
@@ -98,7 +100,7 @@
  *   d2-consent-text-skip            inside the wording: leave this element out
  * X_text_mode: "short" = a folded part is not in X_text, "full" = the whole
  * wording and all of it was on the screen, "full_folded" = the whole wording,
- * a part of it still folded or cut off by CSS.
+ * a part of it still folded or cut off by CSS, "both" = the two texts.
  *
  * With d2-phone (v1.16) the `phone` rule of its fields is the module's: errors
  * phoneShort / phoneLong / phoneCode / phoneZero, texts from d2-phone-message-*
@@ -2876,6 +2878,7 @@
   var CONSENT_ALL_NAME = /(_all|wszystkie)$/i;
   var CONSENT_TEXT_MAX = 2000;                         // longer = not sent, never cut
   var NOT_WORDING = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|SVG|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/i;
+  var CONSENT_FOLDED = ' Pełna treść pod „Rozwiń”: ';
   var CONSENT_FIELD = 'd2-consent-text-field';
   // "full": never part of the whole wording. hide-text, …short: the ending
   // shown only while the sentence is folded.
@@ -2962,8 +2965,9 @@
     if (v == null) return '';
     v = v.toLowerCase();
     if (v === '' || v === 'true') return 'visible';
-    if (v !== 'visible' && v !== 'full' && v !== 'false') console.warn('[digi2.forms] d2-form-consent-text="' + v + '" is not visible, full or false — off.');
-    return v === 'visible' || v === 'full' ? v : '';
+    var known = v === 'visible' || v === 'full' || v === 'both';
+    if (!known && v !== 'false') console.warn('[digi2.forms] d2-form-consent-text="' + v + '" is not visible, full, both or false — off.');
+    return known ? v : '';
   }
 
   // The element pointed at with d2-consent-text, else the label. Nothing around
@@ -2987,11 +2991,12 @@
     _consentSources(formEl, box).forEach(function (el) {
       var seen = _seenText(el, false, junk);
       var whole = _seenText(el, true, junk);
-      var text = mode === 'full' ? whole : seen;
+      var two = mode === 'both' && seen !== whole;
+      var text = two ? seen + CONSENT_FOLDED + whole : mode === 'visible' ? seen : whole;
       if (!HAS_WORDS.test(text) || junk.indexOf(text.toLowerCase()) !== -1) return;
       // Two labels: "Consent" and the sentence. The longer one is the sentence.
       if (text.length <= best.text.length) return;
-      best = { text: text, mode: text !== whole ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full') };
+      best = { text: text, mode: two ? 'both' : text !== whole ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full') };
     });
     return best;
   }
