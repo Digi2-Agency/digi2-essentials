@@ -1208,6 +1208,14 @@ test.describe('consent text (v1.21): X_text next to a ticked consent X', () => {
     expect(texts(await send(page, 'zamkniety'))).toEqual({ CONSENT_GDPR_text: 'Zgoda w zamkniętym oknie' });
   });
 
+  test('"full": the folded rest is in, the short ending, errors and hidden names are not', async ({ page }) => {
+    await open(page);
+    expect(texts(await send(page, 'pelny'))).toEqual({
+      CONSENT_GDPR_text: 'Zgoda firmie Przykład na telefon.',
+      CONSENT_EMAIL_text: 'Zgoda na e-mail',
+    });
+  });
+
   test('a form added later, and one stopped by validation then sent', async ({ page }) => {
     await open(page);
     const sent = await page.evaluate(() => {

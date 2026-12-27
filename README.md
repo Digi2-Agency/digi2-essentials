@@ -3215,8 +3215,13 @@ ZGODA_TELEFON_text  I agree to be called about the offer.
   `opacity: 0` or a 1 px box (error messages, a folded rest of the sentence),
   buttons, an element that only says "Rozwiń", "Zwiń", "Więcej", "Read more"…,
   and anything drawn by CSS (`::before`).
-- **A sentence folded with `display: none` is sent the way it looks at the
-  moment of sending:** folded = the short version, unfolded = the whole.
+- **A sentence folded with `display: none`** is sent the way it looks at the
+  moment of sending: folded = the short version. `d2-form-consent-text="full"`
+  sends the whole wording, folded or not: when the text has a "Rozwiń" / "Read
+  more" element, its hidden parts are added, without error messages (class with
+  `error` / `invalid`, `role="alert"`) and without the short ending shown only
+  while folded (class with `hide-text` or `short`).
+- `d2-consent-text-skip` on an element inside the wording leaves it out.
 - **Webflow's own label with just the field name, the sentence in a separate
   element:** taken from the closest wrapper (up to 3 levels) that holds this one
   field and no other. Nothing readable there = no `X_text`, never a guess

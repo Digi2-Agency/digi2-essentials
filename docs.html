@@ -1999,13 +1999,13 @@ digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span 
 <pre><code>ZGODA_TELEFON       <span class="string">true</span>
 ZGODA_TELEFON_text  <span class="string">I agree to be called about the offer.</span></code></pre>
 
-    <h3>Switching it off</h3>
+    <h3>Whole wording, or off</h3>
     <div class="wf-map">
       <div class="wf-el">
         <span class="wf-elname">Form Block, its wrapper or Body</span>
         <span class="wf-arrow">→</span>
         <span class="chip chip--attr"><span class="k">Name</span> d2-form-consent-text</span>
-        <span class="chip chip--attr"><span class="k">Value</span> false</span>
+        <span class="chip chip--attr"><span class="k">Value</span> full | false</span>
       </div>
     </div>
 
@@ -2015,7 +2015,8 @@ ZGODA_TELEFON_text  <span class="string">I agree to be called about the offer.</
       <tr><td>Consent box</td><td><code>d2-consent-item</code>, or a <code>name</code> / <code>data-name</code> starting with <code>consent</code> or <code>zgod</code></td></tr>
       <tr><td>"Tick all" box</td><td>No text: <code>d2-consent-master</code>, or a name ending in <code>_ALL</code> / <code>WSZYSTKIE</code></td></tr>
       <tr><td>Asterisk, link</td><td>An asterisk typed in the text and the words of a link are in; the link address and anything drawn by CSS are not</td></tr>
-      <tr><td>Hidden parts, error messages, "Read more" / „Rozwiń”, buttons</td><td>Left out. A rest folded with <code>display: none</code> is in only when it is unfolded at the moment of sending; text cut by <code>line-clamp</code> is always in</td></tr>
+      <tr><td>Hidden parts, error messages, "Read more" / „Rozwiń”, buttons</td><td>Left out. A rest folded with <code>display: none</code> is in only when it is unfolded at the moment of sending, or always with <code>d2-form-consent-text="full"</code>; text cut by <code>line-clamp</code> is always in</td></tr>
+      <tr><td><code>d2-consent-text-skip</code> on an element</td><td>Left out</td></tr>
       <tr><td>The label shows only the field name, the sentence stands next to it</td><td>Taken from the closest wrapper (up to 3 levels) with no other field in it. Nothing there = no <code>X_text</code>, never a guess</td></tr>
       <tr><td>Unticked, form reset, second submit</td><td>The field is removed or rewritten; no old text stays</td></tr>
       <tr><td>The form has its own <code>X_text</code></td><td>Left alone</td></tr>

@@ -25,7 +25,8 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   wszystkie” treści nie daje. Walidacja i wysyłka bez zmian.
   **Przy podbijaniu wersji:** w Webflow i w powiadomieniach mailowych dojdzie
   jedno pole na każdą zaznaczoną zgodę. Zdanie zwinięte pod „Rozwiń” idzie
-  w wersji, którą widać w chwili wysłania. Wyłącznik:
+  w wersji, którą widać w chwili wysłania; `d2-form-consent-text="full"` wysyła
+  całe, razem ze zwiniętą częścią. Wyłącznik:
   `d2-form-consent-text="false"` na formularzu, wrapperze albo `<body>`.
 
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
