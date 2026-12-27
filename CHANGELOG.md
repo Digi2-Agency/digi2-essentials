@@ -25,8 +25,9 @@ tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
   zwiniętą pod „Rozwiń”, a `both` oba teksty, gdy część jest zwinięta. Gdy etykieta pola ma samą nazwę, zdanie wskazuje
   `d2-consent-text="X"`. Moduł nie zgaduje treści z otoczenia pola.
   **Przy podbijaniu wersji:** bez atrybutu nic się nie zmienia. Przed włączeniem
-  sprawdź, co z tymi polami robi odbiorca zgłoszeń, i wyślij jedno zgłoszenie
-  testowe z każdego formularza.
+  porównaj zapisane zdanie ze zgodą na ekranie (każda zgoda, formularz i wersja
+  językowa), sprawdź, co z tymi polami robi odbiorca zgłoszeń, i wyślij jedno
+  zgłoszenie testowe z każdego formularza.
 
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
 

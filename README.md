@@ -3218,8 +3218,11 @@ ZGODA_TELEFON_text_mode  full
 | `full_folded` | the whole wording, but a part was still folded or cut off by CSS (`line-clamp`, ellipsis) |
 | `both` | two texts: what was on the screen and the whole wording |
 
-- **Before switching it on:** check what the receiver of the leads does with
-  `X_text`, and send one test lead per form. Two more fields per ticked consent
+- **Before switching it on, on every site:** compare the saved sentence with the
+  consent on the screen, for each consent, form and language version, and put the
+  result in the description of the deployment. The module cannot know about words
+  kept outside the label or the marked element. Check also what the receiver of
+  the leads does with `X_text`, and send one test lead per form. Two more fields per ticked consent
   also appear in e-mails that list all fields.
 - **Consent box:** `d2-consent-item`, or a `name` / `data-name` starting with
   `consent` or `zgod` (any case). Never `d2-consent-master` and never a name
