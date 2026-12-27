@@ -327,7 +327,7 @@ The digi2 consent banner: Consent Mode v2 window with "Ustawienia" and
 loader module**: `dist/consent/d2-cookies-banner.js` (source
 `webflow-scripts/consent/`). It moved here from the webflow repo
 (`baner-zgod/d2-cookies.js`, decision of Piotr 2026-12-18); the first copy was
-banner 0.1.10 byte for byte, the current version is **0.1.14**.
+banner 0.1.10 byte for byte, the current version is **0.1.15**.
 
 Why not a module: the loader adds modules asynchronously, so the banner would
 come after GTM, and the name `d2-cookies` is the cookie helpers
@@ -399,13 +399,13 @@ page's head before the change, whatever the list says.
 **2. GTM. 3. Banner:**
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.18.0/dist/consent/d2-cookies-banner.js"
-  integrity="sha384-XtaofKj3Nj39l8y9IPy2qnRrIlMgxzaqgaqalXqY7h7avjUeRhHJGx4SyZBgEILb" crossorigin="anonymous"
+<script src="https://cdn.jsdelivr.net/gh/Digi2-Agency/digi2-essentials@v1.19.0/dist/consent/d2-cookies-banner.js"
+  integrity="sha384-cOMME2xZe0qiC+WjjrZtClxepW6qCNStncsk2ObINapEL9QlAenAPHbKp+r7iMol" crossorigin="anonymous"
   data-accent="#1f2a24" data-policy="/polityka-prywatnosci" data-lang="pl"></script>
 ```
 
-- This SRI is banner 0.1.14, shipped **from library v1.18.0**. v1.17.0 ships
-  banner 0.1.13 with another SRI, listed in `versions.json`. Change the tag and the SRI together: with a
+- This SRI is banner 0.1.15, shipped **from library v1.19.0**. v1.18.0 ships
+  banner 0.1.14 with another SRI, listed in `versions.json`. Change the tag and the SRI together: with a
   mismatch the browser blocks the file and the page has no consent banner.
 - Always a pinned library version with `integrity`. Never `@latest`, `@main`
   or a commit: a banner that changes under a page changes what visitors agreed to.
@@ -468,6 +468,8 @@ the window looks like 0.1.13. Design by Filip (webflow PR 225).
 <script src="…" data-theme="dark" data-accent="#3ecf6a" data-font="inherit" data-btn-radius="999px"></script>
 ```
 
+- **Webflow takes at most 5 attributes per site script** (a sixth is a 400 from its
+  API; rajska77.com, 2026-12-27). Give the rest as CSS variables of the page.
 - CSS reads the variables, not JS, so a stylesheet loaded after the banner works.
 - `data-font="inherit"` = the font of `<body>`. In the variable give the font
   name: `--d2-cookies-font: inherit` means "no value" in CSS, so the system font.
