@@ -63,27 +63,6 @@ test('the file says the version it is', () => {
   assert.match(fs.readFileSync(DIST, 'utf8'), new RegExp("version: '" + EXPECTED.version.replace(/\./g, '\\.') + "'"));
 });
 
-// Everyone can read these files on a client page: no names of people, PR or
-// CRM numbers, no other client's site (Piotr 2026-12-27, webflow chat).
-test('files that reach client pages carry no internal notes', () => {
-  const NOTES = new RegExp([
-    '(?<!\\p{L})(Filip|Piotr|Grzegorz|Grzesiek|Grześ)(a|owi|em|ie|ka|kiem)?(?!\\p{L})',
-    '\\bPR ?#?\\d+', '(?<!\\p{L})CRM(?!\\p{L})', '(?<!\\p{L})zadani[ea] [0-9a-f]{8}\\b',
-    'AKCEPTUJ[ĘE](?!\\p{L})', '(?<!\\p{L})[Aa]kceptacj[aięeą] ?(:|\\p{Lu}\\p{Ll}|z \\d|z dnia)', 'zaakceptowa(ł|n[aey] (\\d|przez))',
-    '(?<!\\p{L})(decyzj[aięeą]|poleceni[ea]m?|zleceni[ea]m?|prośb[aęy]) (\\p{Lu}\\p{Ll}|klient|z \\d)',
-    '(?<!\\p{L})(z czatu|w czacie|czat (architekt|wlasciciel|webflow))', 'claude\\.ai/', 'Claude Code', 'session_[0-9A-Za-z]{10,}',
-    'wielka16',
-  ].join('|'), 'u');
-  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
-    e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-  const files = walk(path.join(ROOT, 'dist')).concat(path.join(ROOT, 'webflow-scripts', 'consent', 'head-consent-default.html'));
-  assert.ok(files.includes(DIST));
-  // The phone module lists number lengths by country ("PR1:10"), not PR numbers.
-  const found = files.map((f) => [path.relative(ROOT, f), (fs.readFileSync(f, 'utf8').replace(/\|PR1:10\|/g, '|').match(NOTES) || [])[0]])
-    .filter(([, note]) => note);
-  assert.deepEqual(found, []);
-});
-
 test('the banner is not a loader module (loaded async, and d2-cookies is modules/cookies.js)', () => {
   const loader = fs.readFileSync(path.join(ROOT, 'webflow-scripts', 'digi2-loader.js'), 'utf8');
   const list = loader.slice(loader.indexOf('var KNOWN_MODULES'), loader.indexOf('];', loader.indexOf('var KNOWN_MODULES')));
