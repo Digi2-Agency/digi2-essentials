@@ -166,7 +166,7 @@ test('Escape with a list that went away with its window is left for the page', a
 
 // A <label> without "for" belongs to its first field or button: with the list
 // inside the label that is the first country.
-for (const form of ['div', 'krotka']) {
+for (const form of ['div', 'krotka', 'guzik-w-label']) {
   test(form + ': a click on the word in the label goes to the phone field', async ({ page }) => {
     await page.click('#' + form + ' label', { position: { x: 5, y: 8 } });
     const seen = () => page.evaluate((f) => {
@@ -182,19 +182,43 @@ for (const form of ['div', 'krotka']) {
 }
 
 test('the label: an id used twice on the page, and destroy()', async ({ page }) => {
-  const out = await page.evaluate(() => {
+  const left = () => page.evaluate(() => {
     const field = document.querySelector('#krotka input[name=PHONE]');
     const label = field.closest('label');
-    const cp = window.digi2.countryPicker;
-    cp.get(field).destroy();
-    const clean = [label.hasAttribute('for'), field.hasAttribute('id')];
+    window.digi2.countryPicker.get(field).destroy();
+    return [label.hasAttribute('for'), label.hasAttribute('id'), field.id, field.hasAttribute('aria-labelledby')];
+  });
+  expect(await left()).toEqual([false, false, '', false]);
+  await page.evaluate(() => {                       // the same component in a section and in a popup
+    const field = document.querySelector('#krotka input[name=PHONE]');
+    window.digi2.countryPicker.get(field)?.destroy();
     field.id = 'telefon';
     document.body.insertAdjacentHTML('afterbegin', '<input id="telefon">');
-    cp.create(field, { country: 'PL', only: ['DE', 'PL', 'UA'] });
-    label.click();
-    return { clean, iso: cp.get(field).getCountry().iso, stranger: document.activeElement.id === 'telefon', id: field.id };
+    window.digi2.countryPicker.create(field, { country: 'PL', only: ['DE', 'PL', 'UA'] });
   });
-  expect(out).toEqual({ clean: [false, false], iso: 'PL', stranger: false, id: 'telefon' });
+  const seen = () => page.evaluate(() => {
+    const field = document.querySelector('#krotka input[name=PHONE]');
+    const p = window.digi2.countryPicker.get(field);
+    return [document.activeElement === field, p.getCountry().iso, p.isOpen(), field.id];
+  });
+  await page.click('#krotka label', { position: { x: 5, y: 8 } });
+  expect(await seen(), 'its own field, not the first one with this id').toEqual([true, 'PL', false, 'telefon']);
+  await expect(page.locator('#krotka').getByRole('textbox', { name: /Telefon/ })).toHaveAttribute('name', 'PHONE');
+  expect(await left()).toEqual([false, false, 'telefon', false]);
+});
+
+// Without it d2-ma would count the time in the search box until the form is sent.
+test('the search box says it lost the focus before it leaves the page', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__out = [];
+    document.addEventListener('focusout', (e) => { if (e.target.className === 'd2-cp-search') window.__out.push(e.target.isConnected); }, true);
+  });
+  for (const key of ['Enter', 'Escape']) {
+    await clickToggle(page, 'inside');
+    await page.keyboard.type('ukr');
+    await page.keyboard.press(key);
+    expect(await page.evaluate(() => window.__out.splice(0)), key).toEqual([true]);
+  }
 });
 
 test('two lists: opening one closes the other; destroy() with the list open leaves nothing', async ({ page }) => {

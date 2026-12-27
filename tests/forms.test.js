@@ -1988,6 +1988,18 @@ test('spam-mark: off by default, off with "false", and never on an ordinary lead
   assert.equal(markOf(x).length, 0, 'no trap, no mark');
 });
 
+test('spam-mark: without a trap it says so once, and stays quiet when off or complete', () => {
+  const said = (y) => y.warnings.filter((w) => w.includes('without d2-form-honeypot')).length;
+  let x = spamEnvironment({ attrs: { wrapper: { 'd2-form-spam-mark': '' } } });
+  assert.equal(said(x), 1, 'the mark alone on the page');
+  x.create({});
+  assert.equal(said(x), 1, 'once per form');
+  assert.equal(x.submit(), true);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: { 'd2-form-min-time': '1', 'd2-form-spam-mark': '' } } })), 1);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: { 'd2-form-spam-mark': 'false' } } })), 0);
+  assert.equal(said(spamEnvironment({ attrs: { wrapper: MARK } })), 0);
+});
+
 test('spam-mark: own name, option over attribute, a name the form already uses', () => {
   let x = spamEnvironment({ attrs: { wrapper: Object.assign({}, TRAP, { 'data-d2-form-spam-mark': 'PODEJRZANE' }) } });
   twice(x);

@@ -36,13 +36,14 @@
  *                                 "formatted" = as shown (default)
  *   d2-phone-message-short="…"    texts of the errors; {length} = the number
  *   d2-phone-message-long="…"     of digits the country needs
- *   d2-phone-message-code="…"
+ *   d2-phone-message-code="…"     no such dialing code
+ *   d2-phone-message-zero="…"     a Polish number with a zero in front
  *   [d2-phone-error-text]         your own element for the text in a form
  *                                 without d2-forms (else the browser's bubble)
  *
  * With d2-forms the result is its `phone` rule: the text goes to
- * [d2-form-error-text], errors are named phoneShort / phoneLong / phoneCode
- * (also keys of errorMessages). With d2-country-picker the country is the
+ * [d2-form-error-text], errors are named phoneShort / phoneLong / phoneCode /
+ * phoneZero (also keys of errorMessages). With d2-country-picker the country is the
  * picker's, in both modes.
  *
  * A field nobody can correct (hidden, read-only, disabled) never stops the form.
@@ -55,7 +56,7 @@
  *      digi2.phone.create(input, opts) / .get(input) / .destroy(input) / .list()
  *      digi2.phone.check('+48 600 100 200', opts?) → { valid, error, country, national, formatted, value }
  * Event: digi2.on('phone:invalid', ({ input, reason }) => {})  — submit refused
- *        by this module (reason: short | long | code), never the number
+ *        by this module (reason: short | long | code | zero), never the number
  */
 (function () {
   'use strict';
@@ -129,6 +130,8 @@
       shortIntl: 'Numer telefonu jest za krótki. Wymagana liczba cyfr bez kierunkowego: {length}.',
       longIntl: 'Numer telefonu jest za długi. Wymagana liczba cyfr bez kierunkowego: {length}.',
       code: 'Nie ma takiego numeru kierunkowego. Sprawdź cyfry po znaku +.',
+      zero: 'Polski numer nie zaczyna się od zera. Przy numerze z zagranicy wybierz kraj albo wpisz kierunkowy po znaku +.',
+      zeroPlain: 'Polski numer nie zaczyna się od zera. Przy numerze z zagranicy wpisz kierunkowy po znaku +.',
     },
     en: {
       short: 'The phone number is too short. Digits needed: {length}.',
@@ -136,9 +139,11 @@
       shortIntl: 'The phone number is too short. Digits needed after the dialing code: {length}.',
       longIntl: 'The phone number is too long. Digits needed after the dialing code: {length}.',
       code: 'There is no such dialing code. Check the digits after the + sign.',
+      zero: 'A Polish number does not start with a zero. For a number from abroad choose the country or type the dialing code after a + sign.',
+      zeroPlain: 'A Polish number does not start with a zero. For a number from abroad type the dialing code after a + sign.',
     },
   };
-  var RULE = { short: 'phoneShort', long: 'phoneLong', code: 'phoneCode' };
+  var RULE = { short: 'phoneShort', long: 'phoneLong', code: 'phoneCode', zero: 'phoneZero' };
 
   // Same order as the country picker: /en in the address, <html lang>, Polish.
   function lang() {
@@ -301,7 +306,8 @@
     take(_site);
     if (!own) pageEls().forEach(function (el) { own = own || read(el, name, true); });
     var t = TEXT[lang()];
-    var text = own || t[result.intl && kind !== 'code' ? kind + 'Intl' : kind];
+    var variant = kind + (kind === 'zero' ? (result.picker ? '' : 'Plain') : result.intl ? 'Intl' : '');
+    var text = own || t[variant] || t[kind];
     var len = result.length;
     return text.replace(/\{length\}/g, !len ? '' : len.min === len.max ? String(len.min) : len.min + '–' + len.max);
   }
@@ -344,10 +350,10 @@
       var len = country ? cfg.length(country) : null;
       var error = null;
       if (country && national) error = national.length < len.min ? 'short' : national.length > len.max ? 'long' : null;
-      if (country && national.charAt(0) === '0' && inList(ZERO_REFUSED, country)) {
-        error = national.replace(/^0+/, '').length < len.min ? 'short' : 'long';
-      }
-      return { text: text, country: country || here, national: national, error: error, intl: !!intl, length: len };
+      // Its own error, whatever the length: "too long, 9 digits" would make the
+      // visitor delete the zero and send somebody else's number.
+      if (country && national.charAt(0) === '0' && inList(ZERO_REFUSED, country)) error = 'zero';
+      return { text: text, country: country || here, national: national, error: error, intl: !!intl, picker: ctx.mode !== 'plain', length: len };
     };
     var layout = function (country, national) {
       return national.length > cfg.length(country).max ? national : lay(national, cfg.format(country.iso));
@@ -551,7 +557,7 @@
     // Knows a closed <details> too: the field has a size there, but no way in.
     if (input.checkVisibility) return input.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true });
     if (input.getClientRects && !input.getClientRects().length) return false;
-    return typeof getComputedStyle !== 'function' || getComputedStyle(input).visibility !== 'hidden';
+    return typeof getComputedStyle !== 'function' || getComputedStyle(input).visibility === 'visible';
   }
 
   /** null, or { rule: 'phoneShort', reason: 'short', message } — an empty field is `required`'s business. */

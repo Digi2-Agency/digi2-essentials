@@ -313,15 +313,22 @@
 
   // A price in zł, or null. "1,2 mln", "850 k", "1.2M", another currency and
   // "od 500 000" would all read as a wrong amount; 0 means there is no price.
-  // The letters in the classes are Polish and Czech: \b knows only a-z.
-  var NOT_A_PRICE = new RegExp([
-    'mln|mld|mrd|mio|mili|milli|bilion|billion|tys|thousand',
-    '\\d\\s*(?:k|m|bn|mil)(?![a-z0-9²ąćęłńóśźżč])',
-    '[€$£₴¥₽₣]|eur|usd|gbp|chf|czk|kč|uah|грн',
-    '(?:^|[^a-ząćęłńóśźż])(?:od|do|from|ok|około|sek|nok|dkk|huf|ron|rub|kc)(?![a-ząćęłńóśźż])'
-  ].join('|'));
+  // Right after the amount only zł / PLN or a word known to follow a price may
+  // stand, so a unit or a currency nobody listed gives no price.
+  // Whole words only ("Familijny" is not "mili"); \b knows only a-z.
+  var LETTERS = 'a-z\\u00aa-\\u00ba\\u00c0-\\u024f\\u0370-\\u052f';
+  var NOT_A_PRICE = new RegExp('[€$£₴¥₽₣₺₹₪]|(?:^|[^' + LETTERS + '])(?:'
+    + 'mln|mld|mrd|mio|mil|mili(?:on|ard)\\S*|milli(?:on|ard)\\S*|bilion\\S*|billion\\S*|tys|tysi[aąeę]c\\S*|thousand|'
+    + 'od|do|from|ok|około|'
+    + 'eur|euro|usd|gbp|chf|czk|kč|kc|uah|грн|sek|nok|dkk|kr|huf|ft|ron|lei|rub|bgn|лв|try|aed|cad|aud'
+    + ')(?![' + LETTERS + '])');
+  var AFTER_AMOUNT = /^(zł|zl|złot\S*|zlot\S*|pln|brutto|netto|za|mies|miesi\S*|koszt|cena|gross|net|per)$/;
   function readPrice(raw) {
-    if (NOT_A_PRICE.test(lower(raw))) return null;
+    var s = lower(raw);
+    if (NOT_A_PRICE.test(s)) return null;
+    // A slash ends the check: "/ m²" says what the amount is for.
+    var after = s.match(new RegExp('\\d[^\\d/' + LETTERS + ']*([' + LETTERS + ']+)'));
+    if (after && !AFTER_AMOUNT.test(after[1])) return null;
     var v = readNumber(raw, true);
     return v > 0 ? v : null;
   }

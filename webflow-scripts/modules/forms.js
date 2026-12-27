@@ -87,8 +87,8 @@
  * { name, formId, reason: 'honeypot' | 'min-time', action: 'blocked' | 'delayed' | 'marked' }.
  *
  * With d2-phone (v1.16) the `phone` rule of its fields is the module's: errors
- * phoneShort / phoneLong / phoneCode, texts from d2-phone-message-* or
- * errorMessages. Without d2-phone nothing changes.
+ * phoneShort / phoneLong / phoneCode / phoneZero, texts from d2-phone-message-*
+ * or errorMessages. Without d2-phone nothing changes.
  */
 (function () {
   'use strict';
@@ -944,7 +944,7 @@
       var userMessages = this.options.errorMessages;
       var isCustom = !!(userMessages && userMessages[ruleName]);
       var msg = (isCustom ? userMessages[ruleName] : null)
-        || (this._phoneMessages && this._phoneMessages[ruleName])   // phoneShort / phoneLong / phoneCode
+        || (this._phoneMessages && this._phoneMessages[ruleName])   // phoneShort / phoneLong / phoneCode / phoneZero
         || DEFAULT_ERROR_MESSAGES[ruleName] || ruleName;
       _log('error message → ' + ruleName, { custom: isCustom, message: msg });
       if (ruleParam !== undefined && ruleParam !== true) {
@@ -2712,6 +2712,11 @@
     }
     var trapName = _spamFieldName(honeypot, formEl, SPAM_TRAP_NAME, 'honeypot');
     var minMs = _spamMinMs(minTime);
+    var mark = pick(o.spamMark, 'd2-form-spam-mark');
+    if (!trapName && mark != null && mark !== false && String(mark).trim().toLowerCase() !== 'false' && !formEl._d2MarkWarned) {
+      formEl._d2MarkWarned = true;
+      console.warn('[digi2.forms] d2-form-spam-mark does nothing without d2-form-honeypot on the same form.');
+    }
     if (!trapName && !minMs) return false;
 
     var guard = {
@@ -2730,7 +2735,7 @@
       mark: null,
     };
     // After the trap: the two never share a name.
-    guard.markName = _spamFieldName(pick(o.spamMark, 'd2-form-spam-mark'), formEl, SPAM_MARK_NAME, 'spam-mark');
+    guard.markName = _spamFieldName(mark, formEl, SPAM_MARK_NAME, 'spam-mark');
     guard.onSubmit = function (e) {
       if (!_instanceChecksSpam(formEl)) holdSpamSubmit(formEl, e);
     };
@@ -2884,7 +2889,7 @@
 
   function bootSpamGuards(root) {
     var scope = root || document;
-    if (!document.querySelector(d2sel('d2-form-honeypot') + ', ' + d2sel('d2-form-min-time'))) return 0;
+    if (!document.querySelector(d2sel('d2-form-honeypot') + ', ' + d2sel('d2-form-min-time') + ', ' + d2sel('d2-form-spam-mark'))) return 0;
     var forms = Array.prototype.slice.call(scope.querySelectorAll('form'));
     if (scope.tagName === 'FORM') forms.unshift(scope);
     var n = 0;
