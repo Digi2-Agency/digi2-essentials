@@ -16,6 +16,16 @@ każdy nieznany atrybut `d2-x` na moduł `x`. Strona z `d2-ma` wskazuje
 przypiętą wersję (`@v1.9.0-ma.N/dist/...`). Strony bez `d2-ma` na `@latest` nowych
 tagów `ma.N` nie dostają — także zmian w `popups.js` z tej linii.
 
+## Niewydane
+
+- **Dane lokalu: skróty kwot i inne waluty nie dają już błędnej ceny.** Zaraz po
+  kwocie może stać tylko `zł`, `PLN` albo znany dopisek (`/ m²`, `brutto`,
+  `miesięcznie`…). `850 k`, `1.2M`, `1,2 mil.`, `Kč`, `UAH`, `Ft`, `kr` i każda
+  nieznana jednostka to brak ceny, tak jak dotąd `1,2 mln` i `€`. Wcześniej
+  `850 k` dawało cenę 850 zł.
+  **Przy podbijaniu wersji:** dotyczy tylko stron z `d2-datalayer-ecommerce`;
+  zwykłe kwoty w złotych czytają się jak dotąd.
+
 ## v1.20.0 — wersja stabilna (`@latest`); telefon: własny komunikat przy zerze na początku, wybór kraju: klik w napis etykiety prowadzi do pola
 
 - **`d2-phone`: polski numer z zerem na początku ma własny komunikat**

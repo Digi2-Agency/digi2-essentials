@@ -4241,7 +4241,9 @@ Edge cases, and why:
   thousand, in an area `52.300` is 52.3. Two numbers in one text (a range,
   `2+1`) are left out, not glued together.
 - **A price has to be a plain amount in zł.** `od 500 000 zł`, `1,2 mln`,
-  `850 tys.`, another currency and `0` are left out.
+  `850 tys.`, `850 k`, `1.2M`, another currency (`Kč`, `UAH`, `€`…) and `0` are left out.
+  Right after the amount only `zł`, `PLN` or a known word (`/ m²`, `brutto`, `netto`,
+  `za metr`, `miesięcznie`…) may stand; an unknown unit means no price, not a guess.
 - **`promo-active` under a Webflow condition**: Webflow only hides the element
   (`w-condition-invisible`) and leaves its text, so hidden means `false`.
 - **Unknown values are left out** of the object; the flat key keeps the text.

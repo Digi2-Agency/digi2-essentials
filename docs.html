@@ -3396,7 +3396,7 @@ digi2.copy.<span class="fn">fromElement</span>(<span class="string">'#selector'<
       <tr><td>Empty field, or a value outside the table</td><td>The key is left out</td></tr>
       <tr><td><code>"1.250.000 zł"</code>, <code>"52 m2"</code>, <code>"3 pokoje"</code></td><td>Read as numbers, no field type needed. The flat keys keep their own, stricter rule</td></tr>
       <tr><td><code>"od 500 000 do 600 000"</code>, <code>"Parter"</code></td><td>Left out of the object; the flat key still carries the text</td></tr>
-      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, in another currency, or <code>0</code></td><td>Left out of the object</td></tr>
+      <tr><td>Price as <code>"od 500 000 zł"</code>, <code>"1,2 mln"</code>, <code>"850 tys."</code>, <code>"850 k"</code>, <code>"1.2M"</code>, in another currency, with an unknown unit after the amount, or <code>0</code></td><td>Left out of the object</td></tr>
       <tr><td>Next <code>select_item</code> after a unit was sent</td><td>The reset push goes first, so GTM doesn't see the previous unit</td></tr>
       <tr><td>Any other field (<code>building</code>…)</td><td>Flat <code>item_*</code> only</td></tr>
       <tr><td><code>type</code> or <code>status</code> = <code>hidden</code></td><td>Plain <code>select_item</code>, no object</td></tr>
