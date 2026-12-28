@@ -20,6 +20,7 @@
  *                  v1.14: opt-in bot protection on the form or <body>:
  *                  d2-form-honeypot, d2-form-min-time="3" (create(): honeypot, minTime),
  *                  d2-form-wait-message; at most 10 s
+ *                  d2-form-spam-mark (create(): spamMark): hidden field on a lead sent with a filled trap
  *   d2-ab-tests →  modules/ab-tests.js  A/B redirects and link rewriting
  *   d2-format   →  modules/format.js    Number and price formatting
  *   d2-promo    →  modules/promo.js     Show/hide elements from a running 2destate promotion
