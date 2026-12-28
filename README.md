@@ -3147,7 +3147,7 @@ digi2.forms.refreshSpamGuards(root)   // after injecting a form
 | `d2-form-spam-message="…"` | `spamMessage` | text shown when the trap was filled in. Without it: Polish on `<html lang="pl">`, English elsewhere |
 | `d2-form-wait-message="…"` | `waitMessage` | text while a submit waits. Without it: „Wysyłanie…” on `lang="pl"`, „Sending…” elsewhere |
 | `[d2-form-spam-text]` | — | your own element for that text; without one the module adds a plain `<div role="alert">` at the end of the form |
-| `d2-form-spam-mark` | `spamMark` | after v1.19.0: a submit that goes out although the trap was filled in **again** carries a hidden field with this name, value `yes`. Bare = `SPAM_SUSPECT`. Needs `d2-form-honeypot`; without it nothing is marked and the console says so |
+| `d2-form-spam-mark` | `spamMark` | v1.21: a submit that goes out although the trap was filled in **again** carries a hidden field with this name, value `yes`. Bare = `SPAM_SUSPECT`. Needs `d2-form-honeypot`; without it nothing is marked and the console says so |
 
 An option other than `null` beats the attribute; every attribute has the
 `data-d2-*` alias and takes a responsive value.
@@ -4252,7 +4252,7 @@ Edge cases, and why:
   `2+1`) are left out, not glued together.
 - **A price has to be a plain amount in zł.** `od 500 000 zł`, `1,2 mln`,
   `850 tys.`, `850 k`, `1.2M`, another currency (`Kč`, `UAH`, `€`…) and `0` are left out.
-  Right after the amount only `zł`, `PLN` or a known word (`/ m²`, `brutto`, `netto`,
+  Right after the amount only `zł`, `PLN` or a known word (`/ m²`, `brutto`, `netto`, `+ VAT`,
   `za metr`, `miesięcznie`…) may stand; an unknown unit means no price, not a guess.
 - **`promo-active` under a Webflow condition**: Webflow only hides the element
   (`w-condition-invisible`) and leaves its text, so hidden means `false`.

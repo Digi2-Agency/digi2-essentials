@@ -322,7 +322,7 @@
     + 'od|do|from|ok|około|'
     + 'eur|euro|usd|gbp|chf|czk|kč|kc|uah|грн|sek|nok|dkk|kr|huf|ft|ron|lei|rub|bgn|лв|try|aed|cad|aud'
     + ')(?![' + LETTERS + '])');
-  var AFTER_AMOUNT = /^(zł|zl|złot\S*|zlot\S*|pln|brutto|netto|za|mies|miesi\S*|koszt|cena|gross|net|per)$/;
+  var AFTER_AMOUNT = /^(zł|zl|złot\S*|zlot\S*|pln|brutto|netto|za|mies|miesi\S*|koszt|cena|gross|net|per|vat|z|w|with|incl|excl|plus)$/;
   function readPrice(raw) {
     var s = lower(raw);
     if (NOT_A_PRICE.test(s)) return null;
