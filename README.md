@@ -3201,6 +3201,71 @@ What else to know:
   of the keyboard), Chrome address autofill, 1Password, Bitwarden, LastPass and a
   screen reader.
 
+### Consent text in the submission (v1.21)
+
+**Off by default.** Switched on with `d2-form-consent-text` on the form, its
+wrapper or `<body>`; no `create()` needed. A ticked consent box `X` then adds two
+hidden fields: `X_text`, the sentence next to it, and `X_text_mode`. The lead
+carries what was agreed to, not only `true`:
+
+```
+ZGODA_TELEFON            true
+ZGODA_TELEFON_text       I agree to be called about the offer.
+ZGODA_TELEFON_text_mode  full
+```
+
+| `d2-form-consent-text` | `X_text` |
+|---|---|
+| no attribute, `false` | none |
+| `visible` (or bare) | the sentence as it looks at the moment of sending |
+| `full` | the whole wording, with the part folded under "Rozwiń" / "Read more" |
+| `both` | while a part is folded: the visible sentence, then `Pełna treść pod „Rozwiń”:` and the whole wording. Unfolded or nothing to unfold: as `full` |
+
+| `X_text_mode` | Meaning |
+|---|---|
+| `short` | something is not in `X_text`: a folded part, hidden words nothing recognised unfolds (an icon, an unusual link text), or a `d2-consent-text-skip` element |
+| `full` | the whole wording, all of it on the screen |
+| `full_folded` | the whole wording, but a part was still folded or cut off by CSS (`line-clamp`, ellipsis) |
+| `both` | two texts: what was on the screen and the whole wording |
+
+- **Before switching it on, on every site:** compare the saved sentence with the
+  consent on the screen, for each consent, form and language version, and put the
+  result in the description of the deployment. The module cannot know about words
+  kept outside the label or the marked element. Check also what the receiver of
+  the leads does with `X_text`, and send one test lead per form. Two more fields per ticked consent
+  also appear in e-mails that list all fields.
+- **Consent box:** `d2-consent-item`, or a `name` / `data-name` starting with
+  `consent` or `zgod` (any case). Never `d2-consent-master` and never a name
+  ending in `_ALL` or `WSZYSTKIE` (a "tick all" box).
+- **Name:** `name` + `_text`, and `data-name` + `_text` when the box has a
+  `data-name` (that is the one Webflow sends). Two boxes may share a `name` when
+  their `data-name` differs.
+- **Where the sentence comes from:** the label of the box (the longer one when it
+  has two). When the label holds only the field name, as Webflow's own often
+  does, put `d2-consent-text="X"` on the element with the sentence; it wins over
+  the label. Nothing else around the field is read: a heading there would pass
+  for the consent.
+- **In the text:** the words exactly as written in the page, whitespace
+  collapsed; an asterisk typed in the text; the words of links, without the
+  address; text cut off only by CSS. `text-transform` is not applied.
+- **Not in the text:** parts hidden by `display: none`, `visibility: hidden`,
+  `opacity: 0` or a 1 px box, buttons, an element that only says "Rozwiń",
+  "Read more"…, an element with `d2-consent-text-skip`, and anything drawn by CSS.
+- **The mode is there to be trusted:** in doubt it says `short`, never `full`, and the console names the box. It sees
+  only the label or the marked element; a rest kept elsewhere on the page needs
+  `d2-consent-text` on an element that holds all of it.
+- **`full` and `both`** add the hidden parts only when the text has such a "Rozwiń"
+  element, without error messages (class with `error` / `invalid`,
+  `role="alert"`) and without the short ending shown only while folded (class
+  with `hide-text` or `short`).
+- **No field, and a console warning,** when there is no sentence, when it is
+  longer than 2000 characters (with `both`: the two texts together; never cut), or when two ticked boxes with the same
+  names say different things.
+- Written on submit before any handler of the form, and after every change of a
+  checkbox. Unticked, disabled or reset = the fields are gone.
+- An input, select or textarea `X_text` the site already has is left alone.
+- Validation and sending are untouched; an error in this code never stops a submit.
+
 ### Auto-Injected Hidden Inputs
 
 Names are **uppercase** — this table used to list them lowercase with a

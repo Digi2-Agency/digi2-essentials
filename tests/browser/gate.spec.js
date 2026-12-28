@@ -1160,3 +1160,200 @@ test.describe('booking: the return and the manage page', () => {
     await expect(again).toContainText('termin');
   });
 });
+
+test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X', () => {
+  const PAGE = '/sandbox/gate-consent-text.html';
+  const open = async (page) => {
+    const warns = [];
+    page.on('console', (m) => { if (m.type() === 'warning' && /consent text of/.test(m.text())) warns.push(m.text()); });
+    await page.goto(PAGE);
+    await page.waitForFunction(() => window.digi2 && window.digi2.forms && window.digi2.forms.create);
+    return warns;
+  };
+  const send = (page, id) => page.evaluate((f) => {
+    document.getElementById(f).requestSubmit();
+    return window.wyslane[window.wyslane.length - 1];
+  }, id);
+  const pick = (sent, re) => Object.fromEntries(Object.entries(sent).filter(([k]) => re.test(k)));
+  const texts = (sent) => pick(sent, /_text$/);
+  const modes = (sent) => pick(sent, /_text_mode$/);
+  // What Webflow sends: data-name first.
+  const shown = (page, id) => page.evaluate((f) => Object.fromEntries([...document.querySelectorAll('#' + f + ' [d2-consent-text-field]')]
+    .map((x) => [x.getAttribute('data-name') || x.name, x.value])), id);
+
+  test('off without the attribute, and off again on a closer element', async ({ page }) => {
+    await open(page);
+    expect(await send(page, 'bez-atrybutu')).toEqual({ CONSENT_GDPR: 'on' });
+    expect(await send(page, 'wylaczony')).toEqual({ CONSENT_GDPR: 'on' });
+  });
+
+  test('exact visible sentence; nothing for unticked, collective and foreign boxes', async ({ page }) => {
+    await open(page);
+    expect(pick(await send(page, 'glowny'), /_text/)).toEqual({});
+    for (const id of ['gdpr', 'phone', 'zbiorczy', 'obce', 'email']) await page.check('#' + id);
+    const sent = await send(page, 'glowny');
+    expect(texts(sent)).toEqual({
+      CONSENT_GDPR_text: '*Zgoda na kontakt. Polityka prywatności',
+      CONSENT_PHONE_text: 'Zgoda na telefon.',
+      ZGODA_EMAIL_text: 'Zgoda na e-mail z ofertą, która nie mieści się w jednej linii',
+    });
+    expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'full', CONSENT_PHONE_text_mode: 'short', ZGODA_EMAIL_text_mode: 'full_folded' });
+    await page.addStyleTag({ content: '.zwiniete { -webkit-line-clamp: none !important; width: auto !important; }' });
+    expect(modes(await send(page, 'glowny')).ZGODA_EMAIL_text_mode).toBe('full');
+  });
+
+  test('second submit carries the current state: unfolded text, unticked box, reset', async ({ page }) => {
+    await open(page);
+    await page.check('#gdpr');
+    await page.check('#phone');
+    await send(page, 'glowny');
+    await page.evaluate(() => {
+      document.getElementById('reszta').style.display = 'inline';
+      document.getElementById('rozwin').textContent = 'Zwiń ▲';
+    });
+    await page.uncheck('#gdpr');
+    expect(texts(await send(page, 'glowny'))).toEqual({ CONSENT_PHONE_text: 'Zgoda na telefon od firmy Przykład.' });
+    expect(modes(await send(page, 'glowny'))).toEqual({ CONSENT_PHONE_text_mode: 'full' });
+    await page.evaluate(() => document.getElementById('glowny').reset());
+    await expect(page.locator('#glowny [d2-consent-text-field]')).toHaveCount(0);
+  });
+
+  test('master box: a text for every item, none of its own; ready without a submit', async ({ page }) => {
+    await open(page);
+    await page.check('#master');
+    await expect(page.locator('#glowny [d2-consent-text-field]')).toHaveCount(4);
+    expect(Object.keys(texts(await send(page, 'glowny'))).sort()).toEqual(['CONSENT_GDPR_text', 'CONSENT_PHONE_text']);
+    await page.uncheck('#master');
+    await expect(page.locator('#glowny [d2-consent-text-field]')).toHaveCount(0);
+  });
+
+  test('a label with only the field name: the marked element, never a heading or text around', async ({ page }) => {
+    const warns = await open(page);
+    await page.check('#mk');
+    await page.check('#bez');
+    await send(page, 'obok');
+    expect(await shown(page, 'obok')).toEqual({ 'Zgoda marketing_text': 'Zgoda na oferty.', 'Zgoda marketing_text_mode': 'full' });
+    expect(warns).toHaveLength(1);
+    expect(warns[0]).toContain('"ZGODA_X"');
+  });
+
+  test('names, alphabets, two labels, length', async ({ page }) => {
+    const warns = await open(page);
+    await send(page, 'nazwy');
+    const got = await shown(page, 'nazwy');
+    expect(texts(got)).toEqual({
+      'Zgoda A_text': 'Zdanie A',
+      'Zgoda B_text': 'Zdanie B',
+      CONSENT_UA_text: 'Я погоджуюся на обробку даних more',
+      CONSENT_TWO_text: 'Pełne zdanie zgody',
+    });
+    expect(Object.keys(modes(got))).toHaveLength(4);
+    expect(warns.map((w) => w.match(/of "([^"]+)"/)[1]).sort()).toEqual(['CONSENT_LONG', 'CONSENT_X']);
+  });
+
+  test("the site's own input or textarea stays the only one; a closed popup gives only its visible text", async ({ page }) => {
+    await open(page);
+    expect(pick(await send(page, 'wlasne'), /_text/)).toEqual({ CONSENT_GDPR_text: 'tekst wpisany przez stronę', CONSENT_SMS_text: 'pole strony' });
+    await expect(page.locator('#wlasne [d2-consent-text-field]')).toHaveCount(0);
+    expect(texts(await send(page, 'zamkniety'))).toEqual({ CONSENT_GDPR_text: 'Zgoda w zamkniętym oknie' });
+  });
+
+  test('"full": the folded rest is in, the short ending, errors and hidden names are not; the mode tells', async ({ page }) => {
+    await open(page);
+    let sent = await send(page, 'pelny');
+    expect(texts(sent)).toEqual({ CONSENT_GDPR_text: 'Zgoda firmie Przykład na telefon.', CONSENT_EMAIL_text: 'Zgoda na e-mail' });
+    expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'full_folded', CONSENT_EMAIL_text_mode: 'full' });
+    // Unfolded by the visitor: the same text, now it was on the screen.
+    await page.evaluate(() => {
+      document.querySelector('#pelny .zg__short').style.display = 'none';
+      document.querySelector('#pelny a + .ukryte').style.display = 'inline';
+    });
+    sent = await send(page, 'pelny');
+    expect(texts(sent).CONSENT_GDPR_text).toBe('Zgoda firmie Przykład na telefon.');
+    expect(modes(sent).CONSENT_GDPR_text_mode).toBe('full');
+    // The other way round: the same form on "visible" gives the short sentence.
+    await page.reload();
+    await page.waitForFunction(() => window.digi2 && window.digi2.forms && window.digi2.forms.create);
+    await page.evaluate(() => document.getElementById('pelny').setAttribute('d2-form-consent-text', 'visible'));
+    sent = await send(page, 'pelny');
+    expect(texts(sent)).toEqual({ CONSENT_GDPR_text: 'Zgoda na telefon.', CONSENT_EMAIL_text: 'Zgoda na e-mail' });
+    expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'short', CONSENT_EMAIL_text_mode: 'full' });
+  });
+
+  test('the mode never says "full" when a hidden or skipped part stayed out', async ({ page }) => {
+    const warns = await open(page);
+    const set = (v) => page.evaluate((m) => document.getElementById('uczciwe').setAttribute('d2-form-consent-text', m), v);
+    const got = async () => {
+      const s = await send(page, 'uczciwe');
+      return Object.fromEntries(Object.keys(texts(s)).map((k) => [k.slice(8, -5), s[k] + ' | ' + s[k + '_mode']]));
+    };
+    const short = { NAPIS: 'Zgoda. Pełna treść | short', IKONA: 'Zgoda. + | short', SKIP: 'Zgoda. | short', DETAILS: 'Zgoda. Szczegóły | short', CALA: 'Zgoda. | full' };
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. Reszta. | short', DETAILS_OK: 'Zgoda. Reszta. Koniec. | full_folded' });
+    // Said once per box, and only for those five.
+    await got();
+    expect(warns.map((w) => w.match(/of "CONSENT_([^"]+)"/)[1]).sort()).toEqual(['DETAILS', 'IKONA', 'NAPIS', 'SKIP', 'SKIP_FOLD']);
+    await set('both');
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. | short', DETAILS_OK: 'Zgoda. Pełna treść pod „Rozwiń”: Zgoda. Reszta. Koniec. | both' });
+    await set('visible');
+    expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. | short', DETAILS_OK: 'Zgoda. | short' });
+    // Everything unfolded: nothing is missing any more.
+    await page.evaluate(() => {
+      document.querySelectorAll('#uczciwe .ukryte').forEach((x) => { if (x.textContent === 'Reszta.') x.classList.remove('ukryte'); });
+      document.querySelectorAll('#uczciwe details').forEach((x) => { x.open = true; });
+    });
+    const all = await got();
+    expect(all.IKONA).toBe('Zgoda. +Reszta. | full');
+    expect(all.DETAILS).toBe('Zgoda. Szczegóły Reszta. | full');
+    expect(all.DETAILS_OK).toBe('Zgoda. Reszta. Koniec. | full');
+    expect(all.SKIP_FOLD).toBe('Zgoda. Reszta. | short');
+  });
+
+  test('"both": two texts while folded, only the whole one when unfolded; the limit counts them together', async ({ page }) => {
+    const warns = await open(page);
+    await page.evaluate(() => document.getElementById('pelny').setAttribute('d2-form-consent-text', 'both'));
+    let sent = await send(page, 'pelny');
+    expect(texts(sent)).toEqual({
+      CONSENT_GDPR_text: 'Zgoda na telefon. Pełna treść pod „Rozwiń”: Zgoda firmie Przykład na telefon.',
+      CONSENT_EMAIL_text: 'Zgoda na e-mail',
+    });
+    expect(modes(sent)).toEqual({ CONSENT_GDPR_text_mode: 'both', CONSENT_EMAIL_text_mode: 'full' });
+    await page.evaluate(() => {
+      document.querySelector('#pelny .zg__short').style.display = 'none';
+      document.querySelector('#pelny a + .ukryte').style.display = 'inline';
+    });
+    sent = await send(page, 'pelny');
+    expect(texts(sent).CONSENT_GDPR_text).toBe('Zgoda firmie Przykład na telefon.');
+    expect(modes(sent).CONSENT_GDPR_text_mode).toBe('full');
+    // Each text fits in 2000 characters, the two together do not.
+    await page.evaluate(() => {
+      document.querySelector('#pelny .zg__short').style.display = '';
+      document.querySelector('#pelny .zg__short').textContent = 'a '.repeat(600);
+      document.querySelector('#pelny a + .ukryte').style.display = '';
+      document.querySelector('#pelny a + .ukryte').textContent = 'b '.repeat(600);
+    });
+    expect(texts(await send(page, 'pelny'))).toEqual({ CONSENT_EMAIL_text: 'Zgoda na e-mail' });
+    expect(warns).toHaveLength(1);
+  });
+
+  test('a form added later, and one stopped by validation then sent', async ({ page }) => {
+    await open(page);
+    const sent = await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.setAttribute('d2-form', 'pozny');
+      box.setAttribute('d2-form-consent-text', 'visible');
+      box.innerHTML = '<form id="pozny"><input name="NAME"><label><input type="checkbox" name="CONSENT_GDPR" checked><span>Zgoda później</span></label></form>';
+      document.body.appendChild(box);
+      const f = document.getElementById('pozny');
+      window.digi2.forms.create('pozny', { validation: { NAME: { required: true } } });
+      f.requestSubmit();
+      const stopped = window.wyslane.length;
+      f.elements.NAME.value = 'Jan';
+      f.requestSubmit();
+      return { stopped, n: window.wyslane.length, last: window.wyslane[window.wyslane.length - 1] };
+    });
+    expect(sent.stopped).toBe(0);
+    expect(sent.n).toBe(1);
+    expect(sent.last.CONSENT_GDPR_text).toBe('Zgoda później');
+    await expect(page.locator('#pozny [name=CONSENT_GDPR_text]')).toHaveCount(1);
+  });
+});

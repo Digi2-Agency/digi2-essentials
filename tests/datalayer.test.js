@@ -546,7 +546,7 @@ test('ecommerce: prices and measures are read from formatted text, ambiguous tex
     '120 000 CAD', '120 000 AUD', 'CAD 120 000', 'kr 120 000', '₺120 000', '120 000 XYZ', '120 000 ₿ abc', '1.2 m.', '850 m',
     '1,2mln', '850tys.', '1,2 mio', '2 miliardy zł'].forEach((v) => assert.equal(price(v), undefined, v));
   ['Dom Familijny: 12 500 zł', 'Widok 12 500 zł', 'Eldorado 12 500 zł', 'Oferta premiowa 12 500 zł', 'Lokal artystyczny 12 500 zł', 'Europejska: 12 500 PLN',
-    '12 500 zł m. Gdynia', '12500zł', '12 500 PLN brutto', '12 500 /m²', '12 500 zł*', '12 500 + VAT', '12 500 (z VAT)', '12 500 w tym VAT', '12 500 VAT'].forEach((v) =>
+    '12 500 zł m. Gdynia', '12500zł', '12 500 PLN brutto', '12 500 /m²', '12 500 zł*', '12 500 + VAT', '12 500 (z VAT)', '12 500 w tym VAT', '12 500 bez VAT', '12 500 VAT'].forEach((v) =>
     assert.equal(price(v), 12500, v));
   assert.equal(price('689 000 zł, 3 piętro'), undefined, 'two numbers');
   ['12 500 zł/m2', '12 500 zł / m²', '12 500 zł/mkw', '12 500 PLN/m2', '12 500 zł miesięcznie', '12 500 za metr',

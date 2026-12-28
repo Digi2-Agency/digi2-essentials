@@ -731,6 +731,7 @@
       <a href="#forms-tracking">UTM Tracking</a>
       <a href="#forms-reset">Reset After Success</a>
       <a href="#forms-spam">Bot Protection</a>
+      <a href="#forms-consent-text">Consent Text</a>
       <a href="#forms-context">Context Capture</a>
       <a href="#country-picker">Phone Country Picker</a>
       <a href="#country-picker-modes">Country Picker: Modes &amp; Layouts</a>
@@ -1998,6 +1999,62 @@ digi2.<span class="fn">on</span>(<span class="string">'form:spam'</span>, <span 
       <tr><td>Submitted data, <code>dataLayer</code></td><td>The trap leaves the DOM before Webflow reads the form and is never in <code>getData()</code>, <code>form:field</code> or the dataLayer. <code>form:spam</code> stays on the digi2 bus</td></tr>
     </table>
     <p class="muted">Stops simple bots that run the page. A request sent straight to the form's endpoint never meets this code — use Turnstile or reCAPTCHA for that. Before switching it on for a client site, test it on staging with the real webflow.js, iOS Safari, Chrome autofill, 1Password, Bitwarden, LastPass and a screen reader.</p>
+  </section>
+
+  <section id="forms-consent-text">
+    <h2>Consent Text</h2>
+    <p>v1.21, <strong>off by default</strong>. A ticked consent box <code>X</code> adds two hidden fields: <code>X_text</code>, the sentence next to it, and <code>X_text_mode</code>. The lead then carries what was agreed to, not only <code>true</code>. No <code>create()</code> embed needed.</p>
+
+<pre><code>ZGODA_TELEFON            <span class="string">true</span>
+ZGODA_TELEFON_text       <span class="string">I agree to be called about the offer.</span>
+ZGODA_TELEFON_text_mode  <span class="string">full</span></code></pre>
+
+    <div class="wf-map">
+      <div class="wf-el">
+        <span class="wf-elname">Form Block, its wrapper or Body</span>
+        <span class="wf-arrow">→</span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-form-consent-text</span>
+        <span class="chip chip--attr"><span class="k">Value</span> visible | full | both | false</span>
+      </div>
+      <div class="wf-el">
+        <span class="wf-elname">Text with the sentence, when the label shows only the field name</span>
+        <span class="wf-arrow">→</span>
+        <span class="chip chip--attr"><span class="k">Name</span> d2-consent-text</span>
+        <span class="chip chip--attr"><span class="k">Value</span> ZGODA_TELEFON</span>
+      </div>
+    </div>
+
+    <h3>Values</h3>
+    <table>
+      <tr><th>Attribute</th><th><code>X_text</code></th></tr>
+      <tr><td><code>visible</code> (or bare)</td><td>The sentence as it looks at the moment of sending</td></tr>
+      <tr><td><code>full</code></td><td>The whole wording, with the part folded under "Read more" / „Rozwiń”</td></tr>
+      <tr><td><code>both</code></td><td>While a part is folded: the visible sentence, then <code>Pełna treść pod „Rozwiń”:</code> and the whole wording. Unfolded or nothing to unfold: as <code>full</code></td></tr>
+      <tr><td>none, <code>false</code></td><td>No field. <code>false</code> switches one form off under a <code>&lt;body&gt;</code> that is on</td></tr>
+    </table>
+    <table>
+      <tr><th><code>X_text_mode</code></th><th>Meaning</th></tr>
+      <tr><td><code>short</code></td><td>Something is not in <code>X_text</code>: a folded part, hidden words behind an icon or an unusual link text, or a <code>d2-consent-text-skip</code> element. In doubt the mode says <code>short</code>, never <code>full</code></td></tr>
+      <tr><td><code>full</code></td><td>The whole wording, all of it on the screen</td></tr>
+      <tr><td><code>full_folded</code></td><td>The whole wording, but a part was still folded or cut off by CSS (<code>line-clamp</code>, ellipsis)</td></tr>
+      <tr><td><code>both</code></td><td>Two texts: what was on the screen and the whole wording</td></tr>
+    </table>
+
+    <h3>What counts</h3>
+    <table>
+      <tr><th>Case</th><th>Result</th></tr>
+      <tr><td>Consent box</td><td><code>d2-consent-item</code>, or a <code>name</code> / <code>data-name</code> starting with <code>consent</code> or <code>zgod</code></td></tr>
+      <tr><td>"Tick all" box</td><td>No text: <code>d2-consent-master</code>, or a name ending in <code>_ALL</code> / <code>WSZYSTKIE</code></td></tr>
+      <tr><td>Asterisk, link</td><td>An asterisk typed in the text and the words of a link are in; the link address and anything drawn by CSS are not</td></tr>
+      <tr><td>Hidden parts, error messages, "Read more", buttons, <code>d2-consent-text-skip</code></td><td>Left out</td></tr>
+      <tr><td>The label shows only the field name</td><td>No field and a console warning, until <code>d2-consent-text</code> points at the sentence. Text around the field is never guessed</td></tr>
+      <tr><td>Longer than 2000 characters (<code>both</code>: the two texts together)</td><td>No field and a console warning; the sentence is never cut</td></tr>
+      <tr><td>Two boxes, one <code>name</code></td><td>Told apart by <code>data-name</code>. Same names and different sentences, both ticked: no field and a console warning</td></tr>
+      <tr><td>Unticked, form reset, second submit</td><td>The fields are removed or rewritten; no old text stays</td></tr>
+      <tr><td>The form has its own <code>X_text</code></td><td>Left alone</td></tr>
+      <tr><td>Box with <code>data-name</code></td><td>The hidden fields get <code>data-name="…_text"</code> too — the name Webflow sends</td></tr>
+    </table>
+    <p class="muted">Validation and sending do not change. Before switching it on, on every site: compare the saved sentence with the consent on the screen, for each consent, form and language version, and note the result in the description of the deployment. Check also what the receiver of the leads does with <code>X_text</code> and send one test lead per form. E-mails that list all fields get two more lines per ticked consent.</p>
   </section>
 
   <section id="forms-context">
