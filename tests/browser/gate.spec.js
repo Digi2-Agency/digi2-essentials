@@ -1165,7 +1165,7 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
   const PAGE = '/sandbox/gate-consent-text.html';
   const open = async (page) => {
     const warns = [];
-    page.on('console', (m) => { if (m.type() === 'warning' && /no consent text/.test(m.text())) warns.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'warning' && /consent text of/.test(m.text())) warns.push(m.text()); });
     await page.goto(PAGE);
     await page.waitForFunction(() => window.digi2 && window.digi2.forms && window.digi2.forms.create);
     return warns;
@@ -1248,7 +1248,7 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
       CONSENT_TWO_text: 'Pełne zdanie zgody',
     });
     expect(Object.keys(modes(got))).toHaveLength(4);
-    expect(warns.map((w) => w.match(/for "([^"]+)"/)[1]).sort()).toEqual(['CONSENT_LONG', 'CONSENT_X']);
+    expect(warns.map((w) => w.match(/of "([^"]+)"/)[1]).sort()).toEqual(['CONSENT_LONG', 'CONSENT_X']);
   });
 
   test("the site's own input or textarea stays the only one; a closed popup gives only its visible text", async ({ page }) => {
@@ -1281,7 +1281,7 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
   });
 
   test('the mode never says "full" when a hidden or skipped part stayed out', async ({ page }) => {
-    await open(page);
+    const warns = await open(page);
     const set = (v) => page.evaluate((m) => document.getElementById('uczciwe').setAttribute('d2-form-consent-text', m), v);
     const got = async () => {
       const s = await send(page, 'uczciwe');
@@ -1289,6 +1289,9 @@ test.describe('consent text (v1.21, opt-in): X_text next to a ticked consent X',
     };
     const short = { NAPIS: 'Zgoda. Pełna treść | short', IKONA: 'Zgoda. + | short', SKIP: 'Zgoda. | short', DETAILS: 'Zgoda. Szczegóły | short', CALA: 'Zgoda. | full' };
     expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. Reszta. | short', DETAILS_OK: 'Zgoda. Reszta. Koniec. | full_folded' });
+    // Said once per box, and only for those five.
+    await got();
+    expect(warns.map((w) => w.match(/of "CONSENT_([^"]+)"/)[1]).sort()).toEqual(['DETAILS', 'IKONA', 'NAPIS', 'SKIP', 'SKIP_FOLD']);
     await set('both');
     expect(await got()).toEqual({ ...short, SKIP_FOLD: 'Zgoda. | short', DETAILS_OK: 'Zgoda. Pełna treść pod „Rozwiń”: Zgoda. Reszta. Koniec. | both' });
     await set('visible');

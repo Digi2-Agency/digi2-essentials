@@ -3251,7 +3251,7 @@ ZGODA_TELEFON_text_mode  full
 - **Not in the text:** parts hidden by `display: none`, `visibility: hidden`,
   `opacity: 0` or a 1 px box, buttons, an element that only says "Rozwiń",
   "Read more"…, an element with `d2-consent-text-skip`, and anything drawn by CSS.
-- **The mode is there to be trusted:** in doubt it says `short`, never `full`. It sees
+- **The mode is there to be trusted:** in doubt it says `short`, never `full`, and the console names the box. It sees
   only the label or the marked element; a rest kept elsewhere on the page needs
   `d2-consent-text` on an element that holds all of it.
 - **`full` and `both`** add the hidden parts only when the text has such a "Rozwiń"
@@ -4317,7 +4317,7 @@ Edge cases, and why:
   `2+1`) are left out, not glued together.
 - **A price has to be a plain amount in zł.** `od 500 000 zł`, `1,2 mln`,
   `850 tys.`, `850 k`, `1.2M`, another currency (`Kč`, `UAH`, `€`…) and `0` are left out.
-  Right after the amount only `zł`, `PLN` or a known word (`/ m²`, `brutto`, `netto`,
+  Right after the amount only `zł`, `PLN` or a known word (`/ m²`, `brutto`, `netto`, `+ VAT`,
   `za metr`, `miesięcznie`…) may stand; an unknown unit means no price, not a guess.
 - **`promo-active` under a Webflow condition**: Webflow only hides the element
   (`w-condition-invisible`) and leaves its text, so hidden means `false`.

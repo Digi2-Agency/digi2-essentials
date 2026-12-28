@@ -3045,7 +3045,7 @@
 
   function _consentWording(formEl, box, mode) {
     var junk = [box.name, box.getAttribute('data-name'), 'checkbox'].map(function (n) { return _oneLine(n).toLowerCase(); });
-    var best = { text: '', mode: '' };
+    var best = { text: '', mode: '', left: false };
     _consentSources(formEl, box).forEach(function (el) {
       var seen = _seenText(el, false, junk);
       var left = {};
@@ -3055,7 +3055,7 @@
       if (!HAS_WORDS.test(text) || junk.indexOf(text.toLowerCase()) !== -1) return;
       // Two labels: "Consent" and the sentence. The longer one is the sentence.
       if (text.length <= best.text.length) return;
-      best = { text: text, mode: two ? 'both' : text !== whole || left.out ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full') };
+      best = { text: text, mode: two ? 'both' : text !== whole || left.out ? 'short' : (seen !== whole || _isCutOff(el) ? 'full_folded' : 'full'), left: !!left.out };
     });
     return best;
   }
@@ -3063,7 +3063,7 @@
   function _consentWarn(box, why) {
     if (box._d2ConsentWarned === why) return;
     box._d2ConsentWarned = why;
-    console.warn('[digi2.forms] no consent text for "' + (box.getAttribute('data-name') || box.name) + '": ' + why);
+    console.warn('[digi2.forms] consent text of "' + (box.getAttribute('data-name') || box.name) + '": ' + why);
   }
 
   function _putConsentField(formEl, ours, keep, name, shown, value) {
@@ -3101,15 +3101,16 @@
         });
         if (taken) return;
         var got = _consentWording(formEl, box, mode);
-        if (!got.text) return _consentWarn(box, 'its label shows no sentence. Put d2-consent-text="' + (box.getAttribute('data-name') || box.name) + '" on the element that does.');
-        if (got.text.length > CONSENT_TEXT_MAX) return _consentWarn(box, 'longer than ' + CONSENT_TEXT_MAX + ' characters.');
+        if (!got.text) return _consentWarn(box, 'not sent, its label shows no sentence. Put d2-consent-text="' + (box.getAttribute('data-name') || box.name) + '" on the element that does.');
+        if (got.text.length > CONSENT_TEXT_MAX) return _consentWarn(box, 'not sent, longer than ' + CONSENT_TEXT_MAX + ' characters.');
+        if (got.left) _consentWarn(box, 'hidden or skipped words stayed out, X_text_mode says "short".');
         var twin = found.filter(function (f) { return f.name === name && f.shown === shown; })[0];
         if (!twin) found.push({ box: box, name: name, shown: shown, text: got.text, mode: got.mode });
         else if (twin.text !== got.text) twin.clash = true;
       });
     }
     found.forEach(function (f) {
-      if (f.clash) return _consentWarn(f.box, 'two ticked boxes share this name and say different things.');
+      if (f.clash) return _consentWarn(f.box, 'not sent, two ticked boxes share this name and say different things.');
       _putConsentField(formEl, ours, keep, f.name, f.shown, f.text);
       _putConsentField(formEl, ours, keep, f.name + '_mode', f.shown && f.shown + '_mode', f.mode);
     });
